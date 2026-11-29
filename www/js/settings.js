@@ -85,9 +85,25 @@ const Settings = {
           (verification.legacy?'Backup format lama (tanpa checksum SHA-256). ':'Checksum SHA-256 valid. ')+
           'Restore akan mengganti seluruh data lokal. Lanjutkan?';
         confirmDialog(detail, async ()=>{
-          try { const safety=await backupAll(); const saved=await saveBackupFile(safety,`arkeja-pre-restore-${todayISO()}.json`);
-            await restoreAll(data); toast(`Data dipulihkan. Backup pengaman: ${saved.location||'Download'}.`); setTimeout(()=>location.reload(),600); }
-          catch(err) { console.error(err); toast('Restore gagal: ' + (err.message || 'kesalahan data')); }
+          let safetyMessage=''; 
+          try {
+            const safety=await backupAll();
+            const saved=await saveBackupFile(safety,`arkeja-pre-restore-${todayISO()}.json`);
+            safetyMessage=` Backup pengaman: ${saved.location||'Download'}.`;
+          } catch(saveError) {
+            // Gagal menyimpan backup pengaman tidak boleh membatalkan restore.
+            // Restore IndexedDB tetap dijalankan dalam satu transaksi atomik.
+            console.warn('Backup pengaman sebelum restore gagal:',saveError);
+            safetyMessage=' Peringatan: backup pengaman otomatis tidak berhasil disimpan.';
+          }
+          try {
+            await restoreAll(data);
+            toast('Data berhasil dipulihkan.'+safetyMessage);
+            setTimeout(()=>location.reload(),600);
+          } catch(err) {
+            console.error('Restore gagal:',err);
+            toast('Restore gagal: ' + (err.message || 'kesalahan data'));
+          }
         });
       } catch(err){ console.error(err); toast('Backup ditolak: '+(err.message||'file JSON tidak valid')); }
       e.target.value = '';
