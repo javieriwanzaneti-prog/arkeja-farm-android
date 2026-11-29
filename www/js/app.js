@@ -48,69 +48,99 @@ const App = {
     const phase = s ? (await CropEngine.phaseForSeason(s, hst)).name : '—';
     const cropProfile = s ? await CropEngine.getSeasonProfile(s) : null;
     const cycleLabel = ({annual:'Semusim',perennial:'Tahunan / perennial',production:'Siklus produksi berulang'})[cropProfile?.cycleType||'annual'];
+    const cycleDays = Math.max(1, num(cropProfile?.lifespanDays)||90);
+    const progressPct = s ? Math.min(100, Math.max(0, hst / cycleDays * 100)) : 0;
     const acts = s ? await getByIndex('activities','seasonId', s.id) : [];
     const todayActs = acts.filter(a=>a.date === todayISO() && a.status !== 'selesai');
     const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < todayISO() && a.status !== 'selesai'));
     const fin = s ? await Financial.summary(s.id) : null;
     const harvests = s ? await getByIndex('harvests','seasonId', s.id) : [];
     const totalKg = harvests.reduce((a,h)=>a+num(h.weightKg),0);
-    const totalRev = harvests.reduce((a,h)=>a+num(h.revenue||h.weightKg*h.pricePerKg),0);
     const fertActs = acts.filter(a=>a.type==='Pemupukan');
+    const fertDone = fertActs.filter(a=>a.status==='selesai').length;
     const mon = s ? await getByIndex('monitorings','seasonId', s.id) : [];
+    const quickLinks = [
+      {icon:'📊',label:'Monitoring',route:'monitoring'},
+      {icon:'🌾',label:'Panen',route:'harvest'},
+      {icon:'💰',label:'Keuangan',route:'financial'},
+      {icon:'🐛',label:'Hama & Penyakit',route:'pest'},
+      {icon:'💧',label:'Irigasi',route:'irrigation'},
+      {icon:'📄',label:'Laporan',route:'reports'}
+    ];
     container.innerHTML = `
-      <div class="section-head"><h2>Dashboard</h2>
-        <button class="btn small outline" data-go="season-form">+ Musim</button>
-      </div>
+      <section class="home-intro">
+        <div><span class="home-eyebrow">PUSAT KENDALI PERTANIAN</span><h2>Dashboard</h2><p>Pantau kondisi dan kegiatan budidaya Anda.</p></div>
+        <button class="btn small outline" data-go="season-form">＋ Musim</button>
+      </section>
       ${s ? `
-      <div class="season-card">
+      <section class="season-card home-season">
+        <div class="home-season-top"><span class="home-eyebrow">MUSIM TANAM AKTIF</span><span class="home-phase">${esc(phase)}</span></div>
         <div class="hstdot"><small>${ageLabel}</small>${hst}</div>
         <h3>${esc(s.commodityName)}</h3>
-        <p>${esc(s.landName)} · ${esc(phase)}</p>
-        <div class="pill">${esc(s.weather||'—')}</div>
-        <div class="pill">${fmtNum(s.area)} m²</div>
-        <div class="pill">${esc(cycleLabel)}</div>
-        <div class="progress"><div style="width:${Math.min(100, hst / Math.max(1, cropProfile?.lifespanDays||90) * 100)}%"></div></div>
-        <small style="font-size:11px">Tanam ${fmtDate(s.plantingDate)} · ${ageLabel}: ${hst} · Target: ${esc(s.targetHarvest||'—')} · Siklus ${fmtNum(cropProfile?.lifespanDays||90)} hari</small>
-      </div>
-      <div class="grid">
-        <div class="metric"><span>Lahan</span><strong>${lands.length}</strong></div>
-        <div class="metric"><span>Musim</span><strong>${seasons.length}</strong></div>
-        <div class="metric"><span>Kegiatan Hari Ini</span><strong>${todayActs.length}</strong></div>
-        <div class="metric"><span>Terlambat</span><strong style="color:var(--red)">${lateActs.length}</strong></div>
-        <div class="metric orange"><span>Total Biaya</span><strong>${rupiah(fin?.totalCost)}</strong></div>
-        <div class="metric green"><span>Hasil Panen</span><strong>${fmtNum(totalKg,1)} kg</strong></div>
-        <div class="metric green"><span>Estimasi Laba</span><strong>${rupiah(fin?.profit)}</strong></div>
-        <div class="metric"><span>Monitoring</span><strong>${mon.length}</strong></div>
-      </div>
-      <div class="card">
-        <div class="section-head"><h3>Kegiatan Hari Ini</h3><button class="btn small outline" data-go="activity">Lihat</button></div>
-        ${todayActs.length ? todayActs.map(a=>`
-          <div class="task"><div class="task-icon">🌿</div>
-            <div class="task-main"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${a.hst} · ${esc(a.dose||'')}</small></div>
-          </div>`).join('') : '<div class="empty" style="padding:14px">Tidak ada kegiatan hari ini.</div>'}
-      </div>
-      <div class="card">
-        <div class="section-head"><h3>Status Pemupukan</h3></div>
-        <div class="list-row"><span>Total kegiatan pemupukan</span><strong>${fertActs.length}</strong></div>
-        <div class="list-row"><span>Sudah realisasi</span><strong>${fertActs.filter(a=>a.status==='selesai').length}</strong></div>
-        <div class="list-row"><span>Belum realisasi</span><strong>${fertActs.filter(a=>a.status!=='selesai').length}</strong></div>
-      </div>
-      ` : `
-      <div class="card empty"><div class="emoji">🌱</div><strong>Belum ada musim tanam</strong>
-        <p>Mulai dengan membuat lahan dan musim tanam.</p>
-        <button class="btn" data-go="season-form">Mulai Musim Tanam</button></div>`}
-      <div class="card">
-        <div class="section-head"><h3>Navigasi Cepat</h3></div>
-        <div class="grid">
-          <button class="metric" data-go="monitoring" style="text-align:left">📊 Monitoring</button>
-          <button class="metric" data-go="harvest" style="text-align:left">🌾 Panen</button>
-          <button class="metric" data-go="financial" style="text-align:left">💰 Keuangan</button>
-          <button class="metric" data-go="pest" style="text-align:left">🐛 Hama</button>
-          <button class="metric" data-go="irrigation" style="text-align:left">💧 Irigasi</button>
-          <button class="metric" data-go="reports" style="text-align:left">📄 Laporan</button>
+        <p>${esc(s.varietyName||'Varietas belum diatur')} · ${esc(s.landName)}</p>
+        <div class="home-season-meta">
+          <span>📐 ${fmtNum(s.area)} m²</span><span>🌱 ${esc(cycleLabel)}</span>
         </div>
-      </div>
-      <footer>ARKEJA FARM v1.0 · Data lokal di perangkat</footer>`;
+        <div class="home-progress-label"><span>Progres siklus</span><strong>${Math.round(progressPct)}%</strong></div>
+        <div class="progress"><div style="width:${progressPct}%"></div></div>
+        <small class="home-season-foot">Tanam ${fmtDate(s.plantingDate)} <span>Target panen: ${esc(s.targetHarvest||'—')}</span></small>
+      </section>
+      <section class="home-section">
+        <div class="section-head"><h3>Ringkasan Operasional</h3><span class="tag">MUSIM AKTIF</span></div>
+        <div class="home-metrics">
+          <div class="metric"><span>Jumlah lahan</span><strong>${lands.length}</strong></div>
+          <div class="metric"><span>Musim tanam</span><strong>${seasons.length}</strong></div>
+          <div class="metric"><span>Kegiatan hari ini</span><strong>${todayActs.length}</strong></div>
+          <div class="metric ${lateActs.length?'orange':''}"><span>Kegiatan terlambat</span><strong>${lateActs.length}</strong></div>
+        </div>
+      </section>
+      <section class="card home-card">
+        <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">Agenda yang perlu ditindaklanjuti</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
+        ${todayActs.length ? todayActs.slice(0,5).map(a=>`
+          <div class="task home-task"><div class="task-icon">🌿</div>
+            <div class="task-main"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}${a.dose?' · '+esc(a.dose):''}</small></div>
+            <span class="badge ${a.status==='terlambat'?'terlambat':'hariini'}">${a.status==='terlambat'?'Terlambat':'Hari ini'}</span>
+          </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan yang perlu dilakukan akan muncul di sini.</small></div></div>'}
+      </section>
+      <section class="home-section">
+        <div class="section-head"><h3>Progres Pemupukan</h3><button class="text-link" data-go="activity">Lihat jadwal</button></div>
+        <div class="card home-fertilizer">
+          <div class="home-fert-number"><strong>${fertDone}</strong><span> dari ${fertActs.length} kegiatan selesai</span></div>
+          <div class="progress"><div style="width:${fertActs.length?fertDone/fertActs.length*100:0}%"></div></div>
+          <div class="home-fert-foot"><span>Belum realisasi</span><strong>${fertActs.length-fertDone}</strong></div>
+        </div>
+      </section>
+      <section class="home-section">
+        <div class="section-head"><h3>Produksi & Keuangan</h3><button class="text-link" data-go="financial">Detail keuangan</button></div>
+        <div class="home-metrics home-business-metrics">
+          <div class="metric green"><span>Total hasil panen</span><strong>${fmtNum(totalKg,1)} kg</strong></div>
+          <div class="metric orange"><span>Total biaya</span><strong>${rupiah(fin?.totalCost)}</strong></div>
+          <div class="metric green"><span>Estimasi laba</span><strong>${rupiah(fin?.profit)}</strong></div>
+          <div class="metric"><span>Catatan monitoring</span><strong>${mon.length}</strong></div>
+        </div>
+      </section>
+      ` : `
+      <section class="card home-no-season">
+        <div class="emoji">🌱</div><span class="home-eyebrow">MULAI BUDIDAYA</span>
+        <h3>Belum ada musim tanam aktif</h3>
+        <p>Tambahkan lahan dan musim tanam untuk mulai menggunakan dashboard pertanian.</p>
+        <button class="btn" data-go="season-form">＋ Buat Musim Tanam</button>
+        <button class="btn secondary" data-go="cultivation">Kelola Lahan</button>
+      </section>
+      <section class="home-section">
+        <div class="home-metrics">
+          <div class="metric"><span>Jumlah lahan</span><strong>${lands.length}</strong></div>
+          <div class="metric"><span>Musim tanam</span><strong>${seasons.length}</strong></div>
+        </div>
+      </section>
+      `}
+      <section class="home-section home-quick-section">
+        <div class="section-head"><div><h3>Akses Cepat</h3><small class="muted">Buka modul yang sering digunakan</small></div></div>
+        <div class="home-quick-grid">${quickLinks.map(item=>`
+          <button class="home-quick-link" data-go="${item.route}"><span>${item.icon}</span><strong>${item.label}</strong><i>›</i></button>
+        `).join('')}</div>
+      </section>
+      <footer>ARKEJA FARM · Muda Berkarya, Tani Berjaya.</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
   },
 
