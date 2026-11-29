@@ -512,10 +512,16 @@ const App = {
         <h4 style="margin-top:12px">PPM total larutan</h4>
         <div class="grid">${nutrientLabels.map(k=>`<div class="metric"><span>${k}</span><strong>${fmtNum(result.nutrients[k],2)} ppm</strong></div>`).join('')}</div>
         ${incompatibilities.map(w=>`<div class="notice">⚠ ${esc(w)}</div>`).join('')}
-        <p class="tiny muted">Konversi otomatis: P₂O₅ → P × 0,4364; K₂O → K × 0,8301; CaO → Ca × 0,7147; MgO → Mg × 0,6030. S dan unsur mikro dianggap sebagai persentase unsur murni sesuai label. PPM merupakan estimasi teoritis, bukan pengukuran EC.</p>`;
+        <p class="tiny muted">Konversi otomatis: P₂O₅ → P × 0,4364; K₂O → K × 0,8301; CaO → Ca × 0,7147; MgO → Mg × 0,6030. S dan unsur mikro dianggap sebagai persentase unsur murni sesuai label. PPM merupakan estimasi teoritis, bukan pengukuran EC.</p>${season?'<button type="button" class="btn secondary" id="ppm-save-history">Simpan Riwayat</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
       if(season){
-        try { await NutritionEngine.saveHistory(season.id,{type:'ppm-mixture',liters,products:result.products.map(p=>({fertilizerId:p.fertilizerId,name:p.name,grams:p.grams})),result}); }
-        catch(err){ console.error(err); toast('Hasil dihitung, tetapi riwayat gagal disimpan'); }
+        const saveButton=container.querySelector('#ppm-save-history');
+        if(saveButton) saveButton.onclick=async()=>{
+          try{
+            await NutritionEngine.saveHistory(season.id,{type:'ppm-mixture',liters,products:result.products.map(p=>({fertilizerId:p.fertilizerId,name:p.name,grams:p.grams})),result});
+            toast('Riwayat PPM berhasil disimpan.');
+            saveButton.disabled=true; saveButton.textContent='Riwayat Tersimpan';
+          }catch(err){console.error(err);toast('Gagal menyimpan riwayat: '+(err.message||err));}
+        };
       }
     };
   },
@@ -614,10 +620,23 @@ const App = {
 
   async renderNutHistory(container, season){
     if(!season){ container.innerHTML = '<div class="notice">Pilih musim dulu.</div>'; return; }
-    const list = sortBy(await NutritionEngine.history(season.id), 'createdAt', -1);
-    container.innerHTML = `<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
-      ${list.length ? list.map(h=>`<div class="list-row"><div><strong>${esc(h.type)}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div></div>`).join('') : '<div class="empty">Belum ada riwayat.</div>'}
+    const list=sortBy(await NutritionEngine.history(season.id),'createdAt',-1);
+    const labels={'ppm-mixture':'Kalkulator PPM','multi-product-formula':'Multi-Produk','abmix-multi-product':'AB Mix Pro'};
+    const detail=h=>{
+      const products=(h.products||[]).map(p=>`<div class="list-row"><span>${esc(p.name||p.product||'Produk')}${p.stock?` <small>Stok ${esc(p.stock)}</small>`:''}</span><strong>${fmtNum(p.grams??p.dose,3)} ${esc(p.unit||'g')}</strong></div>`).join('');
+      const target=h.target||h.result?.target||{},actual=h.result?.actual||h.result?.nutrients||{};
+      const ppm=Object.keys({...target,...actual}).length?`<h4>Target dan hasil PPM</h4><div class="grid">${[...new Set([...Object.keys(target),...Object.keys(actual)])].map(k=>`<div class="metric"><span>${esc(k)}</span><strong>${fmtNum(actual[k]??0,2)} ppm</strong><small>Target: ${fmtNum(target[k]??0,2)}</small></div>`).join('')}</div>`:'';
+      return `<div class="card" style="margin-top:8px"><h4>Detail ${esc(labels[h.type]||h.type||'Nutrisi')}</h4>${h.liters?`<div class="list-row"><span>Volume larutan</span><strong>${fmtNum(h.liters,2)} L</strong></div>`:''}${h.stockVolumeA_L?`<div class="list-row"><span>Volume stok A/B</span><strong>${fmtNum(h.stockVolumeA_L,2)} / ${fmtNum(h.stockVolumeB_L,2)} L</strong></div><div class="list-row"><span>Pengenceran</span><strong>1:${fmtNum(h.dilutionFactor,0)}</strong></div>`:''}${products||'<p class="muted tiny">Rincian produk tidak tersedia pada data ini.</p>'}${ppm}<p class="tiny muted">Disimpan: ${new Date(h.createdAt).toLocaleString('id-ID')}</p></div>`;
+    };
+    container.innerHTML=`<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
+      ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
     </div>`;
+    container.querySelectorAll('[data-history-open]').forEach(btn=>btn.onclick=()=>{
+      const id=btn.dataset.historyOpen,box=[...container.querySelectorAll('[data-history-detail]')].find(el=>el.dataset.historyDetail===id),record=list.find(h=>String(h.id)===String(id));
+      if(!box||!record)return;
+      if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.textContent='Tutup Detail';}
+      else{box.hidden=true;box.innerHTML='';btn.textContent='Buka Detail';}
+    });
   },
 
   /* ============== ACTIVITY ============== */
