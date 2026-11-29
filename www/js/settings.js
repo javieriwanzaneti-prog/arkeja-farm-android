@@ -65,7 +65,21 @@ const Settings = {
     $('#set-restore-file').onchange = async e => {
       const f = e.target.files[0]; if(!f) return;
       try {
-        const data = JSON.parse(await f.text()); validateBackupPayload(data);
+        const fileText = await new Promise((resolve,reject)=>{
+          if(typeof f.text==='function'){
+            f.text().then(resolve,reject);
+            return;
+          }
+          const reader=new FileReader();
+          reader.onload=()=>resolve(String(reader.result||''));
+          reader.onerror=()=>reject(reader.error||new Error('Gagal membaca file backup dari penyimpanan perangkat.'));
+          reader.onabort=()=>reject(new Error('Pembacaan file backup dibatalkan.'));
+          reader.readAsText(f,'UTF-8');
+        });
+        let data;
+        try { data=JSON.parse(fileText); }
+        catch(parseError){ throw new Error('Isi file backup bukan JSON yang valid atau file terpotong.'); }
+        validateBackupPayload(data);
         const verification=await verifyBackupIntegrity(data), summary=verification.summary;
         const detail=`${summary.totalRecords} baris data dari ${summary.storeCount} kelompok penyimpanan. `+
           (verification.legacy?'Backup format lama (tanpa checksum SHA-256). ':'Checksum SHA-256 valid. ')+
