@@ -14,4 +14,14 @@
 }
 @media(min-width:900px){
   .app{max-width:1000px;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+}\n
+@media(max-width:380px){
+  .home-season-foot{flex-direction:column;gap:3px}
+  .home-season h3{max-width:65%;font-size:18px}
+  .home-quick-link{padding:10px;gap:7px}
+  .home-quick-link strong{font-size:11px}
+}
+@media(min-width:640px){
+  .home-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .home-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
