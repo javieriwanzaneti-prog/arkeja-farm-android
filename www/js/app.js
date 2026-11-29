@@ -629,13 +629,29 @@ const App = {
       return `<div class="card" style="margin-top:8px"><h4>Detail ${esc(labels[h.type]||h.type||'Nutrisi')}</h4>${h.liters?`<div class="list-row"><span>Volume larutan</span><strong>${fmtNum(h.liters,2)} L</strong></div>`:''}${h.stockVolumeA_L?`<div class="list-row"><span>Volume stok A/B</span><strong>${fmtNum(h.stockVolumeA_L,2)} / ${fmtNum(h.stockVolumeB_L,2)} L</strong></div><div class="list-row"><span>Pengenceran</span><strong>1:${fmtNum(h.dilutionFactor,0)}</strong></div>`:''}${products||'<p class="muted tiny">Rincian produk tidak tersedia pada data ini.</p>'}${ppm}<p class="tiny muted">Disimpan: ${new Date(h.createdAt).toLocaleString('id-ID')}</p></div>`;
     };
     container.innerHTML=`<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
-      ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
+      ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><div class="btn-row"><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button><button type="button" class="btn small danger" data-history-delete="${esc(h.id)}">Hapus</button></div></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
     </div>`;
     container.querySelectorAll('[data-history-open]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.historyOpen,box=[...container.querySelectorAll('[data-history-detail]')].find(el=>el.dataset.historyDetail===id),record=list.find(h=>String(h.id)===String(id));
       if(!box||!record)return;
       if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.textContent='Tutup Detail';}
       else{box.hidden=true;box.innerHTML='';btn.textContent='Buka Detail';}
+    });
+    container.querySelectorAll('[data-history-delete]').forEach(btn=>btn.onclick=()=>{
+      const id=btn.dataset.historyDelete;
+      const record=list.find(h=>String(h.id)===String(id));
+      if(!record) return toast('Riwayat tidak ditemukan.');
+      confirmDialog('Hapus riwayat perhitungan nutrisi ini secara permanen?',async()=>{
+        btn.disabled=true;
+        try{
+          await NutritionEngine.deleteHistory(id);
+          toast('Riwayat nutrisi berhasil dihapus.');
+          await App.renderNutHistory(container,season);
+        }catch(err){
+          console.error(err);btn.disabled=false;
+          toast('Gagal menghapus riwayat: '+(err.message||err));
+        }
+      });
     });
   },
 
