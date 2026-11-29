@@ -99,3 +99,51 @@ input[type=file]{padding:8px;font-size:12px}
 .ana-bar-row{margin:12px 0}
 .ana-bar-row .list-row{gap:8px}
 #ana-advanced-content .metric small{display:block;font-size:10px;margin-top:3px}
+\n
+/* Professional home dashboard */
+.home-intro{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 14px}
+.home-intro h2{font-size:22px;letter-spacing:-.4px;margin:2px 0}
+.home-intro p{margin:0;color:var(--muted);font-size:12px}
+.home-eyebrow{display:block;font-size:9px;font-weight:800;letter-spacing:1px;opacity:.78}
+.home-season{padding:17px;margin-bottom:18px;box-shadow:0 10px 24px #164d2520}
+.home-season-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.home-phase{font-size:10px;background:#ffffff24;padding:4px 8px;border-radius:20px}
+.home-season h3{font-size:20px;max-width:70%;margin:0 0 3px}
+.home-season p{margin:0 0 12px}
+.home-season-meta{display:flex;flex-wrap:wrap;gap:7px;font-size:11px;color:#e2f0e2}
+.home-progress-label{display:flex;justify-content:space-between;font-size:11px;margin-top:14px}
+.home-season .progress{height:8px;margin:6px 0 9px}
+.home-season-foot{display:flex;justify-content:space-between;gap:8px;color:#d9ecd8;font-size:10px}
+.home-section{margin:17px 0}
+.home-section>.section-head{margin-bottom:9px}
+.home-section>.section-head h3{margin:0}
+.home-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.home-metrics .metric{min-width:0;border:1px solid var(--line);padding:12px}
+.home-metrics .metric strong{font-size:17px;overflow-wrap:anywhere}
+.home-business-metrics .metric strong{font-size:15px}
+.home-card{padding:14px}
+.home-card .section-head{align-items:center}
+.home-card .section-head h3{margin:0}
+.home-task{gap:9px}
+.home-task .badge{flex-shrink:0}
+.home-empty{display:flex;align-items:center;gap:11px;padding:14px 2px}
+.home-empty>span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--green2);color:var(--green);font-weight:900}
+.home-empty strong,.home-empty small{display:block}
+.home-empty small{color:var(--muted);font-size:11px;margin-top:2px}
+.home-more,.text-link{color:var(--green);font-size:12px;font-weight:800;padding:8px 0}
+.home-fertilizer{padding:13px}
+.home-fert-number{display:flex;align-items:baseline;gap:6px}
+.home-fert-number strong{font-size:25px;color:var(--green)}
+.home-fert-number span{font-size:12px;color:var(--muted)}
+.home-fertilizer .progress{height:8px}
+.home-fert-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.home-no-season{text-align:center;padding:25px 18px}
+.home-no-season .emoji{font-size:34px;margin-bottom:7px}
+.home-no-season h3{font-size:17px;margin:5px 0}
+.home-no-season p{font-size:12px;color:var(--muted);max-width:300px;margin:0 auto 15px}
+.home-no-season .btn{max-width:300px;margin:4px auto}
+.home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.home-quick-link{display:flex;align-items:center;gap:9px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;min-height:58px;box-shadow:0 3px 12px #172b1708}
+.home-quick-link>span{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--green2);font-size:17px;flex-shrink:0}
+.home-quick-link strong{font-size:12px;flex:1}
+.home-quick-link i{font-style:normal;font-size:20px;color:#9aa39a}
