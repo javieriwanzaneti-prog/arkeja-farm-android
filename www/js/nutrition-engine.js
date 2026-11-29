@@ -269,5 +269,24 @@ const NutritionEngine = {
     const rec={id:uid('nh'),seasonId,createdAt:new Date().toISOString(),...payload};
     await put('nutrition_hist',rec);return rec;
   },
-  async history(seasonId){return getByIndex('nutrition_hist','seasonId',seasonId);}
+  async history(seasonId){return getByIndex('nutrition_hist','seasonId',seasonId);},
+  async deleteHistory(id){
+    if(id===undefined||id===null||id==='') throw new Error('ID riwayat tidak valid.');
+    const db=await openDB();
+    return new Promise((resolve,reject)=>{
+      let tx;
+      try{tx=db.transaction(['nutrition_hist'],'readwrite');}
+      catch(err){reject(err);return;}
+      const store=tx.objectStore('nutrition_hist');
+      const request=store.get(id);
+      request.onerror=()=>{try{tx.abort();}catch(_){}};
+      request.onsuccess=()=>{
+        if(!request.result){try{tx.abort();}catch(_){}reject(new Error('Riwayat tidak ditemukan.'));return;}
+        store.delete(id);
+      };
+      tx.oncomplete=()=>resolve(true);
+      tx.onerror=()=>reject(tx.error||new Error('Transaksi hapus riwayat gagal.'));
+      tx.onabort=()=>reject(tx.error||new Error('Penghapusan riwayat dibatalkan.'));
+    });
+  }
 };
