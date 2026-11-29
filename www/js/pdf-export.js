@@ -65,12 +65,6 @@ const PDFExport = {
     if(f.monthlyCashflow?.length) f.monthlyCashflow.forEach(m=>add(`${m.month}: Biaya ${this._money(m.cost)} | Pendapatan ${this._money(m.revenue)} | Selisih ${this._money(m.net)}`));
     else add('Belum ada tanggal transaksi yang dapat dikelompokkan.');
 
-    section(`RIWAYAT NUTRISI (${g.nutritionHistory?.length||0})`);
-    if(g.nutritionHistory?.length) g.nutritionHistory.forEach((n,i)=>{
-      const products=(n.products||[]).map(p=>`${p.name||p.product||'Produk'} ${p.grams??p.dose??''}${p.unit||'g'}`).join(', ')||n.product||'-';
-      add(`${i+1}. ${this._date(n.createdAt||n.date)} | ${n.type||'Nutrisi'} | ${products} | ${n.liters??'-'} L${n.note?` | ${n.note}`:''}`);
-    }); else add('Belum ada riwayat nutrisi.');
-
     section(`KEGIATAN (${g.activities?.length||0})`);
     if(g.activities?.length) g.activities.forEach((a,i)=>add(`${i+1}. ${this._date(a.date)} | ${a.title||a.name||'Kegiatan'} | Status: ${a.status||'-'}${a.dose?` | Dosis: ${a.dose}`:''}`));
     else add('Belum ada kegiatan tercatat.');
