@@ -428,32 +428,27 @@ const App = {
   async renderNutrition(container, season){
     container.innerHTML = `
       <h2 class="page-title">Nutrisi & Pemupukan</h2>
-      <p class="subtitle">Kalkulator dosis, PPM, AB Mix, formulator.</p>
-      <div class="tabs">
-        <button data-tab="dose" class="active">Dosis</button>
-        <button data-tab="ppm">PPM</button>
-        <button data-tab="abmix">AB Mix</button>
-        <button data-tab="formulator">Formulator</button>
-        <button data-tab="multi">Multi-Produk</button>
-        <button data-tab="abmixpro">AB Mix Pro</button>
-        <button data-tab="campuran">Campuran</button>
-        <button data-tab="history">Riwayat</button>
+      <p class="subtitle">Perhitungan PPM, formulasi multi-produk, AB Mix Pro, dan resep campuran.</p>
+      <div class="tabs" role="tablist" aria-label="Menu Nutrisi dan Pemupukan">
+        <button type="button" data-tab="ppm" class="active">PPM</button>
+        <button type="button" data-tab="multi">Multi-Produk</button>
+        <button type="button" data-tab="abmixpro">AB Mix Pro</button>
+        <button type="button" data-tab="campuran">Campuran</button>
+        <button type="button" data-tab="history">Riwayat</button>
       </div>
       <div id="nut-content"></div>`;
     const show = async (tab)=>{
       container.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active', x.dataset.tab===tab));
-      const el = $('#nut-content');
-      if(tab==='dose') Calculator.render(el, season);
-      if(tab==='ppm') App.renderPpm(el, season);
-      if(tab==='abmix') App.renderAbMix(el, season);
-      if(tab==='formulator') App.renderFormulator(el, season);
-      if(tab==='multi') AdvancedNutrition.renderMultiProduct(el, season);
-      if(tab==='abmixpro') AdvancedNutrition.renderABMix(el, season);
-      if(tab==='campuran') MixedFertilizer.render(el, season);
-      if(tab==='history') App.renderNutHistory(el, season);
+      const el = container.querySelector('#nut-content');
+      if(!el) return;
+      if(tab==='ppm') await App.renderPpm(el, season);
+      else if(tab==='multi') await AdvancedNutrition.renderMultiProduct(el, season);
+      else if(tab==='abmixpro') await AdvancedNutrition.renderABMix(el, season);
+      else if(tab==='campuran') await MixedFertilizer.render(el, season);
+      else if(tab==='history') await App.renderNutHistory(el, season);
     };
-    container.querySelectorAll('[data-tab]').forEach(b=>b.onclick = ()=> show(b.dataset.tab));
-    await show('dose');
+    container.querySelectorAll('[data-tab]').forEach(b=>b.onclick = ()=>show(b.dataset.tab));
+    await show('ppm');
   },
 
   async renderPpm(container, season){
