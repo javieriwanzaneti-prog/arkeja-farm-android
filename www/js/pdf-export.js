@@ -5,14 +5,14 @@
 const PDFExport = {
   _ascii(value) {
     return String(value ?? '')
-      .replace(/[\\u2018\\u2019]/g, "'").replace(/[\\u201C\\u201D]/g, '"')
-      .replace(/[\\u2013\\u2014]/g, '-').replace(/\\u2022/g, '-')
-      .replace(/\\u00A0/g, ' ')
-      .normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
-      .replace(/[^\\x20-\\x7E]/g, '?');
+      .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2013\u2014]/g, '-').replace(/\u2022/g, '-')
+      .replace(/\u00A0/g, ' ')
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x20-\x7E]/g, '?');
   },
   _escape(value) {
-    return this._ascii(value).replace(/\\\\/g, '\\\\\\\\').replace(/\\(/g, '\\\\(').replace(/\\)/g, '\\\\)');
+    return this._ascii(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
   },
   _date(value) {
     try { return value ? fmtDate(value) : '-'; } catch (_) { return value || '-'; }
@@ -25,7 +25,7 @@ const PDFExport = {
       ? '-' : Number(value).toLocaleString('id-ID', {minimumFractionDigits:digits, maximumFractionDigits:digits});
   },
   _wrap(value, maxChars) {
-    const raw=this._ascii(value).replace(/\\s+/g,' ').trim();
+    const raw=this._ascii(value).replace(/\s+/g,' ').trim();
     if(!raw) return ['-'];
     const words=raw.split(' '), lines=[];
     let line='';
@@ -64,7 +64,7 @@ const PDFExport = {
       stroke(40,64,555,64,'0.82 0.87 0.82');
       y=766; rowIndex=0;
     };
-    const finishPage=()=>{ pages.push(ops.join('\\n')); };
+    const finishPage=()=>{ pages.push(ops.join('\n')); };
     const newPage=()=>{ finishPage(); startPage(); };
     const ensure=(height)=>{ if(y-height<PAGE_BOTTOM) newPage(); };
     const section=(title)=>{
@@ -214,19 +214,19 @@ const PDFExport = {
     pages.forEach((stream,i)=>{
       const pageId=5+i*2, contentId=pageId+1;
       const footer='0.35 0.42 0.35 rg BT /F1 7 Tf 40 43 Td (ARKEJA FARM  |  Halaman '+(i+1)+' dari '+pages.length+') Tj ET';
-      const fullStream=stream+'\\n'+footer;
+      const fullStream=stream+'\n'+footer;
       objects[pageId]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+contentId+' 0 R >>';
-      objects[contentId]='<< /Length '+enc.encode(fullStream).length+' >>\\nstream\\n'+fullStream+'\\nendstream';
+      objects[contentId]='<< /Length '+enc.encode(fullStream).length+' >>\nstream\n'+fullStream+'\nendstream';
     });
-    let pdf='%PDF-1.4\\n%ARKEJA\\n', offsets=[0];
+    let pdf='%PDF-1.4\n%ARKEJA\n', offsets=[0];
     for(let i=1;i<objects.length;i++){
       offsets[i]=enc.encode(pdf).length;
-      pdf+=i+' 0 obj\\n'+objects[i]+'\\nendobj\\n';
+      pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n';
     }
     const xref=enc.encode(pdf).length;
-    pdf+='xref\\n0 '+objects.length+'\\n0000000000 65535 f \\n';
-    for(let i=1;i<objects.length;i++) pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
-    pdf+='trailer\\n<< /Size '+objects.length+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';
+    pdf+='xref\n0 '+objects.length+'\n0000000000 65535 f \n';
+    for(let i=1;i<objects.length;i++) pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+    pdf+='trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
     return enc.encode(pdf);
   }
 };
