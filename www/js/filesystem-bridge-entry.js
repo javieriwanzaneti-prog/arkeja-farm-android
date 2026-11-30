@@ -12,6 +12,11 @@ function toBase64(bytes) {
 window.ArkejaFileSaver = {
   async saveFile(bytes, filename, mimeType='application/octet-stream') {
     const data = toBase64(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+    try {
+      await Filesystem.mkdir({ path: 'ARKEJA FARM', directory: Directory.Documents, recursive: true });
+    } catch (mkdirError) {
+      // Folder mungkin sudah tersedia; lanjutkan ke penulisan dan biarkan writeFile memberi error yang sebenarnya.
+    }
     const result = await Filesystem.writeFile({
       path: `ARKEJA FARM/${filename}`,
       data,
