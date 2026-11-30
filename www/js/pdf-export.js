@@ -127,20 +127,20 @@ const PDFExport = {
           content.push(`BT ${r.bold?'/F2':'/F1'} ${r.size} Tf 46 ${r.y} Td (${this._escape(r.text)}) Tj ET`);
         }
       });
-      const stream=content.join('\\n');
+      const stream=content.join('\n');
       const pageId=5+i*2, contentId=pageId+1;
       objects[pageId]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
-      objects[contentId]=`<< /Length ${enc.encode(stream).length} >>\\nstream\\n${stream}\\nendstream`;
+      objects[contentId]=`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`;
     });
-    let pdf='%PDF-1.4\\n%ARKEJA\\n', offsets=[0];
+    let pdf='%PDF-1.4\n%ARKEJA\n', offsets=[0];
     for(let i=1;i<objects.length;i++){
       offsets[i]=enc.encode(pdf).length;
-      pdf+=`${i} 0 obj\\n${objects[i]}\\nendobj\\n`;
+      pdf+=`${i} 0 obj\n${objects[i]}\nendobj\n`;
     }
     const xref=enc.encode(pdf).length;
-    pdf+=`xref\\n0 ${objects.length}\\n0000000000 65535 f \\n`;
-    for(let i=1;i<objects.length;i++) pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \\n`;
-    pdf+=`trailer\\n<< /Size ${objects.length} /Root 1 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;
+    pdf+=`xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+    for(let i=1;i<objects.length;i++) pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;
+    pdf+=`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
     return enc.encode(pdf);
   }
 };
