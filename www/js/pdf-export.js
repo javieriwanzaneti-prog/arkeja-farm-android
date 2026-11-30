@@ -85,13 +85,13 @@ const PDFExport = {
   },
   create(g) {
     const all=this._buildPages(g), pages=[];
-    let page=[], y=786;
-    const pushPage=()=>{ pages.push(page); page=[]; y=786; };
+    let page=[], y=754;
+    const pushPage=()=>{ pages.push(page); page=[]; y=754; };
     for(const line of all){
-      const size=line.kind==='title'?16:line.kind==='subtitle'?12:line.kind==='section'?11:line.kind==='rule'?7:9;
-      const leading=line.kind==='gap'?7:(line.kind==='section'?17:line.kind==='title'?23:line.kind==='subtitle'?19:13);
-      if(y-leading<48) pushPage();
-      page.push({text:line.text,y,size,bold:['title','subtitle','section'].includes(line.kind)});
+      const size=line.kind==='title'?19:line.kind==='subtitle'?13:line.kind==='section'?10:line.kind==='rule'?7:9;
+      const leading=line.kind==='gap'?8:(line.kind==='section'?20:line.kind==='title'?27:line.kind==='subtitle'?21:14);
+      if(y-leading<62) pushPage();
+      page.push({text:line.text,y,size,kind:line.kind,bold:['title','subtitle','section'].includes(line.kind)});
       y-=leading;
     }
     if(page.length||!pages.length) pushPage();
@@ -103,29 +103,44 @@ const PDFExport = {
     objects[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
     pages.forEach((rows,i)=>{
       const content=[];
-      content.push('0.16 0.42 0.23 rg');
-      content.push(`BT /F1 8 Tf 42 814 Td (ARKEJA FARM - Laporan Musim) Tj ET`);
-      content.push('0 0 0 rg');
+      // Clean report canvas, branded header, and footer.
+      content.push('0.965 0.976 0.961 rg 0 0 595 842 re f');
+      content.push('1 1 1 rg 28 42 539 760 re f');
+      content.push('0.12 0.36 0.21 rg 28 772 539 30 re f');
+      content.push('1 1 1 rg BT /F2 10 Tf 44 783 Td (ARKEJA FARM) Tj ET');
+      content.push('0.16 0.48 0.25 rg 44 760 507 2 re f');
+      content.push('0.82 0.87 0.82 RG 44 56 m 551 56 l S');
+      content.push(`0.35 0.42 0.35 rg BT /F1 8 Tf 44 29 Td (Laporan budidaya - Halaman ${i+1} dari ${pages.length}) Tj ET`);
       rows.forEach(r=>{
-        const font=r.bold?'/F2':'/F1';
-        const text=this._escape(r.text);
-        content.push(`BT ${font} ${r.size} Tf 42 ${r.y} Td (${text}) Tj ET`);
+        if(r.kind==='title'){
+          content.push('0.12 0.36 0.21 rg');
+          content.push(`BT /F2 ${r.size} Tf 44 ${r.y} Td (${this._escape(r.text)}) Tj ET`);
+          content.push('0.91 0.95 0.90 rg 44 718 507 2 re f');
+        } else if(r.kind==='section'){
+          content.push('0.91 0.96 0.91 rg 40 '+(r.y-5)+' 515 17 re f');
+          content.push('0.12 0.36 0.21 rg');
+          content.push(`BT /F2 ${r.size} Tf 48 ${r.y} Td (${this._escape(r.text)}) Tj ET`);
+        } else if(r.kind==='rule' || r.kind==='gap'){
+          // Section separators are represented by subtle spacing and bands.
+        } else {
+          content.push('0.16 0.20 0.17 rg');
+          content.push(`BT ${r.bold?'/F2':'/F1'} ${r.size} Tf 46 ${r.y} Td (${this._escape(r.text)}) Tj ET`);
+        }
       });
-      content.push(`BT /F1 8 Tf 42 28 Td (Halaman ${i+1} dari ${pages.length}) Tj ET`);
-      const stream=content.join('\n');
+      const stream=content.join('\\n');
       const pageId=5+i*2, contentId=pageId+1;
       objects[pageId]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
-      objects[contentId]=`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`;
+      objects[contentId]=`<< /Length ${enc.encode(stream).length} >>\\nstream\\n${stream}\\nendstream`;
     });
-    let pdf='%PDF-1.4\n%ARKEJA\n', offsets=[0];
+    let pdf='%PDF-1.4\\n%ARKEJA\\n', offsets=[0];
     for(let i=1;i<objects.length;i++){
       offsets[i]=enc.encode(pdf).length;
-      pdf+=`${i} 0 obj\n${objects[i]}\nendobj\n`;
+      pdf+=`${i} 0 obj\\n${objects[i]}\\nendobj\\n`;
     }
     const xref=enc.encode(pdf).length;
-    pdf+=`xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-    for(let i=1;i<objects.length;i++) pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;
-    pdf+=`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    pdf+=`xref\\n0 ${objects.length}\\n0000000000 65535 f \\n`;
+    for(let i=1;i<objects.length;i++) pdf+=`${String(offsets[i]).padStart(10,'0')} 00000 n \\n`;
+    pdf+=`trailer\\n<< /Size ${objects.length} /Root 1 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;
     return enc.encode(pdf);
   }
 };
