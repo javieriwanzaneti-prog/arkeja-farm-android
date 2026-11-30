@@ -134,10 +134,18 @@ const Reports = {
     const g = await Reports.gather(s);
     const f = g.financial;
     const html = `<html><head><title>Laporan ${esc(s.commodityName)}</title>
-      <style>body{font-family:system-ui;padding:24px;color:#20251f;max-width:800px;margin:auto}h1{color:#287a3c}h2{margin-top:22px;border-bottom:2px solid #287a3c;padding-bottom:4px;font-size:16px}
-      table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}th,td{border:1px solid #ddd;padding:6px;text-align:left}th{background:#e7f4e8}
-      .kpi{background:#fff0df;padding:14px;border-radius:10px;margin:10px 0}.kpi strong{font-size:22px}
-      @media print{body{padding:0}}</style></head><body>
+      <style>
+      body{font-family:system-ui,-apple-system,sans-serif;padding:28px;color:#263328;max-width:900px;margin:auto;background:#f4f7f3}
+      .report-sheet{background:#fff;padding:30px;border:1px solid #e0e8df;border-radius:16px;box-shadow:0 8px 28px #18351a12}
+      h1{color:#205f32;margin-top:12px}h2{margin-top:24px;border-bottom:2px solid #287a3c;padding-bottom:7px;font-size:16px;color:#205f32}
+      table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}th,td{border:1px solid #dce5db;padding:8px;text-align:left}th{background:#e7f4e8;color:#205f32}
+      tbody tr:nth-child(even){background:#f8faf7}
+      .kpi{background:#fff5e8;border:1px solid #f3dfc3;padding:16px;border-radius:12px;margin:12px 0}.kpi strong{font-size:22px;color:#205f32}
+      .report-back{position:sticky;top:10px;z-index:5;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;background:#287a3c;color:#fff;padding:11px 16px;font-weight:700;box-shadow:0 4px 12px #0002;cursor:pointer;margin-bottom:14px}
+      @media print{body{padding:0;background:#fff}.report-sheet{padding:0;border:0;box-shadow:none}.report-back{display:none}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
+      </style></head><body>
+      <button class="report-back" onclick="window.close();setTimeout(()=>{if(!window.closed)history.back()},120)">← Kembali</button>
+      <main class="report-sheet">
       <h1>ARKEJA FARM — Laporan Budidaya</h1>
       <p><strong>${esc(s.name||s.commodityName)}</strong><br>Lahan: ${esc(s.landName)} · ${fmtNum(s.area)} m²<br>
       Tanam: ${fmtDate(s.plantingDate)} · ${CropEngine.ageLabel(s)}: ${CropEngine.hstOf(s)} · Dasar umur: ${esc(CropEngine.ageLabelLong(s))}</p>
@@ -151,9 +159,6 @@ const Reports = {
       <h2>Panen (${g.harvests.length} transaksi)</h2>
       <table><tr><th>Tanggal</th><th>Total kg</th><th>A</th><th>B</th><th>C</th><th>Afkir</th><th>Harga/kg</th><th>Pendapatan</th></tr>
         ${g.harvests.map(h=>`<tr><td>${fmtDate(h.date)}</td><td>${fmtNum(h.weightKg,1)}</td><td>${fmtNum(h.gradeA||0,1)}</td><td>${fmtNum(h.gradeB||0,1)}</td><td>${fmtNum(h.gradeC||0,1)}</td><td>${fmtNum(h.afkir||0,1)}</td><td>${rupiah(h.pricePerKg)}</td><td>${rupiah(h.revenue||h.weightKg*h.pricePerKg)}</td></tr>`).join('')}</table>
-      <h2>Riwayat Nutrisi (${g.nutritionHistory.length} catatan)</h2>
-      <table><tr><th>Tanggal</th><th>Jenis</th><th>Produk</th><th>Dosis/Volume</th><th>Target ppm</th><th>Aktual ppm</th><th>Catatan</th></tr>
-        ${g.nutritionHistory.map(n=>`<tr><td>${fmtDate(String(n.createdAt||n.date||'').slice(0,10))}</td><td>${esc(n.type||'')}</td><td>${esc((n.products||[]).map(p=>p.name||p.product||'').join(', ')||n.product||'')}</td><td>${esc((n.products||[]).map(p=>(p.grams??p.dose??'')+' '+(p.unit||'g')).join(', ')||[n.dose,n.unit,n.liters?'· '+n.liters+' L':''].filter(Boolean).join(' ')||'')}</td><td>${esc(JSON.stringify(n.target||n.result?.target||''))}</td><td>${esc(JSON.stringify(n.result?.actual||''))}</td><td>${esc(n.note||n.result?.note||'')}</td></tr>`).join('')}</table>
       <h2>Kegiatan (${g.activities.length} total)</h2>
       <table><tr><th>Tanggal</th><th>Kegiatan</th><th>Status</th><th>Dosis</th></tr>
         ${g.activities.slice(0,50).map(a=>`<tr><td>${fmtDate(a.date)}</td><td>${esc(a.title)}</td><td>${esc(a.status)}</td><td>${esc(a.dose||'')}</td></tr>`).join('')}</table>
@@ -164,7 +169,7 @@ const Reports = {
       <table><tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Tingkat</th><th>Tindakan</th></tr>
         ${g.incidences.map(i=>`<tr><td>${fmtDate(i.date)}</td><td>${esc(i.name)}</td><td>${esc(i.type)}</td><td>${esc(i.level)}</td><td>${esc(i.action||'')}</td></tr>`).join('')}</table>
       <p style="margin-top:30px;font-size:11px;color:#666">Dicetak: ${new Date().toLocaleString('id-ID')} · ARKEJA FARM</p>
-      </body></html>`;
+      </main></body></html>`;
     const w = window.open('', '_blank');
     if(w){ w.document.write(html); w.document.close(); setTimeout(()=>w.print(), 300); }
     else toast('Popup diblokir — izinkan popup untuk mencetak.');
