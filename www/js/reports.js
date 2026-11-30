@@ -105,21 +105,22 @@ const Reports = {
       if(typeof PDFExport==='undefined') throw new Error('Modul pembuat PDF belum tersedia. Muat ulang aplikasi.');
       const g=await Reports.gather(s);
       const bytes=PDFExport.create(g);
+      if(!(bytes instanceof Uint8Array) || bytes.length<100) throw new Error('Data PDF tidak berhasil dibuat.');
       const safeName=String(s.name||s.commodityName||'musim').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'musim';
       const filename=`arkeja-laporan-${safeName}-${todayISO()}.pdf`;
       const blob=new Blob([bytes],{type:'application/pdf'});
       if(window.ArkejaFileSaver && typeof window.ArkejaFileSaver.savePDF==='function'){
         try {
           const saved=await window.ArkejaFileSaver.savePDF(bytes,filename);
-          toast(`PDF tersimpan di ${saved.location||'Documents/ARKEJA FARM'}`);
+          if(!saved || !saved.uri) throw new Error('Penyimpanan tidak mengembalikan lokasi file.');
+          toast(`PDF berhasil disimpan di ${saved.location||'Documents/ARKEJA FARM'}`);
           return saved;
         } catch(nativeError) {
-          console.warn('[Reports.savePDF] Penyimpanan Documents gagal, memakai unduhan browser.',nativeError);
-          downloadBlob(blob,filename);
-          toast('Folder Documents tidak dapat diakses. PDF diunduh; periksa folder Download.');
-          return {filename,download:true,nativeError:nativeError.message};
+          console.error('[Reports.savePDF] Penyimpanan native gagal.',nativeError);
+          throw new Error('PDF gagal disimpan: '+(nativeError?.message||'penyimpanan ponsel ditolak'));
         }
       }
+      if(window.Capacitor?.isNativePlatform?.()) throw new Error('Jembatan penyimpanan APK tidak tersedia. Buat ulang APK dari build terbaru.');
       downloadBlob(blob,filename);
       toast('PDF dibuat. Periksa folder Download pada ponsel.');
       return {filename,download:true};
@@ -144,7 +145,7 @@ const Reports = {
       .report-back{position:sticky;top:10px;z-index:5;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;background:#287a3c;color:#fff;padding:11px 16px;font-weight:700;box-shadow:0 4px 12px #0002;cursor:pointer;margin-bottom:14px}
       @media print{body{padding:0;background:#fff}.report-sheet{padding:0;border:0;box-shadow:none}.report-back{display:none}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
       </style></head><body>
-      <button class="report-back" onclick="window.close();setTimeout(()=>{if(!window.closed)history.back()},120)">← Kembali</button>
+      <button class="report-back" id="report-back-button" type="button">← Kembali</button>
       <main class="report-sheet">
       <h1>ARKEJA FARM — Laporan Budidaya</h1>
       <p><strong>${esc(s.name||s.commodityName)}</strong><br>Lahan: ${esc(s.landName)} · ${fmtNum(s.area)} m²<br>
@@ -171,7 +172,16 @@ const Reports = {
       <p style="margin-top:30px;font-size:11px;color:#666">Dicetak: ${new Date().toLocaleString('id-ID')} · ARKEJA FARM</p>
       </main></body></html>`;
     const w = window.open('', '_blank');
-    if(w){ w.document.write(html); w.document.close(); setTimeout(()=>w.print(), 300); }
-    else toast('Popup diblokir — izinkan popup untuk mencetak.');
+    if(w){
+      w.document.write(html);
+      w.document.close();
+      const back=w.document.getElementById('report-back-button');
+      if(back) back.addEventListener('click',()=>{
+        if(w.opener && !w.opener.closed){ w.opener.focus(); w.close(); return; }
+        const returnUrl=document.referrer || new URL('./index.html',location.href).href;
+        w.location.replace(returnUrl);
+      });
+      setTimeout(()=>{ try{w.focus();w.print();}catch(error){console.error('[Reports.printFull]',error);} }, 500);
+    } else toast('Laporan tidak dapat dibuka. Periksa izin popup pada aplikasi.');
   }
 };
