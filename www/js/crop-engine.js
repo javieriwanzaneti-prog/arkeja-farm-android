@@ -8,7 +8,7 @@ const CropEngine = {
     return {
       ...commodity,
       cycleType:['annual','perennial','production'].includes(commodity.cycleType)?commodity.cycleType:'annual',
-      ageBasis:['plantingDate','transplantDate','cycleStartDate'].includes(commodity.ageBasis)?commodity.ageBasis:'plantingDate',
+      ageBasis:commodity.ageBasis==='cycleStartDate'?'cycleStartDate':'plantingDate',
       lifespanDays:lifespan,
       yieldUnit:commodity.yieldUnit||'kg',
       phases:phases.length?phases:this.defaultPhases(lifespan)
@@ -27,7 +27,7 @@ const CropEngine = {
     if(snapshot && typeof snapshot==='object'){
       const merged={...(current||{}),...snapshot};
       merged.cycleType=['annual','perennial','production'].includes(merged.cycleType)?merged.cycleType:'annual';
-      merged.ageBasis=['plantingDate','transplantDate','cycleStartDate'].includes(merged.ageBasis)?merged.ageBasis:'plantingDate';
+      merged.ageBasis=merged.ageBasis==='cycleStartDate'?'cycleStartDate':'plantingDate';
       merged.lifespanDays=Math.max(1,Math.floor(Number(merged.lifespanDays)||90));
       merged.yieldUnit=merged.yieldUnit||'kg';
       merged.phases=Array.isArray(snapshot.phases)&&snapshot.phases.length?snapshot.phases:(current?.phases||this.defaultPhases(merged.lifespanDays));
@@ -60,16 +60,15 @@ const CropEngine = {
     // Kompatibilitas record lama: season.ageStartDate||season.cycleStartDate||season.plantingDate.
     const basis=season.ageBasis||season.cropProfileSnapshot?.ageBasis||'plantingDate';
     if(basis==='cycleStartDate') return season.cycleStartDate||season.ageStartDate||season.plantingDate||'';
-    if(basis==='transplantDate') return season.transplantDate||season.ageStartDate||season.plantingDate||'';
     return season.plantingDate||season.ageStartDate||'';
   },
   ageLabel(season){
     const basis=season?.ageBasis||season?.cropProfileSnapshot?.ageBasis||'plantingDate';
-    return basis==='cycleStartDate'?'HSP':(basis==='transplantDate'?'HSTP':'HST');
+    return basis==='cycleStartDate'?'HSP':'HST';
   },
   ageLabelLong(season){
     const basis=season?.ageBasis||season?.cropProfileSnapshot?.ageBasis||'plantingDate';
-    return basis==='cycleStartDate'?'Hari Setelah Pemangkasan / Awal Siklus':(basis==='transplantDate'?'Hari Setelah Pindah Tanam':'Hari Setelah Tanam');
+    return basis==='cycleStartDate'?'Hari Setelah Pemangkasan / Awal Siklus':'Hari Setelah Tanam';
   },
   hstOf(season,asOf=todayISO()){
     const start=this.ageStartDate(season);
