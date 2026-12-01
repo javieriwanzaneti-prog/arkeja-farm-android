@@ -38,7 +38,7 @@ const Inventory = {
       <div class="field"><label>Hubungkan ke Master Produk (opsional)</label><select id="iv-product"><option value="">— Belum dipetakan —</option>${catalog.map(p=>`<option value="${esc(p.productId)}" data-type="${ProductMapping.inventoryType(p.masterType)}">${esc(p.name)} · ${p.masterType==='fertilizer'?'Pupuk':p.masterType==='pesticide'?'Pestisida':'ZPT'}</option>`).join('')}</select><small class="muted">Pemetaan berdasarkan ID lebih aman daripada kesamaan nama.</small></div>
       <div class="field-row">
         <div class="field"><label>Stok awal</label><input id="iv-stock" type="number" step="0.01" value="0"></div>
-        <div class="field"><label>Satuan</label><input id="iv-unit" value="kg"></div>
+        <div class="field"><label>Satuan</label><select id="iv-unit"><option value="g">Gram</option><option value="kg" selected>Kg</option><option value="ml">Ml</option></select></div>
       </div>
       <div class="field-row">
         <div class="field"><label>Harga/unit</label><input id="iv-price" type="number" value="0"></div>
