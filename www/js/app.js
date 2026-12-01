@@ -379,9 +379,9 @@ const App = {
         const updateVars = ()=>{
           const comId = b.querySelector('#s-com').value;
           const selectedProfile=coms.find(c=>String(c.id)===String(comId));
-          const ageBasis=selectedProfile?.ageBasis||'plantingDate';
+          const ageBasis=selectedProfile?.ageBasis==='cycleStartDate'?'cycleStartDate':'plantingDate';
           b.querySelector('#s-cycle-wrap').style.display=ageBasis==='cycleStartDate'?'block':'none';
-          b.querySelector('#s-age-help').textContent=ageBasis==='cycleStartDate'?'HSP dihitung dari tanggal awal siklus/pemangkasan. Tanggal tersebut wajib diisi.':(ageBasis==='transplantDate'?'HSTP dihitung dari tanggal pindah tanam. Tanggal pindah tanam wajib diisi.':'HST dihitung dari tanggal tanam.');
+          b.querySelector('#s-age-help').textContent=ageBasis==='cycleStartDate'?'HSP dihitung dari tanggal awal siklus/pemangkasan. Tanggal tersebut wajib diisi.':'HST dihitung dari tanggal tanam.';
           b.querySelector('#s-var').innerHTML = '<option value="">— Pilih —</option>' +
             allVars.filter(v=>String(v.commodityId)===String(comId)).map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('');
           updateSops();
@@ -412,8 +412,8 @@ const App = {
           if(!Number.isFinite(Number(land.area)) || Number(land.area)<=0){toast('Luas lahan belum valid. Perbaiki data lahan terlebih dahulu.');return;}
           const profile=await getOne('commodities',com.id);
           if((profile?.ageBasis||'plantingDate')==='cycleStartDate' && !cycleStartDate){toast('Profil komoditas menggunakan awal siklus/pemangkasan. Isi tanggal awal siklus.');return;}
-          if((profile?.ageBasis||'plantingDate')==='transplantDate' && !transplantDate){toast('Profil komoditas menggunakan tanggal pindah tanam sebagai dasar umur. Isi tanggal pindah tanam.');return;}
-          const ageBasis=profile?.ageBasis||'plantingDate';
+          
+          const ageBasis=profile?.ageBasis==='cycleStartDate'?'cycleStartDate':'plantingDate';
           const ageStartDate=ageBasis==='cycleStartDate'?(cycleStartDate||plantingDate):(ageBasis==='transplantDate'?(transplantDate||plantingDate):plantingDate);
           const s = {
             id:uid('season'), name:b.querySelector('#s-name').value.trim(),
