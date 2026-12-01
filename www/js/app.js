@@ -721,7 +721,7 @@ const App = {
             <div style="flex:1">
               <strong style="display:block;font-size:13px">${esc(a.title)}</strong>
               <small class="muted">${esc(a.type)} · ${fmtDate(a.date)} · ${CropEngine.ageLabel(season)} ${a.hst}</small>
-              ${a.productName||a.dose ? `<div class="tiny muted">${esc(a.productName||'')} ${esc(a.dose||'')} ${esc(a.waterVolume||'')}</div>`:''}
+              ${a.productName||a.dose||a.waterVolume ? `<div class="tiny muted">${(a.source==='recipe'||a.source==='sop') && a.dose ? esc(a.dose) : [a.productName,a.dose].filter(Boolean).map(x=>esc(x)).join(' ')} ${esc(a.waterVolume||'')}</div>`:''}
               ${a.realization ? `<div class="tiny muted" style="margin-top:4px">Realisasi: ${a.realization.inventoryUsages?.length||0} item stok · Biaya ${rupiah(a.realization.totalCost||0)}${a.realization.materialCost?` · Bahan ${rupiah(a.realization.materialCost)}`:''}</div>`:''}
               <span class="badge ${a.status}">${esc(a.status)}</span>
               ${a.source==='sop'?'<span class="badge terjadwal" style="margin-left:4px">dari SOP</span>':''}
@@ -826,7 +826,7 @@ checkTypeVisibility();
             const snapshot = selectedRecipeSnapshot;
             b.querySelector('#a-title').value = `Pemupukan: ${recipe.name} (${phase.name})`;
             b.querySelector('#a-prod').value = 'Campuran ' + snapshot.items.map(i => i.name).join(' + ');
-            b.querySelector('#a-dose').value = snapshot.items.map(i=>`${i.name}: ${fmtNum(i.gramsPerPlant,3)} g/tanaman (${fmtNum(i.gramsTotal,2)} g total)`).join(' | ');
+            b.querySelector('#a-dose').value = snapshot.items.map(i=>`${i.name}: ${fmtNum(i.gramsTotal,2)} g`).join(' | ');
             b.querySelector('#a-water').value = `${snapshot.waterPerPlant} ml/tanaman (Total: ${fmtNum(snapshot.totalWaterL,2)} L)`;
             b.querySelector('#a-note').value = `Fase: ${phase.name} | Rasio: ${phase.items.map(i => i.ratio).join(':')}`;
           };
