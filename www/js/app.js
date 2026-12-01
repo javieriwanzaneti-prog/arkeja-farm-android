@@ -422,7 +422,7 @@ const App = {
             varietyId:varObj?.id||null, varietyName:varObj?.name||'',
             plantingDate, seedDate, transplantDate, cycleStartDate, ageStartDate, ageBasis,
             cropProfileSnapshot:{cycleType:profile?.cycleType||'annual',ageBasis,lifespanDays:profile?.lifespanDays||90,yieldUnit:profile?.yieldUnit||'kg',cultivationSystem:profile?.cultivationSystem||'',phases:clone(profile?.phases||CropEngine.defaultPhases(profile?.lifespanDays||90))},
-            population, plantSpacing:b.querySelector('#s-sp').value,
+            population, initialPopulation:population, plantSpacing:b.querySelector('#s-sp').value,
             effectiveArea, targetHarvest:b.querySelector('#s-target').value,
             weather:b.querySelector('#s-weather').value, cultivationMethod:b.querySelector('#s-method').value,
             sopId, status:'aktif', createdAt:todayISO()
