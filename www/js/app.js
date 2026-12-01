@@ -713,6 +713,32 @@ const App = {
         <button data-f="selesai">Selesai</button>
       </div>
       <div id="act-list"></div>`;
+    const formatFertilizerDetail = (a) => {
+      if(!a.dose && !a.waterVolume) return '';
+      const rows=[];
+      if(a.source==='recipe' || a.source==='sop'){
+        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
+          const ingredients=product.recipeSnapshot?.items;
+          if(Array.isArray(ingredients) && ingredients.length){
+            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+          }else if(product.name && Number(product.gramsTotal)>0){
+            rows.push({name:product.name,grams:product.gramsTotal});
+          }
+        });
+        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
+          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+        }
+        if(!rows.length && a.dose){
+          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
+            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
+            if(match) rows.push({name:match[1].trim(),grams:match[2]});
+          });
+        }
+      }
+      const list=rows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
+      return list+water;
+    };
     const renderList = (f='all')=>{
       const filtered = acts.filter(a=>f==='all' || a.status===f);
       $('#act-list').innerHTML = filtered.length ? filtered.map(a=>`
@@ -721,7 +747,7 @@ const App = {
             <div style="flex:1">
               <strong style="display:block;font-size:13px">${esc(a.title)}</strong>
               <small class="muted">${esc(a.type)} · ${fmtDate(a.date)} · ${CropEngine.ageLabel(season)} ${a.hst}</small>
-              ${a.productName||a.dose||a.waterVolume ? `<div class="tiny muted">${(a.source==='recipe'||a.source==='sop') && a.dose ? esc(a.dose) : [a.productName,a.dose].filter(Boolean).map(x=>esc(x)).join(' ')} ${esc(a.waterVolume||'')}</div>`:''}
+              ${a.productName||a.dose||a.waterVolume ? formatFertilizerDetail(a) : ''}
               ${a.realization ? `<div class="tiny muted" style="margin-top:4px">Realisasi: ${a.realization.inventoryUsages?.length||0} item stok · Biaya ${rupiah(a.realization.totalCost||0)}${a.realization.materialCost?` · Bahan ${rupiah(a.realization.materialCost)}`:''}</div>`:''}
               <span class="badge ${a.status}">${esc(a.status)}</span>
               ${a.source==='sop'?'<span class="badge terjadwal" style="margin-left:4px">dari SOP</span>':''}
