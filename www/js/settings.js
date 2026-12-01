@@ -12,16 +12,6 @@ const Settings = {
         <div class="btn-row"><button class="btn outline" data-goto="master-zpts">ZPT</button><button class="btn outline" data-goto="sop">SOP</button></div>
       </div>
       <div class="card">
-        <h3>PWA & Offline</h3>
-        <p class="tiny muted">Install aplikasi agar bisa diakses offline dari home screen Android. Memerlukan HTTPS/localhost.</p>
-        <button class="btn" id="pwa-install">Install Aplikasi</button>
-      </div>
-      <div class="card">
-        <h3>Penyimpanan Perangkat</h3>
-        <p class="tiny muted" id="storage-info">Memeriksa kapasitas penyimpanan…</p>
-        <button class="btn small secondary" id="set-storage-check">Periksa Penyimpanan</button>
-      </div>
-      <div class="card">
         <h3>Backup & Restore</h3>
         <p class="tiny muted">Backup JSON dilengkapi manifest jumlah data dan checksum SHA-256. Pada APK, file disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download.</p>
         <div class="btn-row"><button class="btn" id="set-backup">Backup</button><button class="btn secondary" id="set-restore">Restore</button></div>
@@ -40,22 +30,6 @@ const Settings = {
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
 
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
-    $('#pwa-install').onclick = async ()=>{
-      if(deferredPrompt){ deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; toast(r.outcome==='accepted'?'Aplikasi diinstall':'Install dibatalkan'); deferredPrompt = null; }
-      else toast('Install via menu browser → Add to Home Screen');
-    };
-    const refreshStorageInfo=async()=>{
-      const el=$('#storage-info'); if(!el)return;
-      const status=await storageStatus();
-      if(!status.supported){el.textContent='Informasi kuota tidak didukung browser ini. Backup secara berkala.';return;}
-      if(status.error){el.textContent='Kapasitas penyimpanan belum dapat diperiksa. Backup secara berkala.';return;}
-      const mb=n=>(n/1024/1024).toLocaleString('id-ID',{maximumFractionDigits:1});
-      el.textContent=`Terpakai sekitar ${mb(status.usage)} MB dari ${mb(status.quota)} MB. Sisa terdeteksi ${mb(status.available)} MB. Angka merupakan perkiraan browser.`;
-    };
-    $('#set-storage-check').onclick=refreshStorageInfo;
-    refreshStorageInfo();
     $('#set-backup').onclick = async ()=>{
       try { const data=await backupAll(); const saved=await saveBackupFile(data,`arkeja-backup-${todayISO()}.json`);
         toast(`Backup berhasil disimpan di ${saved.location||'Download'}`); }
