@@ -52,6 +52,19 @@ const Financial = {
     const s = season;
     if(!s){ container.innerHTML = '<h2 class="page-title">Keuangan</h2><div class="notice">Pilih musim dulu.</div>'; return; }
     const sum = await this.summary(s.id);
+    // Akumulasi penggunaan pupuk dari realisasi aktual pada musim aktif.
+    const activities = await getByIndex('activities','seasonId',s.id);
+    const fertilizerUsageMap = new Map();
+    activities.filter(a=>a.type==='Pemupukan' && a.realization && Array.isArray(a.realization.inventoryUsages)).forEach(a=>{
+      a.realization.inventoryUsages.forEach(u=>{
+        const qty=num(u.qty); if(!(qty>0)) return;
+        const key=String(u.inventoryId||u.productId||u.name||''); if(!key) return;
+        const row=fertilizerUsageMap.get(key)||{name:u.name||u.productName||'Pupuk',qty:0,unit:u.unit||''};
+        if(row.unit && u.unit && row.unit!==u.unit) return;
+        row.qty+=qty; if(!row.unit) row.unit=u.unit||''; fertilizerUsageMap.set(key,row);
+      });
+    });
+    const fertilizerUsage=[...fertilizerUsageMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'id'));
     container.innerHTML = `
       <h2 class="page-title">Keuangan Usaha Tani</h2>
       <p class="subtitle">Biaya, pendapatan, HPP, dan analisis laba.</p>
@@ -73,6 +86,11 @@ const Financial = {
         <p class="tiny muted">BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Jika belum ada panen atau harga valid, BEP volume tidak ditampilkan. Biaya per tanaman dan per m² hanya dihitung jika populasi dan luas efektif tersedia.</p>
         <h4>Arus kas bulanan</h4>
         ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="list-row"><div><strong>${esc(m.month)}</strong><small>Biaya ${rupiah(m.cost)} · Pendapatan ${rupiah(m.revenue)}</small></div><strong style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
+      </div>
+      <div class="card">
+        <h3>Total Penggunaan Pupuk</h3>
+        <p class="tiny muted">Akumulasi pemakaian aktual dari realisasi kegiatan pemupukan pada musim ini.</p>
+        ${fertilizerUsage.length?fertilizerUsage.map(item=>`<div class="list-row"><strong>${esc(item.name)}</strong><strong>${fmtNum(item.qty,3)} ${esc(item.unit||'—')}</strong></div>`).join(''):'<div class="empty">Belum ada realisasi pemupukan yang menggunakan stok Inventory.</div>'}
       </div>
       <div class="card">
         <div class="section-head"><h3>Biaya</h3><button class="btn small" id="fin-add-cost">+ Biaya</button></div>
