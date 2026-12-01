@@ -920,7 +920,7 @@ checkTypeVisibility();
         </div>
         <div class="field-row">
           <div class="field"><label>Jumlah aktual dipakai</label><input data-usage-qty type="number" min="0" step="0.0001" value="${suggested!==''?esc(suggested):''}" placeholder="0"></div>
-          <div class="field"><label>Satuan stok</label><input data-usage-unit value="${matched?esc(matched.unit):''}" readonly placeholder="Pilih inventory"></div>
+          <div class="field"><label>Satuan stok (otomatis)</label><input data-usage-unit value="${matched?esc(matched.unit):''}" readonly placeholder="Pilih inventory"></div>
         </div>
         <small class="muted" data-usage-cost>Estimasi biaya: Rp0</small>
       </div>`;
