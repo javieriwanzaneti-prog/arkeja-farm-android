@@ -8,7 +8,7 @@ const Monitoring = {
       <p class="subtitle">Catat pertumbuhan tanaman & bandingkan antar periode.</p>
       ${!s ? '<div class="notice">Pilih musim tanam dulu.</div>' : `
       <div class="card">
-        <div class="section-head"><h3>Input Pengamatan</h3><span class="tag">${esc(s.commodityName)}</span></div>
+        <div class="section-head"><h3>Input Pengamatan</h3><span class="tag">${esc(s.commodityName)}</span></div><div class="notice">Populasi aktif saat ini: <strong>${fmtNum(s.population||0)} tanaman</strong>. Catat kematian baru pada pengamatan ini.</div>
         <div class="field-row">
           <div class="field"><label>Tanggal</label><input id="mon-date" type="date" value="${todayISO()}"></div>
           <div class="field"><label>Jumlah sampel</label><input id="mon-n" type="number" value="10" min="1"></div>
@@ -30,7 +30,7 @@ const Monitoring = {
           <div class="field"><label>Kondisi daun</label><select id="mon-leafCond"><option>Sehat</option><option>Ada bercak</option><option>Menguning</option><option>Kering</option></select></div>
         </div>
         <div class="field"><label>Kondisi akar (opsional)</label><input id="mon-root"></div>
-        <div class="field"><label>Catatan lapangan</label><textarea id="mon-note"></textarea></div>
+        <div class="field"><label>Tanaman mati sejak pengamatan sebelumnya</label><input id="mon-deaths" type="number" min="0" step="1" value="0"><small class="muted">Isi jumlah kematian baru pada catatan ini, bukan total kumulatif.</small></div><div class="field"><label>Catatan lapangan</label><textarea id="mon-note"></textarea></div>
         <div class="field"><label>Foto (opsional)</label><input id="mon-photo" type="file" accept="image/*"><img id="mon-preview" class="upload-preview"></div>
         <button class="btn" id="mon-save">Simpan Pengamatan</button>
       </div>
@@ -40,7 +40,7 @@ const Monitoring = {
           <div class="list-row">
             <div>
               <strong>${fmtDate(r.date)} · ${CropEngine.ageLabel(s)} ${r.hst}</strong>
-              <small>Tinggi ${r.height||'—'} cm · Daun ${r.leafCount||'—'} · Buah ${r.fruitCount||'—'}</small>
+              <small>Tinggi ${r.height||'—'} cm · Daun ${r.leafCount||'—'} · Buah ${r.fruitCount||'—'} · Mati ${fmtNum(r.deaths||0)}</small>
               ${r.note ? `<div class="tiny muted" style="margin-top:2px">${esc(r.note)}</div>`:''}
             </div>
             <button class="btn small danger" data-del="${r.id}">Hapus</button>
@@ -54,7 +54,7 @@ const Monitoring = {
     };
     bindOnce($('#mon-save'), async () => {
       const date=$('#mon-date').value, samplesRaw=$('#mon-n').value;
-      const numericFields=[['Tinggi','#mon-height',false],['Diameter batang','#mon-stem',false],['Jumlah daun','#mon-leaf',true],['Panjang ruas','#mon-internode',false],['Jumlah bunga','#mon-flower',true],['Jumlah buah','#mon-fruit',true],['Berat buah','#mon-fruitW',false]];
+      const numericFields=[['Tinggi','#mon-height',false],['Diameter batang','#mon-stem',false],['Jumlah daun','#mon-leaf',true],['Panjang ruas','#mon-internode',false],['Jumlah bunga','#mon-flower',true],['Jumlah buah','#mon-fruit',true],['Berat buah','#mon-fruitW',false],['Tanaman mati','#mon-deaths',true]];
       if(!date){toast('Tanggal pengamatan wajib diisi');return;}
       const samples=Number(samplesRaw);
       if(samplesRaw===''||!Number.isInteger(samples)||samples<1){toast('Jumlah sampel harus bilangan bulat minimal 1');return;}
@@ -63,16 +63,16 @@ const Monitoring = {
       const rec = {
         id:uid('mon'), seasonId:s.id, date, samples,
         height:num($('#mon-height').value), stemDia:num($('#mon-stem').value),
-        leafCount:num($('#mon-leaf').value), internode:num($('#mon-internode').value),
+        leafCount:num($('#mon-leaf').value), internode:num($('#mon-internode').value), deaths:num($('#mon-deaths').value),
         flowerCount:num($('#mon-flower').value), fruitCount:num($('#mon-fruit').value),
         fruitWeight:num($('#mon-fruitW').value), leafCondition:$('#mon-leafCond').value,
         rootCondition:$('#mon-root').value, note:$('#mon-note').value, photo,
         hst: CropEngine.hstOf(s), ageBasis:s.ageBasis||'plantingDate', ageLabel:CropEngine.ageLabel(s)
       };
-      await put('monitorings', rec); toast('Pengamatan tersimpan'); Monitoring.render(container, s);
+      await saveMonitoringRecord(rec); toast('Pengamatan tersimpan; populasi aktif diperbarui'); Router.render();
     });
     container.querySelectorAll('[data-del]').forEach(b=>b.onclick = () => confirmDialog('Hapus catatan ini?', async ()=>{
-      await del('monitorings', b.dataset.del); toast('Terhapus'); Monitoring.render(container, s);
+      await deleteMonitoringRecord(b.dataset.del); toast('Catatan dihapus; populasi aktif dihitung ulang'); Router.render();
     }));
   }
 };
