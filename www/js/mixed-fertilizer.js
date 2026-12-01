@@ -91,7 +91,7 @@ const MixedFertilizer = {
               </div>
               <div class="field-row">
                 <div class="field"><label>Nama Fase</label><input value="${esc(phase.name)}" data-p-input="name" data-p-idx="${pIdx}"></div>
-                <div class="field"><label>HST (Awal - Akhir)</label>
+                <div class="field"><label>${esc(CropEngine.ageLabel(season))} (Awal - Akhir)</label>
                   <div style="display:flex; gap:4px">
                     <input type="number" value="${phase.hstStart}" data-p-input="hstStart" data-p-idx="${pIdx}">
                     <input type="number" value="${phase.hstEnd}" data-p-input="hstEnd" data-p-idx="${pIdx}">
@@ -284,7 +284,7 @@ const MixedFertilizer = {
       <p>Buat jadwal dari resep: <strong>${esc(recipe.name)}</strong></p>
       <div class="field">
         <label>Pilih Fase</label>
-        <select id="sch-phase">${recipe.phases.map((p, i) => `<option value="${i}">${esc(p.name)} (${p.hstStart}-${p.hstEnd} HST)</option>`).join('')}</select>
+        <select id="sch-phase">${recipe.phases.map((p, i) => `<option value="${i}">${esc(p.name)} (${p.hstStart}-${p.hstEnd} ${esc(CropEngine.ageLabel(season))})</option>`).join('')}</select>
       </div>
       <div class="field">
         <label>Tanggal Eksekusi</label>
@@ -311,7 +311,7 @@ const MixedFertilizer = {
         const noteStr = `Total Air: ${fmtNum(snapshot.totalWaterL,2)} L (${fmtNum(snapshot.waterPerPlant,0)} ml/tanaman @ ${fmtNum(snapshot.population,0)} tanaman)`;
         try { await put('activities', {
           id:uid('act'), seasonId:season.id, title:`Pemupukan Campuran: ${recipe.name}`,
-          type:'Pemupukan', date, time:'07:00', hst:daysBetween(season.plantingDate,date),
+          type:'Pemupukan', date, time:'07:00', hst:CropEngine.hstOf(season,date),
           productName:snapshot.items.map(x=>x.name).join(', '), dose:doseString, products:snapshot.items,
           mixedRecipeSnapshot:snapshot, doseActual:'', waterVolume:noteStr,
           note:`Resep: ${recipe.name} | Fase: ${phase.name}`, cost:0,
