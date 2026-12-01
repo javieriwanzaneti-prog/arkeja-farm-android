@@ -41,12 +41,26 @@ const Monitoring = {
             <div>
               <strong>${fmtDate(r.date)} · ${CropEngine.ageLabel(s)} ${r.hst}</strong>
               <small>Tinggi ${r.height||'—'} cm · Daun ${r.leafCount||'—'} · Buah ${r.fruitCount||'—'} · Mati ${fmtNum(r.deaths||0)}</small>
+              ${r.photo ? `<div style="margin-top:8px"><img src="${r.photo}" alt="Foto monitoring ${fmtDate(r.date)}" data-photo-view style="display:block;width:112px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--border,#ddd)"><small class="muted tiny">Ketuk foto untuk memperbesar</small></div>`:''}
               ${r.note ? `<div class="tiny muted" style="margin-top:2px">${esc(r.note)}</div>`:''}
             </div>
             <button class="btn small danger" data-del="${r.id}">Hapus</button>
           </div>`).join('') : '<div class="empty">Belum ada pengamatan.</div>'}
       </div>`}`;
     if(!s) return;
+    container.querySelectorAll('[data-photo-view]').forEach(img => {
+      img.addEventListener('click', () => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+        const fullImage = document.createElement('img');
+        fullImage.alt = 'Foto monitoring';
+        fullImage.src = img.src;
+        fullImage.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;border-radius:8px';
+        overlay.appendChild(fullImage);
+        overlay.addEventListener('click', () => overlay.remove());
+        document.body.appendChild(overlay);
+      });
+    });
     $('#mon-photo').onchange = async e => {
       try { const url = await imageToDataURL(e.target.files[0]);
         if(url){ const p=$('#mon-preview'); p.src=url; p.style.display='block'; }
