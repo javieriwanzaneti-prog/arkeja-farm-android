@@ -59,6 +59,9 @@ const App = {
     const fertActs = acts.filter(a=>a.type==='Pemupukan');
     const fertDone = fertActs.filter(a=>a.status==='selesai').length;
     const mon = s ? await getByIndex('monitorings','seasonId', s.id) : [];
+    const totalDeaths = mon.reduce((sum, record) => sum + Math.max(0, num(record.deaths)), 0);
+    const initialPopulation = s ? (Number.isFinite(Number(s.initialPopulation)) && s.initialPopulation !== null ? Number(s.initialPopulation) : num(s.population) + totalDeaths) : 0;
+    const activePopulation = s ? num(s.population) : 0;
     const quickLinks = [
       {icon:'📊',label:'Monitoring',route:'monitoring'},
       {icon:'🌾',label:'Panen',route:'harvest'},
@@ -80,6 +83,10 @@ const App = {
         <p>${esc(s.varietyName||'Varietas belum diatur')} · ${esc(s.landName)}</p>
         <div class="home-season-meta">
           <span>📐 ${fmtNum(s.area)} m²</span><span>🌱 ${esc(cycleLabel)}</span>
+        </div>
+        <div class="home-metrics home-population-metrics">
+          <div class="metric"><span>Populasi awal tanam</span><strong>${fmtNum(initialPopulation)} tanaman</strong></div>
+          <div class="metric green"><span>Populasi aktif saat ini</span><strong>${fmtNum(activePopulation)} tanaman</strong></div>
         </div>
         <div class="home-progress-label"><span>Progres siklus</span><strong>${Math.round(progressPct)}%</strong></div>
         <div class="progress"><div style="width:${progressPct}%"></div></div>
