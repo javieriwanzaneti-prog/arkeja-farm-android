@@ -307,8 +307,7 @@ const MixedFertilizer = {
         const snapshot = this.phaseSnapshot(recipe, phase, fertilizers, season.population);
         if(!snapshot || !snapshot.items.length || snapshot.items.some(x=>x.name==='Pupuk tidak ditemukan')) return toast('Komposisi resep tidak valid atau produk pupuk sudah tidak tersedia');
         if(snapshot.items.some(x=>x.ratio<=0) || snapshot.items.reduce((sum,x)=>sum+x.ratio,0)<=0) return toast('Rasio pupuk harus lebih dari 0');
-        const productList = snapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsTotal,2)} g (${fmtNum(x.gramsPerPlant,3)} g/tanaman)`);
-        const doseString = productList.join(' | ');
+        const doseString = snapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsTotal,2)} g`).join(' | ');
         const noteStr = `Total Air: ${fmtNum(snapshot.totalWaterL,2)} L (${fmtNum(snapshot.waterPerPlant,0)} ml/tanaman @ ${fmtNum(snapshot.population,0)} tanaman)`;
         try { await put('activities', {
           id:uid('act'), seasonId:season.id, title:`Pemupukan Campuran: ${recipe.name}`,
