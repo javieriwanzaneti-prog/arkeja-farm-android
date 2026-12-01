@@ -127,8 +127,7 @@ const SopEngine = {
         const mixedRecipes=productSnapshots.filter(p=>p.recipeId&&p.recipeSnapshot).map(p=>clone(p.recipeSnapshot));
         const productDoseDetails=productSnapshots.map(p=>{
           if(p.recipeSnapshot && Array.isArray(p.recipeSnapshot.items)){
-            const ingredients=p.recipeSnapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsPerPlant,3)} g/tanaman (${fmtNum(x.gramsTotal,2)} g total)`).join(', ');
-            return `${p.name}: ${ingredients}; total campuran ${fmtNum(p.recipeSnapshot.totalMixGrams,2)} g`;
+            return p.recipeSnapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsTotal,2)} g`).join(', ');
           }
           return p.dose ? `${p.name}: ${p.dose}` : p.name;
         });
