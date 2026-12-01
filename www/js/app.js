@@ -72,7 +72,7 @@ const App = {
     ];
     container.innerHTML = `
       <section class="home-intro">
-        <div><span class="home-eyebrow">PUSAT KENDALI PERTANIAN</span><h2>Dashboard</h2><p>Pantau kondisi dan kegiatan budidaya Anda.</p></div>
+        <div><span class="home-eyebrow">PUSAT KENDALI PERTANIAN</span><p>Pantau kondisi dan kegiatan budidaya Anda.</p></div>
         <button class="btn small outline" data-go="season-form">＋ Musim</button>
       </section>
       ${s ? `
