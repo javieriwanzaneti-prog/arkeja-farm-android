@@ -62,6 +62,34 @@ const App = {
     const totalDeaths = mon.reduce((sum, record) => sum + Math.max(0, num(record.deaths)), 0);
     const initialPopulation = s ? (Number.isFinite(Number(s.initialPopulation)) && s.initialPopulation !== null ? Number(s.initialPopulation) : num(s.population) + totalDeaths) : 0;
     const activePopulation = s ? num(s.population) : 0;
+    const formatHomeActivityDetail = (a) => {
+      if(a.type !== 'Pemupukan') return '';
+      const rows=[];
+      if(a.source==='recipe' || a.source==='sop'){
+        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
+          const ingredients=product.recipeSnapshot?.items;
+          if(Array.isArray(ingredients) && ingredients.length){
+            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+          }else if(product.name && Number(product.gramsTotal)>0){
+            rows.push({name:product.name,grams:product.gramsTotal});
+          }
+        });
+        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
+          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+        }
+        if(!rows.length && a.dose){
+          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
+            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
+            if(match) rows.push({name:match[1].trim(),grams:match[2]});
+          });
+        }
+      }
+      const list=rows.length
+        ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:6px 0 4px;font-size:12px;line-height:1.4">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
+        : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:3px">${esc(a.waterVolume)}</div>` : '';
+      return list+water;
+    };
     const quickLinks = [
       {icon:'📊',label:'Monitoring',route:'monitoring'},
       {icon:'🌾',label:'Panen',route:'harvest'},
@@ -105,7 +133,7 @@ const App = {
         <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">Agenda yang perlu ditindaklanjuti</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
         ${todayActs.length ? todayActs.slice(0,5).map(a=>`
           <div class="task home-task"><div class="task-icon">🌿</div>
-            <div class="task-main"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}${a.dose?' · '+esc(a.dose):''}</small></div>
+            <div class="task-main" style="min-width:0;flex:1"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}</small>${formatHomeActivityDetail(a)}</div>
             <span class="badge ${a.status==='terlambat'?'terlambat':'hariini'}">${a.status==='terlambat'?'Terlambat':'Hari ini'}</span>
           </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan yang perlu dilakukan akan muncul di sini.</small></div></div>'}
       </section>
