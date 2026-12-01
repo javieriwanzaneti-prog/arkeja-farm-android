@@ -48,7 +48,7 @@ const Inventory = {
         b.querySelector('#iv-product').onchange=()=>{const opt=b.querySelector('#iv-product').selectedOptions[0];if(opt?.dataset.type)b.querySelector('#iv-type').value=opt.dataset.type;};
         bindOnce(b.querySelector('#iv-save'), async ()=>{
           const save=b.querySelector('#iv-save');
-          try { const productId=b.querySelector('#iv-product').value||''; await ProductMapping.assertAvailable(productId); await put('inventory', { id:uid('inv'), name:b.querySelector('#iv-name').value||'Item',
+          try { const initialStock=num(b.querySelector('#iv-stock').value), initialPurchase=num(b.querySelector('#iv-price').value); if(initialStock<0||initialPurchase<0)return toast('Stok dan total pembelian tidak boleh negatif'); if(initialPurchase>0&&initialStock<=0)return toast('Stok awal harus lebih dari 0 jika total harga pembelian diisi'); const productId=b.querySelector('#iv-product').value||''; await ProductMapping.assertAvailable(productId); await put('inventory', { id:uid('inv'), name:b.querySelector('#iv-name').value||'Item',
             productType:b.querySelector('#iv-type').value, productId, ...(productId?{masterProductType:ProductMapping.split(productId)?.type,masterProductId:ProductMapping.split(productId)?.id}:{}), stock:num(b.querySelector('#iv-stock').value),
             unit:b.querySelector('#iv-unit').value||'kg', price:(num(b.querySelector('#iv-stock').value)>0?num(b.querySelector('#iv-price').value)/num(b.querySelector('#iv-stock').value):0),
             minStock:num(b.querySelector('#iv-min').value), createdAt:todayISO() });
@@ -92,7 +92,7 @@ const Inventory = {
       if(!item) return;
       modal('Transaksi: '+item.name, `
         <div class="field"><label>Jenis Transaksi</label><select id="tx-type"><option value="in">Stok Masuk</option><option value="out">Stok Keluar</option></select></div>
-        <div class="field"><label>Jumlah (${esc(item.unit)})</label><input id="tx-qty" type="number" min="0" step="0.01"></div><div class="field" id="tx-purchase-wrap" style="display:none"><label>Total biaya pembelian stok masuk (Rp)</label><input id="tx-purchase-cost" type="number" min="0" step="1" value="0"><small class="muted">Harga satuan diperbarui dengan rata-rata tertimbang stok lama dan stok masuk.</small></div>
+        <div class="field"><label>Jumlah (${esc(item.unit)})</label><input id="tx-qty" type="number" min="0" step="0.01"></div><div class="field" id="tx-purchase-wrap" style="display:block"><label>Total biaya pembelian stok masuk (Rp)</label><input id="tx-purchase-cost" type="number" min="0" step="1" value="0"><small class="muted">Harga satuan diperbarui dengan rata-rata tertimbang stok lama dan stok masuk.</small></div>
         <div class="field"><label>Tanggal</label><input id="tx-date" type="date" value="${todayISO()}"></div>
         <div class="field"><label>Catatan</label><input id="tx-note"></div>
         <button class="btn" id="tx-save">Proses</button>`, (bb,close)=>{
