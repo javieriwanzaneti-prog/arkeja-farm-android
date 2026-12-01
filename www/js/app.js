@@ -132,7 +132,7 @@ const App = {
       <section class="card home-card">
         <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">Agenda yang perlu ditindaklanjuti</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
         ${todayActs.length ? todayActs.slice(0,5).map(a=>`
-          <div class="task home-task"><div class="task-icon">🌿</div>
+          <div class="task home-task">
             <div class="task-main" style="min-width:0;flex:1"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}</small>${formatHomeActivityDetail(a)}</div>
             <span class="badge ${a.status==='terlambat'?'terlambat':'hariini'}">${a.status==='terlambat'?'Terlambat':'Hari ini'}</span>
           </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan yang perlu dilakukan akan muncul di sini.</small></div></div>'}
