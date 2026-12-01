@@ -147,11 +147,11 @@ const Settings = {
       <div class="field"><label>Kategori</label><input id="c-cat" value="${esc(c?.category||'')}" placeholder="Sayur, Buah, Pangan..."></div>
       <div class="field"><label>Nama ilmiah</label><input id="c-sci" value="${esc(c?.scientific||'')}"></div>
       <div class="field"><label>Tipe siklus tanaman</label><select id="c-cycle"><option value="annual">Semusim / annual</option><option value="perennial">Tahunan / perennial</option><option value="production">Siklus produksi berulang</option></select></div>
-      <div class="field"><label>Dasar perhitungan umur</label><select id="c-age-basis"><option value="plantingDate">Tanggal tanam</option><option value="transplantDate">Tanggal pindah tanam</option><option value="cycleStartDate">Awal siklus / pemangkasan</option></select></div>
+      <div class="field"><label>Dasar perhitungan umur</label><select id="c-age-basis"><option value="plantingDate">Hari Setelah Tanam (HST)</option><option value="cycleStartDate">Awal siklus / pemangkasan</option></select></div>
       <div class="field"><label>Umur/target siklus (hari)</label><input id="c-life" type="number" min="1" value="${c?.lifespanDays||90}"></div>
       <div class="field"><label>Satuan hasil</label><input id="c-unit" value="${esc(c?.yieldUnit||'kg')}"></div>
       <div class="field"><label>Sistem budidaya</label><input id="c-sys" value="${esc(c?.cultivationSystem||'')}"></div>
-      <div class="field"><label>Fase pertumbuhan (Nama | Hari awal | Hari akhir; dihitung dari dasar umur profil)</label><textarea id="c-phases" rows="7">${esc((c?.phases?.length ? c.phases : CropEngine.defaultPhases(c?.lifespanDays||90)).map(p=>`${p.name} | ${p.startDay} | ${p.endDay}`).join('\n'))}</textarea><small class="muted">Rentang fase tidak boleh tumpang tindih. Contoh: Vegetatif | 15 | 30. Label HST/HSTP/HSP mengikuti dasar umur musim.</small></div>
+      <div class="field"><label>Fase pertumbuhan (Nama | Hari awal | Hari akhir; dihitung dari dasar umur profil)</label><textarea id="c-phases" rows="7">${esc((c?.phases?.length ? c.phases : CropEngine.defaultPhases(c?.lifespanDays||90)).map(p=>`${p.name} | ${p.startDay} | ${p.endDay}`).join('\n'))}</textarea><small class="muted">Rentang fase tidak boleh tumpang tindih. Contoh: Vegetatif | 15 | 30. Label HST/HSP mengikuti dasar umur musim.</small></div>
       <button class="btn" id="c-save">Simpan</button>`, (b,close)=>{
         b.querySelector('#c-cycle').value=c?.cycleType||'annual';
         b.querySelector('#c-age-basis').value=c?.ageBasis||'plantingDate';
@@ -513,7 +513,7 @@ const Settings = {
     if(!sop){ container.innerHTML='<div class="notice red-notice">SOP tidak ditemukan di database.</div>'; return; }
     const items = await SopEngine.items(sopId);
     const commodity = sop.commodityId ? (await getAll('commodities')).find(row=>String(row.id)===String(sop.commodityId)) : null;
-    const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':(commodity?.ageBasis==='transplantDate'?'HSTP':'HST');
+    const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
     container.innerHTML = `
       <button class="btn small outline" id="sop-back" style="margin-bottom:12px">← Kembali ke Daftar SOP</button>
@@ -542,7 +542,7 @@ const Settings = {
   async _formSOPItem(it, sopId, container){
     const sopContext=await getOne('sops',sopId);
     const sopCommodity=sopContext?.commodityId?await getOne('commodities',sopContext.commodityId):null;
-    const sopAgeLabel=sopCommodity?.ageBasis==='cycleStartDate'?'HSP':(sopCommodity?.ageBasis==='transplantDate'?'HSTP':'HST');
+    const sopAgeLabel=sopCommodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const [fertilizers,pesticides,zpts,mixedRecipes] = await Promise.all([getAll('fertilizers'),getAll('pesticides'),getAll('zpts'),getAll('mixed_recipes')]);
     const catalog = [
       ...fertilizers.map(x=>({name:x.name, category:'Pupuk', productId:ProductMapping.key('fertilizer',x.id)})),
