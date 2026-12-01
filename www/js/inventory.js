@@ -24,7 +24,7 @@ const Inventory = {
             </div>
           </div>`).join('') : '<div class="empty">Belum ada item.</div>'}
       </div>
-      ${archivedItems.length ? `<div class="card"><h3>Barang Diarsipkan</h3>${archivedItems.map(i=>`<div class="list-row"><div><strong>${esc(i.name)}</strong><small>${esc(i.productType)} · ${esc(i.unit)} · Stok tersisa ${fmtNum(i.stock)} ${esc(i.unit)}</small></div><div style="display:flex;align-items:center;gap:6px"><span class="tag">Arsip</span><button class="btn small secondary" data-unarchive="${i.id}">Pulihkan</button></div></div>`).join('')}</div>` : ''}
+      ${archivedItems.length ? `<div class="card"><h3>Barang Diarsipkan</h3>${archivedItems.map(i=>`<div class="list-row"><div><strong>${esc(i.name)}</strong><small>${esc(i.productType)} · ${esc(i.unit)} · Stok tersisa ${fmtNum(i.stock)} ${esc(i.unit)}</small></div><div style="display:flex;align-items:center;gap:6px"><span class="tag">Arsip</span><button class="btn small secondary" data-unarchive="${i.id}">Pulihkan</button><button class="btn small danger" data-delete-archived="${i.id}">Hapus</button></div></div>`).join('')}</div>` : ''}
       <div class="card">
         <h3>Riwayat Transaksi</h3>
         <div id="inv-tx-list"></div>
@@ -41,7 +41,7 @@ const Inventory = {
         <div class="field"><label>Satuan</label><select id="iv-unit"><option value="g">Gram</option><option value="kg" selected>Kg</option><option value="ml">Ml</option></select></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Harga/unit</label><input id="iv-price" type="number" value="0"></div>
+        <div class="field"><label>Total harga pembelian awal (Rp)</label><input id="iv-price" type="number" min="0" step="1" value="0"><small class="muted">Harga per satuan stok dihitung otomatis dari total harga ÷ stok awal.</small></div>
         <div class="field"><label>Stok min</label><input id="iv-min" type="number" value="0"></div>
       </div>
       <button class="btn" id="iv-save">Simpan</button>`, (b,close)=>{
@@ -50,7 +50,7 @@ const Inventory = {
           const save=b.querySelector('#iv-save');
           try { const productId=b.querySelector('#iv-product').value||''; await ProductMapping.assertAvailable(productId); await put('inventory', { id:uid('inv'), name:b.querySelector('#iv-name').value||'Item',
             productType:b.querySelector('#iv-type').value, productId, ...(productId?{masterProductType:ProductMapping.split(productId)?.type,masterProductId:ProductMapping.split(productId)?.id}:{}), stock:num(b.querySelector('#iv-stock').value),
-            unit:b.querySelector('#iv-unit').value||'kg', price:num(b.querySelector('#iv-price').value),
+            unit:b.querySelector('#iv-unit').value||'kg', price:(num(b.querySelector('#iv-stock').value)>0?num(b.querySelector('#iv-price').value)/num(b.querySelector('#iv-stock').value):0),
             minStock:num(b.querySelector('#iv-min').value), createdAt:todayISO() });
             close(); toast('Tersimpan'); Inventory.render(container, season);
           } catch(error){ console.error(error); toast(error.message||'Gagal menyimpan'); throw error; }
@@ -60,6 +60,10 @@ const Inventory = {
     container.querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>confirmDialog('Arsipkan barang? Riwayat transaksi dan stok akan tetap dipertahankan.', async ()=>{
       try { const result=await archiveInventoryItem(b.dataset.archive); toast(result.hasHistory?'Barang diarsipkan. Riwayat transaksi tetap tersimpan.':'Barang diarsipkan.'); await Inventory.render(container, season); }
       catch(error){ console.error(error); toast(error.message||'Gagal mengarsipkan barang'); }
+    }));
+    container.querySelectorAll('[data-delete-archived]').forEach(b=>b.onclick=()=>confirmDialog('Hapus permanen barang arsip ini? Hanya barang yang belum pernah digunakan dan tidak memiliki riwayat yang dapat dihapus.',async()=>{
+      try{await deleteArchivedInventoryIfUnused(b.dataset.deleteArchived);toast('Barang berhasil dihapus permanen');await Inventory.render(container,season);}
+      catch(error){toast(error.message||'Barang tidak dapat dihapus');}
     }));
     container.querySelectorAll('[data-unarchive]').forEach(b=>b.onclick=()=>confirmDialog('Pulihkan barang dari arsip?', async ()=>{
       try{await restoreInventoryItem(b.dataset.unarchive);toast('Barang dipulihkan');await Inventory.render(container,season);}
@@ -88,16 +92,17 @@ const Inventory = {
       if(!item) return;
       modal('Transaksi: '+item.name, `
         <div class="field"><label>Jenis Transaksi</label><select id="tx-type"><option value="in">Stok Masuk</option><option value="out">Stok Keluar</option></select></div>
-        <div class="field"><label>Jumlah (${esc(item.unit)})</label><input id="tx-qty" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Jumlah (${esc(item.unit)})</label><input id="tx-qty" type="number" min="0" step="0.01"></div><div class="field" id="tx-purchase-wrap" style="display:none"><label>Total biaya pembelian stok masuk (Rp)</label><input id="tx-purchase-cost" type="number" min="0" step="1" value="0"><small class="muted">Harga satuan diperbarui dengan rata-rata tertimbang stok lama dan stok masuk.</small></div>
         <div class="field"><label>Tanggal</label><input id="tx-date" type="date" value="${todayISO()}"></div>
         <div class="field"><label>Catatan</label><input id="tx-note"></div>
         <button class="btn" id="tx-save">Proses</button>`, (bb,close)=>{
+          bb.querySelector('#tx-type').onchange=()=>{bb.querySelector('#tx-purchase-wrap').style.display=bb.querySelector('#tx-type').value==='in'?'block':'none';};
           bindOnce(bb.querySelector('#tx-save'), async ()=>{
             const t = bb.querySelector('#tx-type').value;
             const qty = num(bb.querySelector('#tx-qty').value);
             if(qty<=0) return toast('Jumlah tidak valid');
             const save=bb.querySelector('#tx-save');
-            try { await recordInventoryTransaction({inventoryId:item.id,type:t,qty,date:bb.querySelector('#tx-date').value,note:bb.querySelector('#tx-note').value,seasonId:season?season.id:null});
+            try { await recordInventoryTransaction({inventoryId:item.id,type:t,qty,purchaseCost:t==='in'?num(bb.querySelector('#tx-purchase-cost').value):0,date:bb.querySelector('#tx-date').value,note:bb.querySelector('#tx-note').value,seasonId:season?season.id:null});
               close(); toast('Transaksi tersimpan'); Inventory.render(container, season);
             } catch(error){ console.error(error); toast(error.message||'Transaksi gagal'); throw error; }
           });
