@@ -24,9 +24,10 @@ const Settings = {
       </div>
       <div class="card">
         <h3>Tentang</h3>
-        <p class="tiny muted">ARKEJA FARM — Universal Crop Management System<br>
-        Revisi 4.16 · Tahap 12A · Data disimpan lokal di perangkat ini.<br>
-        Tidak ada backend, tidak ada pengiriman data.</p>
+        <p class="tiny muted"><strong>ARKEJA FARM</strong><br>
+        Sistem Manajemen Pertanian Terpadu</p>
+        <p class="tiny muted">Aplikasi untuk mengelola seluruh kegiatan pertanian dalam satu sistem terintegrasi, mulai dari budidaya, nutrisi dan pemupukan, SOP, inventaris, monitoring, panen, hingga pengelolaan keuangan.</p>
+        <p class="tiny muted">Data tersimpan secara lokal di perangkat Anda.</p>
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
 
