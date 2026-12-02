@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, migration/capacitor-6-to-7]
   workflow_dispatch:
 
 permissions:
@@ -17,22 +17,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Opsional: keystore tetap (base64) agar APK baru bisa menimpa APK lama tanpa uninstall.
+      # Opsional: keystore debug tetap agar APK baru dapat dipasang sebagai update.
       DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Node 22 memenuhi kebutuhan Capacitor 7 dan memudahkan transisi berikutnya ke v8.
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          # Capacitor 7 mensyaratkan JDK 21.
+          java-version: 21
 
       - name: Install dependencies
         run: npm install
+
+      - name: Verifikasi versi Capacitor
+        run: |
+          npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem
+          node -e "const p=require('./node_modules/@capacitor/core/package.json'); if(!p.version.startsWith('7.')) process.exit(1); console.log('Capacitor Core:',p.version)"
 
       - name: Build bridge penyimpanan PDF
         run: npm run build:web
@@ -56,8 +63,8 @@ jobs:
 
       - name: Naikkan versionCode (agar APK baru bisa dipasang sebagai update)
         run: |
-          sed -i "s/versionCode 1\b/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
-          grep -n "versionCode\|versionName" android/app/build.gradle
+          sed -i "s/versionCode 1\\b/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\\|versionName" android/app/build.gradle
           grep -q "versionCode ${{ github.run_number }}" android/app/build.gradle
 
       - name: Pasang keystore tetap (jika secret tersedia)
