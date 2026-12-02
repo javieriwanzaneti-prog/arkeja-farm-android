@@ -119,6 +119,10 @@ jobs:
           fi
           chmod 600 "$KEYSTORE_FILE"
 
+          # Hash file aman untuk dibandingkan dengan hash lokal; tidak membocorkan isi keystore.
+          echo "SHA256 upload keystore hasil decode:"
+          sha256sum "$KEYSTORE_FILE"
+
           # Uji password keystore secara terpisah dari pemeriksaan alias.
           if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$RELEASE_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYTOOL_ERR"; then
             if grep -qi "password was incorrect\|tampered with\|password incorrect" "$KEYTOOL_ERR"; then
