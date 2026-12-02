@@ -102,11 +102,40 @@ jobs:
           test -n "$RELEASE_KEY_PASSWORD" || { echo "::error::ANDROID_UPLOAD_KEY_PASSWORD belum diatur"; exit 1; }
 
       - name: Siapkan upload keystore (sementara di runner)
+        shell: bash
         run: |
-          printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/arkeja-upload-key.jks"
-          test -s "$RUNNER_TEMP/arkeja-upload-key.jks"
-          chmod 600 "$RUNNER_TEMP/arkeja-upload-key.jks"
-          keytool -list -keystore "$RUNNER_TEMP/arkeja-upload-key.jks" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
+          set -euo pipefail
+          KEYSTORE_FILE="$RUNNER_TEMP/arkeja-upload-key.jks"
+          KEYTOOL_ERR="$RUNNER_TEMP/arkeja-keytool-error.txt"
+
+          # Decode secret tanpa mencetak isi Base64 atau file keystore.
+          if ! printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"; then
+            echo "::error::Secret ANDROID_UPLOAD_KEYSTORE_BASE64 bukan Base64 valid."
+            exit 1
+          fi
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::Hasil decode keystore kosong."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_FILE"
+
+          # Uji password keystore secara terpisah dari pemeriksaan alias.
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$RELEASE_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYTOOL_ERR"; then
+            if grep -qi "password was incorrect\|tampered with\|password incorrect" "$KEYTOOL_ERR"; then
+              echo "::error::Keystore berhasil didekode, tetapi ANDROID_UPLOAD_KEYSTORE_PASSWORD tidak cocok atau format keystore tidak dapat dibuka."
+            else
+              echo "::error::Keystore tidak dapat dibaca. Periksa format file JKS/PKCS12 dan secret Base64."
+            fi
+            exit 1
+          fi
+
+          # Uji alias secara terpisah agar alias yang keliru mudah dikenali.
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null 2>"$KEYTOOL_ERR"; then
+            echo "::error::Password keystore benar, tetapi ANDROID_UPLOAD_KEY_ALIAS tidak ditemukan di dalam keystore."
+            exit 1
+          fi
+
+          echo "Upload keystore berhasil didekode; password keystore dan alias valid."
 
       - name: Konfigurasi release signing
         working-directory: android
