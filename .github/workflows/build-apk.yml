@@ -119,17 +119,22 @@ jobs:
           fi
           chmod 600 "$KEYSTORE_FILE"
 
-          # Hash file aman untuk dibandingkan dengan hash lokal; tidak membocorkan isi keystore.
-          echo "SHA256 upload keystore hasil decode:"
-          sha256sum "$KEYSTORE_FILE"
+          # Cetak checksum dalam beberapa bagian agar mudah dibaca di log.
+          python3 - "$KEYSTORE_FILE" <<'PY'
+          import hashlib, sys
+          digest = hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()
+          print("HASH-A=" + digest[:16])
+          print("HASH-B=" + digest[16:32])
+          print("HASH-C=" + digest[32:48])
+          print("HASH-D=" + digest[48:])
+          PY
+          echo "Header file (8 byte pertama):"
+          od -An -tx1 -N8 "$KEYSTORE_FILE"
 
-          # Uji password keystore secara terpisah dari pemeriksaan alias.
+          # Tampilkan pesan teknis keytool; keytool tidak menampilkan password.
           if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$RELEASE_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYTOOL_ERR"; then
-            if grep -qi "password was incorrect\|tampered with\|password incorrect" "$KEYTOOL_ERR"; then
-              echo "::error::Keystore berhasil didekode, tetapi ANDROID_UPLOAD_KEYSTORE_PASSWORD tidak cocok atau format keystore tidak dapat dibuka."
-            else
-              echo "::error::Keystore tidak dapat dibaca. Periksa format file JKS/PKCS12 dan secret Base64."
-            fi
+            echo "::error::Keytool gagal membaca keystore. Pesan teknis:"
+            head -20 "$KEYTOOL_ERR"
             exit 1
           fi
 
