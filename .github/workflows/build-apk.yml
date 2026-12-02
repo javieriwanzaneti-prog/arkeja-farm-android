@@ -186,6 +186,13 @@ jobs:
 
       - name: Build APK (debug, tetap tersedia untuk pengujian)
         working-directory: android
+        env:
+          # Gradle mengevaluasi seluruh signingConfigs saat konfigurasi proyek,
+          # sehingga path dan kredensial harus tersedia meski task-nya assembleDebug.
+          ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
@@ -193,6 +200,7 @@ jobs:
       - name: Build APK (release, ditandatangani upload key)
         working-directory: android
         env:
+          ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
