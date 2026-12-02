@@ -24,13 +24,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # Node 22 memenuhi kebutuhan Capacitor 7 dan memudahkan transisi berikutnya ke v8.
+          # Capacitor 8 mensyaratkan Node.js 22 atau lebih baru.
           node-version: 22
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          # Capacitor 7 mensyaratkan JDK 21.
+          # JDK 21 digunakan sebagai runtime build Android/Gradle.
           java-version: 21
 
       - name: Install dependencies
@@ -39,7 +39,7 @@ jobs:
       - name: Verifikasi versi Capacitor
         run: |
           npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem
-          node -e "const p=require('./node_modules/@capacitor/core/package.json'); if(!p.version.startsWith('7.')) process.exit(1); console.log('Capacitor Core:',p.version)"
+          node -e "const p=require('./node_modules/@capacitor/core/package.json'); if(!p.version.startsWith('8.')) process.exit(1); console.log('Capacitor Core:',p.version)"
 
       - name: Build bridge penyimpanan PDF
         run: npm run build:web
@@ -55,7 +55,7 @@ jobs:
             test -f "$f" || { echo "::error::File ikon tidak ditemukan: $f"; exit 1; }
           done
 
-      - name: Tambah platform Android
+      - name: Tambah platform Android (generate otomatis)
         run: npx cap add android
 
       - name: Buat ikon launcher
@@ -79,6 +79,16 @@ jobs:
 
       - name: Sinkronisasi web ke Android
         run: npx cap sync android
+
+      - name: Audit konfigurasi Android hasil generate
+        working-directory: android
+        run: |
+          echo "Gradle wrapper:"
+          grep distributionUrl gradle/wrapper/gradle-wrapper.properties
+          echo "Android Gradle Plugin:"
+          grep -R "com.android.tools.build:gradle" -n build.gradle
+          echo "SDK configuration:"
+          grep -R "minSdkVersion\\|compileSdkVersion\\|targetSdkVersion" -n variables.gradle app/build.gradle
 
       - name: Build APK (debug, sudah bertanda tangan)
         working-directory: android
