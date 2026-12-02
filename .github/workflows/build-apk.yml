@@ -103,7 +103,7 @@ jobs:
 
       - name: Siapkan upload keystore (sementara di runner)
         run: |
-          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/arkeja-upload-key.jks"
+          printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/arkeja-upload-key.jks"
           test -s "$RUNNER_TEMP/arkeja-upload-key.jks"
           chmod 600 "$RUNNER_TEMP/arkeja-upload-key.jks"
           keytool -list -keystore "$RUNNER_TEMP/arkeja-upload-key.jks" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
