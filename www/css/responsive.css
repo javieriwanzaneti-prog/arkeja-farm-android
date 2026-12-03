@@ -120,3 +120,163 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   .home-season .home-metrics .metric { padding: 9px; }
   .home-season .home-metrics .metric strong { font-size: 14px; }
 }
+
+
+/* UI-3 Budidaya — visual-only refinement for cultivation submodules */
+#view:has(#mon-save),
+#view:has(#irr-save),
+#view:has(#pd-content),
+#view:has(#harv-add),
+#view:has(#fin-add-cost),
+#view:has(#inv-add),
+#view:has(#land-save),
+#view:has(#season-save) {
+  padding-top: 12px;
+}
+#view:has(#mon-save) > .page-title,
+#view:has(#irr-save) > .page-title,
+#view:has(#pd-content) > .page-title,
+#view:has(#harv-add) > .page-title,
+#view:has(#fin-add-cost) > .page-title,
+#view:has(#inv-add) > .page-title {
+  font-size: 23px;
+  letter-spacing: -.45px;
+  margin-bottom: 3px;
+}
+#view:has(#mon-save) > .subtitle,
+#view:has(#irr-save) > .subtitle,
+#view:has(#pd-content) > .subtitle,
+#view:has(#harv-add) > .subtitle,
+#view:has(#fin-add-cost) > .subtitle,
+#view:has(#inv-add) > .subtitle {
+  line-height: 1.5;
+  margin-bottom: 15px;
+}
+#view:has(#mon-save) .card,
+#view:has(#irr-save) .card,
+#view:has(#pd-content) .card,
+#view:has(#harv-add) .card,
+#view:has(#fin-add-cost) .card,
+#view:has(#inv-add) .card {
+  border-radius: 18px;
+  box-shadow: 0 5px 18px #172b170a;
+}
+#view:has(#mon-save) .card h3,
+#view:has(#irr-save) .card h3,
+#view:has(#pd-content) .card h3,
+#view:has(#harv-add) .card h3,
+#view:has(#fin-add-cost) .card h3,
+#view:has(#inv-add) .card h3 {
+  font-size: 16px;
+  letter-spacing: -.2px;
+  margin-bottom: 12px;
+}
+#view:has(#mon-save) .field label,
+#view:has(#irr-save) .field label,
+#view:has(#pd-content) .field label,
+#view:has(#harv-add) .field label,
+#view:has(#fin-add-cost) .field label,
+#view:has(#inv-add) .field label {
+  font-size: 12px;
+  line-height: 1.4;
+}
+#view:has(#mon-save) .list-row,
+#view:has(#irr-save) .list-row,
+#view:has(#pd-content) .list-row,
+#view:has(#harv-add) .list-row,
+#view:has(#fin-add-cost) .list-row,
+#view:has(#inv-add) .list-row {
+  align-items: flex-start;
+  padding: 13px 0;
+}
+#view:has(#mon-save) .list-row > div:first-child,
+#view:has(#irr-save) .list-row > div:first-child,
+#view:has(#pd-content) .list-row > div:first-child,
+#view:has(#harv-add) .list-row > div:first-child,
+#view:has(#fin-add-cost) .list-row > div:first-child,
+#view:has(#inv-add) .list-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#view:has(#mon-save) .list-row small,
+#view:has(#irr-save) .list-row small,
+#view:has(#pd-content) .list-row small,
+#view:has(#harv-add) .list-row small,
+#view:has(#fin-add-cost) .list-row small,
+#view:has(#inv-add) .list-row small {
+  display: block;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#view:has(#inv-add) .list-row > div:last-child {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 48%;
+}
+#view:has(#inv-add) .list-row .btn.small {
+  min-height: 36px;
+  padding: 7px 9px;
+}
+#view:has(#harv-add) > .grid .metric,
+#view:has(#fin-add-cost) > .grid .metric {
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+#view:has(#harv-add) > .grid .metric strong,
+#view:has(#fin-add-cost) > .grid .metric strong {
+  font-size: clamp(14px, 4vw, 19px);
+  overflow-wrap: anywhere;
+}
+#view:has(#fin-add-cost) .kpi {
+  border: 1px solid #f4d9bd;
+  border-radius: 18px;
+}
+#view:has(#fin-add-cost) .kpi strong {
+  font-size: clamp(23px, 6vw, 29px);
+  overflow-wrap: anywhere;
+}
+#view:has(#irr-save) .table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#view:has(#irr-save) table {
+  min-width: 520px;
+}
+#view:has(#pd-content) .tabs {
+  padding: 5px;
+  gap: 6px;
+  border: 1px solid #e5ebe3;
+}
+#view:has(#pd-content) .tabs button {
+  padding: 10px 12px;
+}
+@media(max-width:420px) {
+  #view:has(#inv-add) .list-row {
+    flex-direction: column;
+    gap: 9px;
+  }
+  #view:has(#inv-add) .list-row > div:last-child {
+    max-width: 100%;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  #view:has(#harv-add) .grid-3 {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+  }
+  #view:has(#harv-add) .grid-3 .metric {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+}
+@media(min-width:640px) {
+  #view:has(#mon-save) .field-row,
+  #view:has(#irr-save) .field-row,
+  #view:has(#pd-content) .field-row {
+    gap: 14px;
+  }
+  #view:has(#inv-add) .list-row > div:last-child {
+    max-width: none;
+  }
+}
