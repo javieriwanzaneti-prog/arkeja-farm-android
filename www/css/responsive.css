@@ -280,3 +280,157 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
     max-width: none;
   }
 }
+
+
+/* UI-4 Nutrisi & Aktivitas — visual refinement only */
+body:has(#view #nut-content) #greeting,
+body:has(#view #nut-content) #todayLine {
+  display: none;
+}
+#view:has(#nut-content) {
+  padding-top: 8px;
+}
+#view:has(#nut-content) > .page-title {
+  font-size: 22px;
+  margin: 0 0 2px;
+  letter-spacing: -.4px;
+}
+#view:has(#nut-content) > .subtitle {
+  margin: 0 0 9px;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.nutrition-help {
+  margin: 8px 0 12px;
+  border: 1px solid #d7e8d7;
+  border-radius: 12px;
+  background: #f2f8f1;
+  color: var(--text, #263326);
+}
+.nutrition-help summary {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--green);
+  font-size: 13px;
+}
+.nutrition-help summary::-webkit-details-marker { display: none; }
+.nutrition-help summary span { font-size: 17px; }
+.nutrition-help summary::after {
+  content: "＋";
+  margin-left: auto;
+  font-size: 17px;
+}
+.nutrition-help[open] summary::after { content: "−"; }
+.nutrition-help-body {
+  padding: 0 12px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.nutrition-help-body p { margin: 7px 0; }
+#view:has(#nut-content) .field input,
+#view:has(#nut-content) .field select,
+#view:has(#nut-content) .field textarea {
+  border: 1px solid #b8c9b8;
+  border-radius: 9px;
+  background-color: #fff;
+}
+#view:has(#nut-content) .field input:focus,
+#view:has(#nut-content) .field select:focus,
+#view:has(#nut-content) .field textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px #287a3c1c;
+}
+#view:has(#nut-content) .ppm-product-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1.6fr) minmax(88px,1fr);
+  gap: 8px;
+  align-items: end;
+  padding: 12px 42px 2px 0;
+  border-bottom: 1px solid #e7eee6;
+}
+#view:has(#nut-content) .ppm-product-row [data-ppm-remove] {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  width: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: 9px;
+}
+#view:has(#nut-content) .ppm-product-row .field {
+  min-width: 0;
+  margin: 8px 0;
+}
+#view:has(#nut-content) .tabs {
+  margin-top: 8px;
+}
+#view:has(#act-list) #act-list > .card {
+  border-radius: 15px;
+}
+#view:has(#act-list) #act-list > .card > div:first-child {
+  gap: 10px !important;
+}
+#view:has(#act-list) #act-list > .card > div:first-child > div:last-child {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px !important;
+  white-space: nowrap;
+}
+#view:has(#act-list) #act-list [data-real],
+#view:has(#act-list) #act-list [data-del] {
+  min-height: 36px;
+  padding: 6px 9px;
+}
+#view:has(#act-list) #act-list > .card > div:first-child > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#view:has(#act-list) #act-list .activity-note {
+  margin-top: 7px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.activity-note summary {
+  color: var(--green);
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.activity-note-body {
+  padding: 6px 0 2px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#view:has(#act-list) .metric,
+#view:has(#act-list) .metric strong,
+#view:has(#act-list) .list-row,
+#view:has(#act-list) .list-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#view:has(#act-list) .grid {
+  grid-template-columns: repeat(auto-fit,minmax(105px,1fr));
+}
+@media(max-width:380px) {
+  #view:has(#nut-content) .ppm-product-row {
+    grid-template-columns: minmax(0,1.35fr) minmax(78px,1fr);
+    gap: 6px;
+  }
+  #view:has(#act-list) #act-list > .card > div:first-child > div:last-child {
+    gap: 3px !important;
+  }
+  #view:has(#act-list) #act-list [data-real],
+  #view:has(#act-list) #act-list [data-del] {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
