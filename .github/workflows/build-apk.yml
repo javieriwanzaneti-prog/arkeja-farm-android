@@ -30,8 +30,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install dependencies (tanpa menjalankan lifecycle scripts)
-        run: npm install --ignore-scripts
+      - name: Resolve dependencies and create a temporary lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked dependencies (tanpa lifecycle scripts)
+        run: npm ci --ignore-scripts
       - name: Audit dependency tree (laporan, tidak mengubah versi)
         shell: bash
         run: |
@@ -39,7 +41,7 @@ jobs:
           npm audit --json > npm-audit.json
           audit_status=$?
           set -e
-          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v)); console.log('Audit exit code:', process.env.AUDIT_STATUS || 'see artifact');" 
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v));"
           echo "npm audit exit code: $audit_status"
       - name: Build web bridge
         run: npm run build:web
