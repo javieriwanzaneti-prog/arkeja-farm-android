@@ -65,7 +65,7 @@ const App = {
     const formatHomeActivityDetail = (a) => {
       if(a.type !== 'Pemupukan') return '';
       const rows=[];
-      if(a.source==='recipe' || a.source==='sop'){
+      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
         (Array.isArray(a.products)?a.products:[]).forEach(product=>{
           const ingredients=product.recipeSnapshot?.items;
           if(Array.isArray(ingredients) && ingredients.length){
