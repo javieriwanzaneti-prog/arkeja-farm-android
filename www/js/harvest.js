@@ -72,7 +72,9 @@ const Harvest = {
           await put('harvests', { id:uid('h'), seasonId:s.id, date,
             fruitCount:count, weightKg:kg,
             gradeA:grades[0], gradeB:grades[1], gradeC:grades[2], afkir:grades[3],
-            pricePerKg:pr, revenue:kg*pr, note:b.querySelector('#hv-note').value });
+            pricePerKg:pr, revenue:kg*pr,
+            populationAtHarvest:Number(s.population)>0?Number(s.population):null,
+            note:b.querySelector('#hv-note').value });
           close(); toast('Tersimpan'); Harvest.render(container, s);
         });
       });
