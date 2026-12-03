@@ -20,8 +20,8 @@ const AdvancedNutrition = {
     const list=root.querySelector(`#${mode}-product-list`), add=root.querySelector(`#${mode}-add-product`);
     let counter=0;
     const append=(value='',stock='A')=>{
-      const row=document.createElement('div'); row.className=`${mode}-product-row field-row`; row.style.cssText='align-items:end;gap:6px;margin:8px 0';
-      row.innerHTML=`<div class="field" style="flex:3"><label>Produk pupuk</label><select data-fert><option value="">— Pilih pupuk —</option>${ferts.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></div>${mode==='ab'?`<div class="field" style="flex:1"><label>Stok</label><select data-stock><option value="A">A</option><option value="B">B</option></select></div>`:''}<button type="button" class="btn small danger" data-remove>✕</button>`;
+      const row=document.createElement('div'); row.className=`${mode}-product-row field-row nutrition-product-row`; row.style.cssText='align-items:end;gap:6px;margin:8px 0';
+      row.innerHTML=`<div class="field" style="flex:3"><label>Produk pupuk</label><select data-fert><option value="">— Pilih pupuk —</option>${ferts.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></div>${mode==='ab'?`<div class="field" style="flex:1"><label>Stok</label><select data-stock><option value="A">A</option><option value="B">B</option></select></div>`:''}<button type="button" class="btn small danger nutrition-remove" data-remove aria-label="Hapus produk" title="Hapus produk">✕</button>`;
       row.querySelector('[data-fert]').value=value?String(value):'';
       if(row.querySelector('[data-stock]')) row.querySelector('[data-stock]').value=stock;
       row.querySelector('[data-remove]').onclick=()=>{if(list.children.length<=1)return toast('Minimal satu produk harus dipilih');row.remove();};
