@@ -16,8 +16,8 @@ const Financial = {
     const totalRevenue = harvestRevenue + legacyRevenue;
     const totalKg = harvests.reduce((a,h)=>a+num(h.weightKg),0);
     const profit = totalRevenue - totalCost;
-    const hpp = totalKg>0 ? totalCost/totalKg : 0;
-    const bepPrice = totalKg>0 ? totalCost/totalKg : 0;
+    const hpp = totalKg>0 ? totalCost/totalKg : null;
+    const bepPrice = totalKg>0 ? totalCost/totalKg : null;
     const roi = totalCost>0 ? (profit/totalCost*100) : 0;
     const margin = totalRevenue>0 ? (profit/totalRevenue*100) : 0;
     const byCategory = {};
@@ -73,7 +73,7 @@ const Financial = {
         <div class="metric green"><span>Total pendapatan</span><strong>${rupiah(sum.totalRevenue)}</strong></div>
       </div>
       <div class="kpi" style="margin-top:10px"><span>${sum.profit>=0?'Laba':'Rugi'}</span><strong>${rupiah(sum.profit)}</strong>
-        <small>ROI ${sum.roi.toFixed(1)}% · Margin ${sum.margin.toFixed(1)}% · HPP ${rupiah(sum.hpp)}/kg</small>
+        <small>ROI ${sum.roi.toFixed(1)}% · Margin ${sum.margin.toFixed(1)}% · HPP ${sum.hpp===null?'Belum tersedia (belum ada panen)':rupiah(sum.hpp)+'/kg'}</small>
       </div>
       <div class="card">
         <h3>Analisis Keuangan Lanjutan</h3>
@@ -83,7 +83,7 @@ const Financial = {
           <div class="metric"><span>Biaya per tanaman</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
           <div class="metric"><span>Laba per m²</span><strong>${sum.profitPerM2===null?'—':rupiah(sum.profitPerM2)}</strong></div>
         </div>
-        <p class="tiny muted">BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Jika belum ada panen atau harga valid, BEP volume tidak ditampilkan. Biaya per tanaman dan per m² hanya dihitung jika populasi dan luas efektif tersedia.</p>
+        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Jika belum ada panen atau harga valid, BEP volume tidak ditampilkan. Biaya per tanaman dihitung dari total biaya yang sudah tercatat dibagi populasi aktif; biaya per m² menggunakan luas efektif.</p>
         <h4>Arus kas bulanan</h4>
         ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="list-row"><div><strong>${esc(m.month)}</strong><small>Biaya ${rupiah(m.cost)} · Pendapatan ${rupiah(m.revenue)}</small></div><strong style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
       </div>

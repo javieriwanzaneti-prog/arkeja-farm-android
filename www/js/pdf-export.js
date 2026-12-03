@@ -146,7 +146,7 @@ const PDFExport = {
       ['Total pendapatan',this._money(f.totalRevenue)],
       [Number(f.profit)>=0?'Laba':'Rugi',this._money(f.profit)],
       ['ROI / Margin',this._num(f.roi,1)+'% / '+this._num(f.margin,1)+'%'],
-      ['HPP / BEP harga per kg',this._money(f.hpp)],
+      ['HPP aktual per kg',f.hpp==null?'Belum tersedia (belum ada panen)':this._money(f.hpp)],
       ['Harga jual rata-rata panen',this._money(f.averageHarvestPrice)],
       ['BEP volume / Total panen',(f.breakEvenKg==null?'-':this._num(f.breakEvenKg)+' kg')+' / '+this._num(f.totalKg)+' kg'],
       ['Biaya / laba per tanaman',(f.costPerPlant==null?'-':this._money(f.costPerPlant))+' / '+(f.profitPerPlant==null?'-':this._money(f.profitPerPlant))],
@@ -185,6 +185,15 @@ const PDFExport = {
     drawTable(['Tanggal','Kegiatan','Status','Dosis'],(g.activities||[]).map(a=>[
       this._date(a.date),a.title||a.name||'Kegiatan',a.status||'-',a.dose||'-'
     ]),[19,37,20,24]);
+
+    section('Riwayat nutrisi dan pemupukan ('+(g.nutritionHistory||[]).length+')');
+    drawTable(['Tanggal','Jenis','Produk','Dosis','Volume','Catatan'],(g.nutritionHistory||[]).map(n=>[
+      this._date(n.createdAt||n.date),n.type||'-',
+      (n.products||[]).map(x=>x.name||x.product||'').filter(Boolean).join(' | ')||n.product||'-',
+      (n.products||[]).map(x=>[x.grams??x.dose??'',x.unit||'g'].filter(Boolean).join(' ')).join(' | ')||[n.dose,n.unit].filter(Boolean).join(' ')||'-',
+      n.liters!=null?n.liters+' L':'-',
+      n.note||n.result?.note||'-'
+    ]),[15,13,25,19,10,18]);
 
     section('Monitoring ('+(g.monitorings||[]).length+')');
     drawTable(['Tanggal','Umur','Tinggi','Diameter','Daun','Bunga','Buah','Kondisi'],(g.monitorings||[]).map(m=>[

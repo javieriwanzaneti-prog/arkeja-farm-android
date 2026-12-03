@@ -2,7 +2,9 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e]
+    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync]
+  pull_request:
+    branches: [release/aab-stage-6e]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +15,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pr-validation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install locked dependencies (tanpa lifecycle scripts)
+        run: npm ci --ignore-scripts
+      - name: Audit dependency tree (laporan, tidak mengubah versi)
+        shell: bash
+        run: |
+          set +e
+          npm audit --audit-level=moderate --json > npm-audit.json
+          audit_status=$?
+          set -e
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v));"
+          echo "npm audit exit code: $audit_status"
+          if [ "$audit_status" -ne 0 ]; then
+            echo "::error::Audit menemukan kerentanan moderate atau lebih tinggi. Lihat artifact npm-audit.json."
+            exit "$audit_status"
+          fi
+      - name: Build web bridge
+        run: npm run build:web
+      - name: Upload dependency audit and generated lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arkeja-npm-audit-report
+          path: |
+            npm-audit.json
+            package-lock.json
+          if-no-files-found: warn
+          retention-days: 14
+
   build:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -37,8 +83,8 @@ jobs:
           # JDK 21 digunakan sebagai runtime build Android/Gradle.
           java-version: 21
 
-      - name: Install dependencies
-        run: npm install
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Verifikasi versi Capacitor
         run: |

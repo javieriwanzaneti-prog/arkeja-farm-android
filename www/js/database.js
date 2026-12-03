@@ -253,12 +253,64 @@ function deleteArchivedInventoryIfUnused(inventoryId){
   }));
 }
 
+function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePopulation){
+  const request=activityStore.getAll();
+  request.onerror=()=>{try{activityStore.transaction.abort();}catch(_){}};
+  request.onsuccess=()=>{
+    const rows=request.result||[];
+    for(const activity of rows){
+      if(String(activity.seasonId)!==String(seasonId) ||
+         activity.source!=='sop' ||
+         activity.sopItemId===null || activity.sopItemId===undefined ||
+         activity.status==='selesai' || activity.realizedAt || activity.realization) continue;
+      const products=Array.isArray(activity.products)?activity.products:null;
+      if(!products || !products.some(p=>p && p.recipeSnapshot && Array.isArray(p.recipeSnapshot.items))) continue;
+      const oldRecipes=Array.isArray(activity.mixedRecipes)?activity.mixedRecipes:[];
+      const oldWaterText=oldRecipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).join('; ');
+      const updatedProducts=products.map(product=>{
+        if(!product || !product.recipeSnapshot || !Array.isArray(product.recipeSnapshot.items)) return product;
+        const snapshot={...product.recipeSnapshot};
+        const items=snapshot.items;
+        const ratios=items.map(item=>Number(item.ratio)||0);
+        if(!items.length || ratios.some(r=>r<=0)) return product;
+        const totalRatio=ratios.reduce((sum,r)=>sum+r,0);
+        let dosePerPlant=Number(snapshot.dosePerPlant)||0;
+        if(dosePerPlant<=0) dosePerPlant=items.reduce((sum,item)=>sum+(Number(item.gramsPerPlant)||0),0);
+        if(dosePerPlant<=0) return product;
+        const population=Math.max(0,Number(activePopulation)||0);
+        const waterPerPlant=Number(snapshot.waterPerPlant)||0;
+        snapshot.population=population;
+        snapshot.dosePerPlant=dosePerPlant;
+        snapshot.totalMixGrams=dosePerPlant*population;
+        snapshot.totalWaterL=waterPerPlant*population/1000;
+        snapshot.items=items.map((item,index)=>{
+          const gramsPerPlant=(ratios[index]/totalRatio)*dosePerPlant;
+          return {...item,gramsPerPlant,gramsTotal:gramsPerPlant*population};
+        });
+        return {...product,recipeSnapshot:snapshot};
+      });
+      const recipes=updatedProducts.filter(p=>p && p.recipeId && p.recipeSnapshot).map(p=>({...p.recipeSnapshot}));
+      if(!recipes.length) continue;
+      const doseText=updatedProducts.map(p=>{
+        if(p && p.recipeSnapshot && Array.isArray(p.recipeSnapshot.items))
+          return p.recipeSnapshot.items.map(item=>`${item.name}: ${fmtNum(item.gramsTotal,2)} g`).join(', ');
+        return p && p.dose ? `${p.name}: ${p.dose}` : (p?.name||'');
+      }).filter(Boolean).join('; ');
+      const waterText=recipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).join('; ');
+      const next={...activity,products:updatedProducts,mixedRecipes:recipes};
+      if(doseText) next.dose=doseText;
+      if(!activity.waterVolume || activity.waterVolume===oldWaterText) next.waterVolume=waterText;
+      activityStore.put(next);
+    }
+  };
+}
+
 function saveMonitoringRecord(record){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null,updated=null;
-    try{t=db.transaction(['monitorings','seasons'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
-    const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),sr=ss.get(record.seasonId);
+    const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),sr=ss.get(record.seasonId);
     sr.onerror=()=>abort('Gagal membaca musim tanam.');
     sr.onsuccess=()=>{
       const season=sr.result;if(!season){abort('Musim tanam tidak ditemukan.');return;}
@@ -270,7 +322,7 @@ function saveMonitoringRecord(record){
         const otherDeaths=others.reduce((n,x)=>n+Math.max(0,Number(x.deaths)||0),0);
         const initial=Number.isFinite(Number(season.initialPopulation))?Number(season.initialPopulation):(Number(season.population||0)+otherDeaths+Number(old?.deaths||0));
         if(otherDeaths+deaths>initial){abort('Jumlah tanaman mati melebihi populasi awal musim.');return;}
-        ms.put(record);updated={...season,initialPopulation:initial,population:initial-otherDeaths-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);
+        ms.put(record);updated={...season,initialPopulation:initial,population:initial-otherDeaths-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population);
       };
     };
     t.oncomplete=()=>resolve({season:updated});t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>reject(databaseError(failure||t.error||new Error('Transaksi dibatalkan'),'Gagal menyimpan monitoring'));
@@ -280,9 +332,9 @@ function saveMonitoringRecord(record){
 function deleteMonitoringRecord(recordId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['monitorings','seasons'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
-    const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),q=ms.getAll();
+    const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),q=ms.getAll();
     q.onerror=()=>abort('Gagal membaca monitoring.');
     q.onsuccess=()=>{
       const rows=q.result||[],record=rows.find(x=>String(x.id)===String(recordId));if(!record){abort('Catatan monitoring tidak ditemukan.');return;}
@@ -293,7 +345,7 @@ function deleteMonitoringRecord(recordId){
         const deaths=remain.reduce((n,x)=>n+Math.max(0,Number(x.deaths)||0),0);
         const initial=Number.isFinite(Number(season.initialPopulation))?Number(season.initialPopulation):(Number(season.population||0)+deaths+Number(record.deaths||0));
         if(deaths>initial){abort('Rekonsiliasi populasi tidak valid.');return;}
-        ms.delete(recordId);ss.put({...season,initialPopulation:initial,population:initial-deaths,populationUpdatedAt:new Date().toISOString()});
+        ms.delete(recordId);const updated={...season,initialPopulation:initial,population:initial-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population);
       };
     };
     t.oncomplete=()=>resolve(true);t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>reject(databaseError(failure||t.error||new Error('Transaksi dibatalkan'),'Gagal menghapus monitoring'));

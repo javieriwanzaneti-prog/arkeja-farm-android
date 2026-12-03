@@ -4,16 +4,19 @@
   "private": true,
   "description": "ARKEJA FARM - Universal Crop Management System (APK via Capacitor)",
   "dependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
-    "@capacitor/filesystem": "^8.0.0"
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^8.0.0",
-    "esbuild": "^0.24.0"
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
   },
   "scripts": {
     "build:web": "esbuild www/js/filesystem-bridge-entry.js --bundle --format=iife --global-name=ArkejaFileSystemBridge --outfile=www/js/filesystem-bridge.bundle.js"
+  },
+  "overrides": {
+    "tar": "^8.0.5"
   }
 }

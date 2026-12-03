@@ -9,13 +9,27 @@ const Analytics = {
     const date=new Date(Date.UTC(y,m-1,d));
     return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d?date.getTime():null;
   },
+  _numericValue(value){
+    if(value===null||value===undefined||value==='') return null;
+    const n=Number(value);
+    return Number.isFinite(n)?n:null;
+  },
+  _metricValue(record,key){
+    if(Array.isArray(record?.measuredFields)){
+      if(!record.measuredFields.includes(key)) return null;
+    }else if(['height','stemDia','internode','fruitWeight'].includes(key)&&Number(record?.[key])===0){
+      // Legacy records stored blank decimal fields as 0; treat these as missing.
+      return null;
+    }
+    return this._numericValue(record?.[key]);
+  },
   _average(rows,key){
-    const values=rows.map(r=>Number(r?.[key])).filter(v=>Number.isFinite(v)&&v>0);
+    const values=rows.map(r=>this._metricValue(r,key)).filter(v=>v!==null);
     return values.length?values.reduce((a,v)=>a+v,0)/values.length:null;
   },
   _delta(rows,key){
-    const points=rows.map(r=>({date:this._dateValue(r.date),value:Number(r[key])}))
-      .filter(p=>p.date!==null&&Number.isFinite(p.value)&&p.value>0)
+    const points=rows.map(r=>({date:this._dateValue(r.date),value:this._metricValue(r,key)}))
+      .filter(p=>p.date!==null&&p.value!==null)
       .sort((a,b)=>a.date-b.date);
     if(points.length<2) return {available:false,count:points.length,first:null,last:null,change:null,perDay:null};
     const first=points[0],last=points[points.length-1],days=Math.max(0,(last.date-first.date)/86400000);
@@ -42,6 +56,11 @@ const Analytics = {
     const effectiveArea=Number(season.effectiveArea)>0?Number(season.effectiveArea):(Number(season.area)>0?Number(season.area):0);
     const area=effectiveArea;
     const population=Number(season.population)>0?Number(season.population):0;
+    const productivityPlant=harvests.reduce((sum,h)=>{
+      const basis=Number(h.populationAtHarvest)>0?Number(h.populationAtHarvest):population;
+      return basis>0?sum+Math.max(0,Number(h.weightKg)||0)/basis:sum;
+    },0);
+    const hasLegacyPopulationBasis=harvests.some(h=>!(Number(h.populationAtHarvest)>0));
     const severity=incidences.map(i=>Number(i.percent)).filter(v=>Number.isFinite(v)&&v>0);
     const heavy=incidences.filter(i=>String(i.level||'').toLowerCase()==='berat').length;
     const confirmed=incidences.filter(i=>String(i.diagnosis||'').toLowerCase()==='terkonfirmasi').length;
@@ -71,7 +90,8 @@ const Analytics = {
         avgHeight:this._average(monitorings,'height'),avgStemDia:this._average(monitorings,'stemDia'),
         avgLeafCount:this._average(monitorings,'leafCount'),growth},
       harvest:{transactions:harvests.length,totalKg,productivityArea:area?totalKg/area:null,
-        productivityPlant:population?totalKg/population:null,totalRevenue,
+        productivityPlant:harvests.length&&productivityPlant>0?productivityPlant:(population?0:null),
+        productivityPlantEstimated:hasLegacyPopulationBasis,totalRevenue,
         gradeA,gradeB,gradeC,afkir,totalGrade,
         gradeAPercent:totalGrade?gradeA/totalGrade*100:null,
         gradeBPercent:totalGrade?gradeB/totalGrade*100:null,
@@ -149,7 +169,7 @@ const Analytics = {
           ${this._growthLine('Diameter batang',r.monitoring.growth.stemDia,'mm')}
           ${this._growthLine('Jumlah daun',r.monitoring.growth.leafCount,'helai')}
           ${this._growthLine('Jumlah buah',r.monitoring.growth.fruitCount,'buah')}
-          <p class="tiny muted">Perubahan dihitung dari catatan pertama hingga terakhir yang memiliki nilai valid; bukan target pertumbuhan baku.</p>
+          <p class="tiny muted">Perubahan dihitung dari catatan pertama hingga terakhir yang memiliki nilai terukur, termasuk angka 0 yang sengaja dicatat; bukan target pertumbuhan baku.</p>
         </div>
         <div class="card"><h3>Ringkasan keuangan aktual</h3>
           <div class="list-row"><span>Biaya</span><strong>${rupiah(fin.totalCost)}</strong></div>
@@ -159,11 +179,11 @@ const Analytics = {
         </div>`;
       if(tab==='growth'){
         const rows=[['Tinggi tanaman','height','cm'],['Diameter batang','stemDia','mm'],['Jumlah daun','leafCount','helai'],['Panjang ruas','internode','cm'],['Jumlah bunga','flowerCount','bunga'],['Jumlah buah','fruitCount','buah'],['Berat buah rata-rata','fruitWeight','g']];
-        const maxHeight=Math.max(1,...data.monitorings.map(m=>Number(m.height)||0));
+        const maxHeight=Math.max(1,...data.monitorings.map(m=>this._metricValue(m,'height')??0));
         panel.innerHTML=`<div class="card"><h3>Perkembangan tinggi tanaman</h3>
           ${data.monitorings.length?data.monitorings.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(-8).map(m=>`<div class="ana-bar-row"><div class="list-row" style="padding:0;border:0"><span>${fmtDate(m.date)} · ${esc(r.ageLabel)} ${m.hst??'—'}</span><strong>${fmtNum(m.height,1)} cm</strong></div><div class="chartbar"><div style="width:${Math.max(0,Math.min(100,(Number(m.height)||0)/maxHeight*100)).toFixed(1)}%"></div></div></div>`).join(''):'<div class="empty">Belum ada catatan monitoring.</div>'}
         </div><div class="card"><h3>Perubahan antar catatan</h3>${rows.map(([label,key,unit])=>this._growthLine(label,r.monitoring.growth[key],unit)).join('')}
-          <p class="tiny muted">Angka perubahan hanya ditampilkan jika tersedia minimal dua catatan bertanggal dan bernilai positif.</p>
+          <p class="tiny muted">Angka perubahan hanya ditampilkan jika tersedia minimal dua catatan bertanggal dan memiliki nilai terukur.</p>
         </div><div class="card"><h3>Kondisi daun tercatat</h3>${this._leafConditions(data.monitorings)}</div>`;
       }
       if(tab==='yield'){

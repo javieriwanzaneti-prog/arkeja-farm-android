@@ -40,7 +40,7 @@ const Monitoring = {
           <div class="list-row">
             <div>
               <strong>${fmtDate(r.date)} · ${CropEngine.ageLabel(s)} ${r.hst}</strong>
-              <small>Tinggi ${r.height||'—'} cm · Daun ${r.leafCount||'—'} · Buah ${r.fruitCount||'—'} · Mati ${fmtNum(r.deaths||0)}</small>
+              <small>Tinggi ${r.height??'—'} cm · Daun ${r.leafCount??'—'} · Buah ${r.fruitCount??'—'} · Mati ${fmtNum(r.deaths||0)}</small>
               ${r.photo ? `<div style="margin-top:8px"><img src="${r.photo}" alt="Foto monitoring ${fmtDate(r.date)}" data-photo-view style="display:block;width:112px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--border,#ddd)"><small class="muted tiny">Ketuk foto untuk memperbesar</small></div>`:''}
               ${r.note ? `<div class="tiny muted" style="margin-top:2px">${esc(r.note)}</div>`:''}
             </div>
@@ -68,18 +68,20 @@ const Monitoring = {
     };
     bindOnce($('#mon-save'), async () => {
       const date=$('#mon-date').value, samplesRaw=$('#mon-n').value;
-      const numericFields=[['Tinggi','#mon-height',false],['Diameter batang','#mon-stem',false],['Jumlah daun','#mon-leaf',true],['Panjang ruas','#mon-internode',false],['Jumlah bunga','#mon-flower',true],['Jumlah buah','#mon-fruit',true],['Berat buah','#mon-fruitW',false],['Tanaman mati','#mon-deaths',true]];
+      const numericFields=[['Tinggi','#mon-height',false,'height'],['Diameter batang','#mon-stem',false,'stemDia'],['Jumlah daun','#mon-leaf',true,'leafCount'],['Panjang ruas','#mon-internode',false,'internode'],['Jumlah bunga','#mon-flower',true,'flowerCount'],['Jumlah buah','#mon-fruit',true,'fruitCount'],['Berat buah','#mon-fruitW',false,'fruitWeight'],['Tanaman mati','#mon-deaths',true,'deaths']];
       if(!date){toast('Tanggal pengamatan wajib diisi');return;}
       const samples=Number(samplesRaw);
       if(samplesRaw===''||!Number.isInteger(samples)||samples<1){toast('Jumlah sampel harus bilangan bulat minimal 1');return;}
       for(const [label,selector,isInteger] of numericFields){const raw=$(selector).value;if(raw==='')continue;const value=Number(raw);if(!Number.isFinite(value)||value<0||(isInteger&&!Number.isInteger(value))){toast(`${label} harus ${isInteger?'bilangan bulat ':''}≥ 0`);return;}}
       const photo = $('#mon-preview').src && $('#mon-preview').style.display==='block' ? $('#mon-preview').src : '';
+      const measuredFields=numericFields.filter(([,selector])=>$(selector).value!=='').map(([, , ,key])=>key);
+      const metricValue=selector=>$(selector).value===''?null:Number($(selector).value);
       const rec = {
-        id:uid('mon'), seasonId:s.id, date, samples,
-        height:num($('#mon-height').value), stemDia:num($('#mon-stem').value),
-        leafCount:num($('#mon-leaf').value), internode:num($('#mon-internode').value), deaths:num($('#mon-deaths').value),
-        flowerCount:num($('#mon-flower').value), fruitCount:num($('#mon-fruit').value),
-        fruitWeight:num($('#mon-fruitW').value), leafCondition:$('#mon-leafCond').value,
+        id:uid('mon'), seasonId:s.id, date, samples, measuredFields,
+        height:metricValue('#mon-height'), stemDia:metricValue('#mon-stem'),
+        leafCount:metricValue('#mon-leaf'), internode:metricValue('#mon-internode'), deaths:num($('#mon-deaths').value),
+        flowerCount:metricValue('#mon-flower'), fruitCount:metricValue('#mon-fruit'),
+        fruitWeight:metricValue('#mon-fruitW'), leafCondition:$('#mon-leafCond').value,
         rootCondition:$('#mon-root').value, note:$('#mon-note').value, photo,
         hst: CropEngine.hstOf(s), ageBasis:s.ageBasis||'plantingDate', ageLabel:CropEngine.ageLabel(s)
       };

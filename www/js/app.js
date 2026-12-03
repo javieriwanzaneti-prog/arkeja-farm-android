@@ -26,7 +26,7 @@ const App = {
 
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    $('#todayLine').textContent = today + ' · Data tersimpan lokal';
+    $('#todayLine').textContent = today;
     const seasons = await getAll('seasons');
     const activeId = Prefs.get('activeSeasonId', null);
     const picker = $('#season-picker');
@@ -65,7 +65,7 @@ const App = {
     const formatHomeActivityDetail = (a) => {
       if(a.type !== 'Pemupukan') return '';
       const rows=[];
-      if(a.source==='recipe' || a.source==='sop'){
+      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
         (Array.isArray(a.products)?a.products:[]).forEach(product=>{
           const ingredients=product.recipeSnapshot?.items;
           if(Array.isArray(ingredients) && ingredients.length){
@@ -175,7 +175,7 @@ const App = {
           <button class="home-quick-link" data-go="${item.route}"><span>${item.icon}</span><strong>${item.label}</strong><i>›</i></button>
         `).join('')}</div>
       </section>
-      <footer>ARKEJA FARM · Muda Berkarya, Tani Berjaya.</footer>`;
+      <footer>ARKEJA FARM · Open, Telaten, Titen, Bakale Panen</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
   },
 
@@ -494,6 +494,17 @@ const App = {
     container.innerHTML = `
       <h2 class="page-title">Nutrisi & Pemupukan</h2>
       <p class="subtitle">Perhitungan PPM, formulasi multi-produk, AB Mix Pro, dan resep campuran.</p>
+      <details class="nutrition-help">
+        <summary><span aria-hidden="true">ⓘ</span><strong>Petunjuk penggunaan</strong></summary>
+        <div class="nutrition-help-body">
+          <p><strong>PPM:</strong> pilih pupuk dari Master Data, masukkan berat tiap produk dan volume air, lalu tekan Hitung Total PPM.</p>
+          <p><strong>Multi-Produk:</strong> pilih produk yang tersedia dan ikuti target unsur serta petunjuk hasil formulasi.</p>
+          <p><strong>AB Mix Pro:</strong> isi komposisi dan target sesuai label bahan. Simpan stok A dan B secara terpisah; jangan mencampur larutan stok pekat secara langsung.</p>
+          <p><strong>Campuran:</strong> gunakan resep untuk mengatur rasio bahan dan kebutuhan air per fase. Periksa kompatibilitas sebelum aplikasi.</p>
+          <p><strong>Riwayat:</strong> buka tab Riwayat untuk melihat atau menghapus catatan perhitungan yang tersimpan.</p>
+          <p class="tiny muted">Hasil perhitungan merupakan estimasi teoritis. Sesuaikan dengan label produk dan verifikasi EC/pH larutan sebelum digunakan.</p>
+        </div>
+      </details>
       <div class="tabs" role="tablist" aria-label="Menu Nutrisi dan Pemupukan">
         <button type="button" data-tab="ppm" class="active">PPM</button>
         <button type="button" data-tab="multi">Multi-Produk</button>
@@ -744,17 +755,24 @@ const App = {
     const formatFertilizerDetail = (a) => {
       if(!a.dose && !a.waterVolume) return '';
       const rows=[];
-      if(a.source==='recipe' || a.source==='sop'){
+      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
         (Array.isArray(a.products)?a.products:[]).forEach(product=>{
           const ingredients=product.recipeSnapshot?.items;
           if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-          }else if(product.name && Number(product.gramsTotal)>0){
-            rows.push({name:product.name,grams:product.gramsTotal});
+            ingredients.forEach(item=>{
+              const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
+              rows.push({name:item.name,grams});
+            });
+          }else if(product.name){
+            const grams=Number(product.gramsTotal)>0?product.gramsTotal:product.plannedGrams;
+            if(Number(grams)>0) rows.push({name:product.name,grams});
           }
         });
         if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+          a.mixedRecipeSnapshot.items.forEach(item=>{
+            const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
+            rows.push({name:item.name,grams});
+          });
         }
         if(!rows.length && a.dose){
           a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
@@ -763,7 +781,8 @@ const App = {
           });
         }
       }
-      const list=rows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
+      const list=validRows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${validRows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
       const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
@@ -785,7 +804,7 @@ const App = {
               <button class="btn small danger" data-del="${a.id}">✕</button>
             </div>
           </div>
-          ${a.note?`<div class="tiny muted" style="margin-top:4px">${esc(a.note)}</div>`:''}
+          ${a.note?`<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:'' }
         </div>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
       container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
