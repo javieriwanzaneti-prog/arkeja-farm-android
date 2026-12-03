@@ -332,7 +332,7 @@ function saveMonitoringRecord(record){
 function deleteMonitoringRecord(recordId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['monitorings','seasons'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
     const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),q=ms.getAll();
     q.onerror=()=>abort('Gagal membaca monitoring.');
