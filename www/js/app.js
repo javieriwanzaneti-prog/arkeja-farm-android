@@ -494,6 +494,17 @@ const App = {
     container.innerHTML = `
       <h2 class="page-title">Nutrisi & Pemupukan</h2>
       <p class="subtitle">Perhitungan PPM, formulasi multi-produk, AB Mix Pro, dan resep campuran.</p>
+      <details class="nutrition-help">
+        <summary><span aria-hidden="true">ⓘ</span><strong>Petunjuk penggunaan</strong></summary>
+        <div class="nutrition-help-body">
+          <p><strong>PPM:</strong> pilih pupuk dari Master Data, masukkan berat tiap produk dan volume air, lalu tekan Hitung Total PPM.</p>
+          <p><strong>Multi-Produk:</strong> pilih produk yang tersedia dan ikuti target unsur serta petunjuk hasil formulasi.</p>
+          <p><strong>AB Mix Pro:</strong> isi komposisi dan target sesuai label bahan. Simpan stok A dan B secara terpisah; jangan mencampur larutan stok pekat secara langsung.</p>
+          <p><strong>Campuran:</strong> gunakan resep untuk mengatur rasio bahan dan kebutuhan air per fase. Periksa kompatibilitas sebelum aplikasi.</p>
+          <p><strong>Riwayat:</strong> buka tab Riwayat untuk melihat atau menghapus catatan perhitungan yang tersimpan.</p>
+          <p class="tiny muted">Hasil perhitungan merupakan estimasi teoritis. Sesuaikan dengan label produk dan verifikasi EC/pH larutan sebelum digunakan.</p>
+        </div>
+      </details>
       <div class="tabs" role="tablist" aria-label="Menu Nutrisi dan Pemupukan">
         <button type="button" data-tab="ppm" class="active">PPM</button>
         <button type="button" data-tab="multi">Multi-Produk</button>
@@ -793,7 +804,7 @@ const App = {
               <button class="btn small danger" data-del="${a.id}">✕</button>
             </div>
           </div>
-          ${a.note?`<div class="tiny muted" style="margin-top:4px">${esc(a.note)}</div>`:''}
+          ${a.note?`<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:'' }
         </div>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
       container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
