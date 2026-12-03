@@ -15,31 +15,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lockfile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/monitoring-population-sop-sync'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Generate audited npm lockfile without lifecycle scripts
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Commit lockfile to development branch
-        shell: bash
-        run: |
-          git add package-lock.json
-          if git diff --cached --quiet; then
-            echo "package-lock.json sudah mutakhir."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: lock audited npm dependencies"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-
   pr-validation:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -55,8 +30,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Resolve dependencies and create a temporary lockfile
-        run: npm install --package-lock-only --ignore-scripts
       - name: Install locked dependencies (tanpa lifecycle scripts)
         run: npm ci --ignore-scripts
       - name: Audit dependency tree (laporan, tidak mengubah versi)
@@ -110,8 +83,8 @@ jobs:
           # JDK 21 digunakan sebagai runtime build Android/Gradle.
           java-version: 21
 
-      - name: Install dependencies
-        run: npm install
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Verifikasi versi Capacitor
         run: |
