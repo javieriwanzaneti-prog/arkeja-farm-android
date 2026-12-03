@@ -25,3 +25,44 @@
   .home-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
   .home-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* UI-1 Foundation: readable typography, comfortable touch targets and spacing */
+@media (max-width: 639px) {
+  html, body { font-size: 15px; }
+  .content { padding: 14px 14px 0; }
+  .card { padding: 15px; margin-bottom: 14px; }
+  .field { margin: 12px 0; }
+  .field input, .field select, .field textarea {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .btn { min-height: 44px; }
+  .btn.small { min-height: 40px; }
+  .nav { padding-top: 7px; }
+  .nav button {
+    min-height: 48px;
+    justify-content: center;
+    gap: 4px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .nav button span { font-size: 19px; }
+}
+@media (min-width: 640px) {
+  .app { max-width: 760px; }
+  .nav { width: min(760px, 100%); }
+  .content { padding: 22px 24px 0; }
+  .card { padding: 18px; }
+}
+@media (min-width: 900px) {
+  .app { max-width: 1000px; }
+  .nav { width: min(1000px, 100%); }
+  .content { padding-left: 30px; padding-right: 30px; }
+}
+/* Keep controls visibly interactive and keyboard focus easy to identify */
+button:focus-visible, a:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
