@@ -186,6 +186,15 @@ const PDFExport = {
       this._date(a.date),a.title||a.name||'Kegiatan',a.status||'-',a.dose||'-'
     ]),[19,37,20,24]);
 
+    section('Riwayat nutrisi dan pemupukan ('+(g.nutritionHistory||[]).length+')');
+    drawTable(['Tanggal','Jenis','Produk','Dosis','Volume','Catatan'],(g.nutritionHistory||[]).map(n=>[
+      this._date(n.createdAt||n.date),n.type||'-',
+      (n.products||[]).map(x=>x.name||x.product||'').filter(Boolean).join(' | ')||n.product||'-',
+      (n.products||[]).map(x=>[x.grams??x.dose??'',x.unit||'g'].filter(Boolean).join(' ')).join(' | ')||[n.dose,n.unit].filter(Boolean).join(' ')||'-',
+      n.liters!=null?n.liters+' L':'-',
+      n.note||n.result?.note||'-'
+    ]),[15,13,25,19,10,18]);
+
     section('Monitoring ('+(g.monitorings||[]).length+')');
     drawTable(['Tanggal','Umur','Tinggi','Diameter','Daun','Bunga','Buah','Kondisi'],(g.monitorings||[]).map(m=>[
       this._date(m.date),m.hst??'-',(m.height??'-')+' cm',m.stemDia??'-',m.leafCount??'-',m.flowerCount??'-',m.fruitCount??'-',m.leafCondition||'-'
