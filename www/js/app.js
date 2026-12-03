@@ -744,17 +744,24 @@ const App = {
     const formatFertilizerDetail = (a) => {
       if(!a.dose && !a.waterVolume) return '';
       const rows=[];
-      if(a.source==='recipe' || a.source==='sop'){
+      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
         (Array.isArray(a.products)?a.products:[]).forEach(product=>{
           const ingredients=product.recipeSnapshot?.items;
           if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-          }else if(product.name && Number(product.gramsTotal)>0){
-            rows.push({name:product.name,grams:product.gramsTotal});
+            ingredients.forEach(item=>{
+              const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
+              rows.push({name:item.name,grams});
+            });
+          }else if(product.name){
+            const grams=Number(product.gramsTotal)>0?product.gramsTotal:product.plannedGrams;
+            if(Number(grams)>0) rows.push({name:product.name,grams});
           }
         });
         if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
+          a.mixedRecipeSnapshot.items.forEach(item=>{
+            const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
+            rows.push({name:item.name,grams});
+          });
         }
         if(!rows.length && a.dose){
           a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
@@ -763,7 +770,8 @@ const App = {
           });
         }
       }
-      const list=rows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
+      const list=validRows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${validRows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
       const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
