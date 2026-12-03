@@ -121,7 +121,7 @@ const MixedFertilizer = {
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
                     <input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="1">
-                    <button class="btn small danger" data-del-item="${pIdx}-${iIdx}" style="padding:6px;">✕</button>
+                    <button type="button" class="btn small danger nutrition-remove" data-del-item="${pIdx}-${iIdx}" aria-label="Hapus pupuk" title="Hapus pupuk">✕</button>
                   </div>
                 `).join('')}
                 
