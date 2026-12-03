@@ -45,12 +45,14 @@ jobs:
           echo "npm audit exit code: $audit_status"
       - name: Build web bridge
         run: npm run build:web
-      - name: Upload dependency audit report
+      - name: Upload dependency audit and generated lockfile
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: arkeja-npm-audit-report
-          path: npm-audit.json
+          path: |
+            npm-audit.json
+            package-lock.json
           if-no-files-found: warn
           retention-days: 14
 
