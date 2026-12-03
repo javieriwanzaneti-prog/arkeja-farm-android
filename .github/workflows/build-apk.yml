@@ -63,11 +63,15 @@ jobs:
         shell: bash
         run: |
           set +e
-          npm audit --json > npm-audit.json
+          npm audit --audit-level=moderate --json > npm-audit.json
           audit_status=$?
           set -e
           node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v));"
           echo "npm audit exit code: $audit_status"
+          if [ "$audit_status" -ne 0 ]; then
+            echo "::error::Audit menemukan kerentanan moderate atau lebih tinggi. Lihat artifact npm-audit.json."
+            exit "$audit_status"
+          fi
       - name: Build web bridge
         run: npm run build:web
       - name: Upload dependency audit and generated lockfile
