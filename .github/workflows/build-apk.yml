@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e]
+    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync]
   workflow_dispatch:
 
 permissions:
