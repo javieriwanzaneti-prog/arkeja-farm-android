@@ -26,7 +26,7 @@ const App = {
 
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    $('#todayLine').textContent = today + ' · Data tersimpan lokal';
+    $('#todayLine').textContent = today;
     const seasons = await getAll('seasons');
     const activeId = Prefs.get('activeSeasonId', null);
     const picker = $('#season-picker');
@@ -175,7 +175,7 @@ const App = {
           <button class="home-quick-link" data-go="${item.route}"><span>${item.icon}</span><strong>${item.label}</strong><i>›</i></button>
         `).join('')}</div>
       </section>
-      <footer>ARKEJA FARM · Muda Berkarya, Tani Berjaya.</footer>`;
+      <footer>ARKEJA FARM · Open, Telaten, Titen, Bakale Panen</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
   },
 
