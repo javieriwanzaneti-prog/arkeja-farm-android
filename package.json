@@ -15,5 +15,8 @@
   },
   "scripts": {
     "build:web": "esbuild www/js/filesystem-bridge-entry.js --bundle --format=iife --global-name=ArkejaFileSystemBridge --outfile=www/js/filesystem-bridge.bundle.js"
+  },
+  "overrides": {
+    "tar": "^8.0.5"
   }
 }
