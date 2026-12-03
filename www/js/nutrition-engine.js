@@ -81,6 +81,41 @@ const NutritionEngine = {
       nutrients:Object.fromEntries(keys.map(k=>[k,+totals[k].toFixed(4)]))};
   },
 
+  // Menghitung PPM bahan aktif ZPT cair dari dosis produk dalam ml/L.
+  // mg/ml dan g/L bernilai numerik setara; % w/v = 10 mg/ml;
+  // % w/w memerlukan densitas produk (g/ml).
+  ppmFromZptMixture(items, liters){
+    const volume=this._n(liters);
+    if(volume<=0) throw new RangeError('Volume larutan harus lebih dari 0 liter.');
+    if(!Array.isArray(items)||!items.length) throw new RangeError('Pilih minimal satu produk ZPT.');
+    const products=[], totals=new Map();
+    let totalMl=0;
+    for(const item of items){
+      const zpt=item?.zpt, dose=this._n(item?.mlPerLiter);
+      if(!zpt) throw new RangeError('Ada produk ZPT yang belum dipilih.');
+      if(dose<=0) throw new RangeError('Dosis setiap ZPT harus lebih dari 0 ml/L.');
+      const concentration=this._n(zpt.concentrationValue);
+      if(concentration<=0) throw new RangeError(`Konsentrasi numerik ${zpt.name||'ZPT'} belum diisi pada Master Data.`);
+      const unit=String(zpt.concentrationUnit||'').toLowerCase().replace(/\s/g,'');
+      let activeMgPerMl;
+      if(unit==='mg/ml'||unit==='g/l') activeMgPerMl=concentration;
+      else if(unit==='%w/v') activeMgPerMl=concentration*10;
+      else if(unit==='%w/w'){
+        const density=this._n(zpt.densityGPerMl);
+        if(density<=0) throw new RangeError(`Densitas produk ${zpt.name||'ZPT'} wajib diisi untuk % w/w.`);
+        activeMgPerMl=concentration*10*density;
+      }else throw new RangeError(`Satuan konsentrasi ${zpt.name||'ZPT'} belum didukung. Gunakan mg/ml, g/L, % w/v, atau % w/w.`);
+      const ppm=dose*activeMgPerMl;
+      const activeIngredient=String(zpt.activeIngredient||'Bahan aktif tidak dicantumkan').trim();
+      const key=activeIngredient.toLocaleLowerCase('id-ID');
+      const previous=totals.get(key);
+      totals.set(key,{activeIngredient,ppm:(previous?.ppm||0)+ppm});
+      const mlTotal=dose*volume; totalMl+=mlTotal;
+      products.push({zptId:zpt.id,name:zpt.name,activeIngredient,mlPerLiter:dose,totalMl:mlTotal,concentrationValue:concentration,concentrationUnit:zpt.concentrationUnit,activeMgPerMl,ppm:+ppm.toFixed(4)});
+    }
+    return {liters:volume,totalMl:+totalMl.toFixed(4),products,activeIngredients:[...totals.values()].map(x=>({...x,ppm:+x.ppm.toFixed(4)})),basis:'ppm-bahan-aktif-teoretis',
+      note:'PPM dihitung sebagai mg/L bahan aktif berdasarkan konsentrasi label dan dosis produk. Nilai dari bahan aktif berbeda tidak dijumlahkan menjadi satu angka karena merupakan zat berbeda. Untuk % w/w digunakan densitas produk.'};
+  },
   targetPpmToGrams(targetPpm, liters, percentNutrient){
     const target=this._n(targetPpm), l=this._n(liters), pct=this._n(percentNutrient);
     if(target<0 || l<=0) throw new RangeError('Target PPM tidak boleh negatif dan volume harus lebih dari 0');
