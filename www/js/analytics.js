@@ -19,6 +19,7 @@ const Analytics = {
       if(!record.measuredFields.includes(key)) return null;
     }else if(['height','stemDia','internode','fruitWeight'].includes(key)&&Number(record?.[key])===0){
       // Legacy records stored blank decimal fields as 0; treat these as missing.
+      return null;
     }
     return this._numericValue(record?.[key]);
   },
