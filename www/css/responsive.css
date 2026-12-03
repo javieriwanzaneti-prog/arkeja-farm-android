@@ -66,3 +66,57 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
+
+
+/* UI-2 Home dashboard refinement */
+.home-intro {
+  padding: 3px 1px 5px;
+  align-items: center;
+}
+.home-intro > div { min-width: 0; }
+.home-intro .home-eyebrow {
+  color: var(--green);
+  opacity: 1;
+  font-size: 10px;
+  letter-spacing: .9px;
+}
+.home-intro p {
+  margin-top: 4px;
+  line-height: 1.45;
+  max-width: 290px;
+}
+.home-intro .btn { flex: 0 0 auto; }
+.home-season {
+  border: 0;
+  overflow: hidden;
+}
+.home-season .home-metrics { margin-top: 14px; }
+.home-season .home-metrics .metric {
+  background: #ffffff18;
+  border: 1px solid #ffffff30;
+  color: #fff;
+}
+.home-season .home-metrics .metric span { color: #e1f0e2; }
+.home-season .home-metrics .metric strong { color: #fff; }
+.home-season .home-metrics .metric.green { background: #ffffff25; }
+.home-section > .section-head { gap: 8px; }
+.home-section > .section-head h3 { letter-spacing: -.15px; }
+.home-metrics .metric {
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home-card { border-radius: 17px; }
+.home-quick-link { transition: transform .15s, border-color .15s; }
+.home-quick-link:active { transform: scale(.98); }
+.home-quick-link strong { line-height: 1.25; }
+.home-season-foot { line-height: 1.5; }
+@media (max-width: 380px) {
+  .home-intro { align-items: flex-start; }
+  .home-intro .btn { padding: 8px 9px; font-size: 11px; }
+  .home-season { padding: 14px; }
+  .home-season .home-metrics { gap: 7px; }
+  .home-season .home-metrics .metric { padding: 9px; }
+  .home-season .home-metrics .metric strong { font-size: 14px; }
+}
