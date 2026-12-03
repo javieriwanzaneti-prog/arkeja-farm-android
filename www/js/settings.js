@@ -332,22 +332,38 @@ const Settings = {
     modal(z?'Edit ZPT':'Tambah ZPT', `
       <div class="field"><label>Nama</label><input id="z-name" maxlength="120" value="${esc(z?.name||'')}"></div>
       <div class="field"><label>Bahan aktif</label><input id="z-ai" value="${esc(z?.activeIngredient||'')}"></div>
-      <div class="field"><label>Konsentrasi</label><input id="z-conc" value="${esc(z?.concentration||'')}"></div>
+      <div class="field-row">
+        <div class="field"><label>Konsentrasi numerik (sesuai label)</label><input id="z-conc-value" type="number" min="0.000001" step="any" value="${z?.concentrationValue??''}" placeholder="Contoh: 10"></div>
+        <div class="field"><label>Satuan konsentrasi</label><select id="z-conc-unit"><option value="mg/ml">mg/ml</option><option value="g/L">g/L</option><option value="% w/v">% w/v</option><option value="% w/w">% w/w</option></select></div>
+      </div>
+      <div class="field"><label>Densitas produk (g/ml) — wajib untuk % w/w</label><input id="z-density" type="number" min="0.000001" step="any" value="${z?.densityGPerMl??''}" placeholder="Isi sesuai label / data teknis"></div>
+      <p class="tiny muted">PPM dihitung dari konsentrasi bahan aktif. % w/w memerlukan densitas produk; jangan mengisi dengan perkiraan.</p>
       <div class="field"><label>Fungsi</label><textarea id="z-func">${esc(z?.function||'')}</textarea></div>
       <div class="field"><label>Dosis referensi</label><input id="z-dose" value="${esc(z?.referenceDose||'')}"></div>
       <button class="btn" id="z-save">Simpan</button>`, (b,close)=>{
+        b.querySelector('#z-conc-unit').value=z?.concentrationUnit||'mg/ml';
         b.querySelector('#z-save').onclick = async ()=>{
           const save = b.querySelector('#z-save');
           if(save.disabled) return;
           const name = b.querySelector('#z-name').value.trim();
+          const concentrationValue=Number(b.querySelector('#z-conc-value').value);
+          const concentrationUnit=b.querySelector('#z-conc-unit').value;
+          const densityRaw=b.querySelector('#z-density').value.trim();
+          const densityGPerMl=densityRaw===''?null:Number(densityRaw);
           if(!name){ toast('Nama ZPT wajib diisi'); return; }
+          if(!Number.isFinite(concentrationValue)||concentrationValue<=0){toast('Isi konsentrasi numerik sesuai label produk.');return;}
+          if(concentrationUnit==='% w/w'&&(!Number.isFinite(densityGPerMl)||densityGPerMl<=0)){toast('Densitas produk wajib diisi untuk % w/w.');return;}
+          if(densityGPerMl!==null&&(!Number.isFinite(densityGPerMl)||densityGPerMl<=0)){toast('Densitas harus lebih dari 0 g/ml.');return;}
           save.disabled = true;
           try{
             await put('zpts', {
               id: z?.id || uid('zpt'),
               name,
               activeIngredient: b.querySelector('#z-ai').value.trim(),
-              concentration: b.querySelector('#z-conc').value.trim(),
+              concentration: `${concentrationValue} ${concentrationUnit}`,
+              concentrationValue,
+              concentrationUnit,
+              densityGPerMl,
               function: b.querySelector('#z-func').value.trim(),
               referenceDose: b.querySelector('#z-dose').value.trim(),
               ...(z?.createdAt ? {createdAt:z.createdAt} : {}),
