@@ -146,7 +146,7 @@ const PDFExport = {
       ['Total pendapatan',this._money(f.totalRevenue)],
       [Number(f.profit)>=0?'Laba':'Rugi',this._money(f.profit)],
       ['ROI / Margin',this._num(f.roi,1)+'% / '+this._num(f.margin,1)+'%'],
-      ['HPP / BEP harga per kg',this._money(f.hpp)],
+      ['HPP aktual per kg',f.hpp==null?'Belum tersedia (belum ada panen)':this._money(f.hpp)],
       ['Harga jual rata-rata panen',this._money(f.averageHarvestPrice)],
       ['BEP volume / Total panen',(f.breakEvenKg==null?'-':this._num(f.breakEvenKg)+' kg')+' / '+this._num(f.totalKg)+' kg'],
       ['Biaya / laba per tanaman',(f.costPerPlant==null?'-':this._money(f.costPerPlant))+' / '+(f.profitPerPlant==null?'-':this._money(f.profitPerPlant))],
