@@ -66,7 +66,6 @@ const App = {
     const cycleLabel = ({annual:'Semusim',perennial:'Tahunan / perennial',production:'Siklus produksi berulang'})[cropProfile?.cycleType||'annual'];
     const cycleDays = Math.max(1, num(cropProfile?.lifespanDays)||90);
     const progressPct = s ? Math.min(100, Math.max(0, hst / cycleDays * 100)) : 0;
-    const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
     const estimatedHarvestDate = (() => {
       if(!s) return '';
       if(s.targetHarvest) return String(s.targetHarvest);
@@ -93,6 +92,7 @@ const App = {
     const totalDeaths = mon.reduce((sum, record) => sum + Math.max(0, num(record.deaths)), 0);
     const initialPopulation = s ? (Number.isFinite(Number(s.initialPopulation)) && s.initialPopulation !== null ? Number(s.initialPopulation) : num(s.population) + totalDeaths) : 0;
     const activePopulation = s ? num(s.population) : 0;
+    const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
     const formatHomeActivityDetail = (a) => {
       if(a.type !== 'Pemupukan') return '';
       const rows=[];
