@@ -144,7 +144,7 @@ const Financial = {
           if(amountRaw.trim()==='' || !Number.isFinite(amount) || amount<=0){
             toast('Jumlah biaya harus lebih dari Rp0.'); return;
           }
-          if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){
             toast('Tanggal biaya wajib diisi dengan benar.'); return;
           }
           await put('costs', { id:uid('cost'), seasonId:s.id, name,
