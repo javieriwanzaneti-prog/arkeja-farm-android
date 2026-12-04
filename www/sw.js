@@ -1,9 +1,9 @@
 /* ARKEJA FARM — cache ketat, timeout jaringan, fallback offline */
-const CACHE = 'arkeja-v23';
+const CACHE = 'arkeja-v24';
 const NETWORK_TIMEOUT_MS = 3500;
 const ASSETS = [
   './', './index.html', './manifest.json', './offline.html', './icon-192.png', './icon-512.png',
-  './css/style.css', './css/components.css', './css/responsive.css',
+  './css/style.css', './css/components.css', './css/responsive.css', './assets/commodity-sprite.jpg',
   './js/utilities.js','./js/database.js','./js/product-mapping.js','./js/crop-engine.js','./js/sop-engine.js',
   './js/nutrition-engine.js','./js/advanced-nutrition.js','./js/calculator.js','./js/monitoring.js',
   './js/irrigation.js','./js/pest-disease.js','./js/financial.js',

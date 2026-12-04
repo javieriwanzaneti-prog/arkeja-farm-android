@@ -155,3 +155,81 @@ input[type=file]{padding:8px;font-size:12px}
 .home-season .home-population-metrics .metric.green{background:#f4f7f3;color:#24412b;border:1px solid #dce7dc;padding:7px 9px;border-radius:10px;min-width:0}
 .home-season .home-population-metrics .metric span{color:#53665a;font-size:10px;line-height:1.25}
 .home-season .home-population-metrics .metric strong{color:#193d24;font-size:14px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+
+/* Foto komoditas pada kartu musim tanam (sprite lokal, mendukung offline). */
+.commodity-photo{display:block;width:64px;height:64px;background-image:url('../assets/commodity-sprite.jpg');background-size:400% 400%;background-repeat:no-repeat;border-radius:12px}
+.commodity-photo-fallback{display:grid;place-items:center;width:64px;height:64px;font-size:30px}
+
+/* Kartu foto komoditas */
+.commodity-photo{display:block;width:64px;height:64px;flex:0 0 64px;background-image:url('../assets/commodity-sprite.jpg');background-size:400% 400%;background-repeat:no-repeat;border-radius:12px}
+.commodity-photo-home{width:76px;height:76px;flex-basis:76px;border-radius:14px}
+.commodity-photo-fallback{display:grid;place-items:center;width:64px;height:64px;font-size:30px}
+.home-season-crop{display:flex;align-items:center;gap:12px;margin:10px 0}
+.home-season-crop h3{margin:5px 0 0}
+.land-list-compact .land-compact-row{padding:7px 0;gap:7px}
+.land-list-compact .land-compact-row strong{font-size:12px}
+.land-list-compact .land-compact-row small{font-size:10px}
+.land-row-hidden{display:none!important}
+.land-list-compact.is-expanded .land-row-hidden{display:flex!important}
+.land-toggle{width:100%;margin-top:8px}
+.ppm-zpt-product-row{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(84px,1fr) 32px;align-items:end;gap:7px!important}
+.ppm-zpt-product-row .field{min-width:0;margin:0}
+.ppm-zpt-product-row [data-zpt-remove]{width:32px;min-width:32px;height:36px;padding:0;border-radius:9px;display:grid;place-items:center;font-size:14px;line-height:1}
+@media(max-width:360px){.ppm-zpt-product-row{grid-template-columns:minmax(0,1.6fr) minmax(72px,1fr) 30px;gap:5px!important}}
+
+
+/* Active season card — visual hierarchy refresh */
+.home-season{
+  background:linear-gradient(135deg,#145b35 0%,#176b3c 52%,#21834a 100%);
+  border:1px solid #ffffff18;border-radius:21px;padding:15px;
+  box-shadow:0 12px 28px #123e2630,0 3px 8px #123e2612;
+  overflow:hidden;
+}
+.home-season::before{
+  content:"";position:absolute;width:190px;height:190px;border-radius:50%;
+  right:-90px;top:-105px;background:#b5f5c42a;pointer-events:none;
+}
+.home-season-top{position:relative;display:flex;align-items:center;gap:7px;margin:0 0 12px;min-height:27px}
+.home-season .home-eyebrow{font-size:11px;letter-spacing:.15px;text-transform:none;opacity:1;
+  background:#ffffff18;border:1px solid #ffffff20;border-radius:20px;padding:5px 9px;color:#eaffed}
+.home-season .home-phase{background:#f3c969;color:#60420a;font-weight:800;padding:5px 9px;border-radius:20px;font-size:10px}
+.home-season .hstdot{position:static;margin-left:auto;flex:0 0 auto;background:#fff;color:#145b35;
+  min-width:55px;border-radius:13px;padding:7px 10px;font-size:21px;line-height:1.05;
+  box-shadow:0 3px 12px #061f1438}
+.home-season .hstdot small{font-size:9px;color:#39724e;font-weight:800;letter-spacing:.3px}
+.home-season-crop{display:flex;align-items:center;gap:13px;margin:0 0 12px;position:relative}
+.home-season .commodity-photo-home{width:78px;height:78px;flex:0 0 78px;border-radius:16px;
+  border:1px solid #ffffffa6;box-shadow:0 7px 16px #082a1b70,0 0 0 3px #ffffff12;object-fit:cover}
+.home-season .commodity-photo-fallback{border:1px solid #ffffff80;border-radius:16px}
+.home-crop-identity{min-width:0;flex:1}
+.home-season .home-crop-identity h3{font-size:23px;line-height:1.1;font-weight:900;letter-spacing:-.45px;
+  max-width:none;margin:0 0 5px}
+.home-season .home-crop-identity p{font-size:11px;line-height:1.35;margin:0 0 7px;color:#e0f4e5;overflow-wrap:anywhere}
+.home-season .home-crop-identity p span{color:#a8dfb7;padding:0 2px}
+.home-season .home-season-meta{display:flex;gap:11px;flex-wrap:wrap;font-size:10px;color:#d8f2df}
+.home-season .home-season-meta span{display:inline-flex;align-items:center;gap:4px}
+.home-season .home-season-meta svg,.home-season-foot svg{width:13px;height:13px;fill:none;stroke:#a9efbd;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.home-season .home-population-metrics{gap:8px;margin:0 0 12px}
+.home-season .home-population-metrics .metric,
+.home-season .home-population-metrics .metric.green{
+  background:#ffffff1c;color:#fff;border:0;border-radius:13px;padding:9px 10px;backdrop-filter:blur(8px);min-height:61px
+}
+.home-season .home-population-metrics .metric span{color:#d8f0df;font-size:10px;display:flex;align-items:center;justify-content:space-between;gap:3px}
+.home-season .home-population-metrics .metric strong{color:#fff;font-size:15px;margin-top:5px}
+.home-season .home-survival{font-size:10px;background:#b9f5c8;color:#145b35;border-radius:20px;padding:3px 6px;white-space:nowrap}
+.home-season .home-progress-label{font-size:11px;color:#e4f5e8;margin-top:2px}
+.home-season .home-progress-label strong{font-size:12px;color:#fff;font-weight:900}
+.home-season .home-progress-track{height:9px;background:#063f2b88;border-radius:20px;margin:7px 0 10px;overflow:visible;position:relative}
+.home-season .home-progress-fill{height:100%;background:#fff;border-radius:20px;position:relative;box-shadow:0 0 8px #ffffff38;transition:width .3s}
+.home-season .home-progress-fill i{position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:13px;height:13px;
+  border-radius:50%;background:#fff;border:3px solid #baf4c9;box-shadow:0 0 0 3px #ffffff25,0 0 10px #fff}
+.home-season .home-season-foot{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;color:#d8f0df;font-size:10px;line-height:1.4}
+.home-season .home-season-foot span{display:inline-flex;align-items:center;gap:4px}
+.home-season .home-season-foot svg{width:12px;height:12px}
+.home-season .home-yield-target{font-weight:800;color:#fff}
+@media(max-width:360px){
+ .home-season{padding:13px}
+ .home-season .commodity-photo-home{width:68px;height:68px;flex-basis:68px}
+ .home-season .home-crop-identity h3{font-size:21px}
+ .home-season .home-season-foot{font-size:9px}
+}
