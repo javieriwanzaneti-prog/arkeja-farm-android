@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator, feature/activity-phone-notifications]
+    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator, feature/activity-phone-notifications, build/finance-audit-apk]
   pull_request:
     branches: [release/aab-stage-6e]
   workflow_dispatch:
