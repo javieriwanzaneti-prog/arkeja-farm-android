@@ -1,3 +1,18 @@
+/* Foto komoditas bersama untuk kartu Budidaya dan Beranda. */
+function commodityPhoto(name, sizeClass=''){
+  const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const items=[
+    [/melon/,0],[/anggur|grape|vitis/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
+    [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
+    [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
+    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
+  ];
+  const index=items.find(([pattern])=>pattern.test(key))?.[1];
+  if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
+  const col=index%4, row=Math.floor(index/4);
+  return '<span class="commodity-photo '+sizeClass+'" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
+}
+
 /* ============ App Main ============ */
 const App = {
   async init(){
@@ -107,8 +122,11 @@ const App = {
       ${s ? `
       <section class="season-card home-season">
         <div class="home-season-top"><span class="home-eyebrow">MUSIM TANAM AKTIF</span><span class="home-phase">${esc(phase)}</span></div>
-        <div class="hstdot"><small>${ageLabel}</small>${hst}</div>
-        <h3>${esc(s.commodityName)}</h3>
+        <div class="home-season-crop">
+          ${commodityPhoto(s.commodityName,'commodity-photo-home')}
+          <div><div class="hstdot"><small>${ageLabel}</small>${hst}</div>
+          <h3>${esc(s.commodityName)}</h3></div>
+        </div>
         <p>${esc(s.varietyName||'Varietas belum diatur')} · ${esc(s.landName)}</p>
         <div class="home-season-meta">
           <span>📐 ${fmtNum(s.area)} m²</span><span>🌱 ${esc(cycleLabel)}</span>
@@ -184,39 +202,31 @@ const App = {
   async renderCultivation(container, season){
     const lands = await getAll('lands');
     const seasons = await getAll('seasons');
-    const commodityImage = name => {
-      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
-      const items=[
-        [/melon/ ,0],[/anggur|grape/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
-        [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
-        [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
-        [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
-      ];
-      const index=items.find(([pattern])=>pattern.test(key))?.[1];
-      if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
-      const col=index%4, row=Math.floor(index/4);
-      return '<span class="commodity-photo" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
-    };
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
       <div class="card">
   <div class="section-head"><h3>Lahan</h3><button class="btn small" id="land-add">+ Lahan</button></div>
-  ${lands.length ? lands.map(l=>`
-    <div class="list-row">
-      <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
-      <div style="display:flex;gap:6px;align-items:center">
-        <button class="btn small secondary" data-land-season="${l.id}">Mulai Musim</button>
-        <button type="button" class="btn small danger" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
-      </div>
-    </div>`).join('') : '<div class="empty">Belum ada lahan.</div>'}
+  ${lands.length ? `
+    <div class="land-list-compact" id="land-list-compact">
+      ${lands.map((l,index)=>`
+        <div class="list-row land-compact-row ${index>=2?'land-row-hidden':''}">
+          <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn small secondary" data-land-season="${l.id}">Mulai Musim</button>
+            <button type="button" class="btn small danger" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
+          </div>
+        </div>`).join('')}
+    </div>
+    ${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
+  ` : '<div class="empty">Belum ada lahan.</div>'}
 </div>
 <div class="card">
   <div class="section-head"><h3>Musim Tanam</h3><button class="btn small" id="season-add">+ Musim</button></div>
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityImage(s.commodityName)}</span>
+        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
         <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
           <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
         </div>
@@ -254,6 +264,12 @@ const App = {
     });
 
     // Semua tombol pengelolaan lahan dan musim dipasang setelah daftar dirender.
+    const landToggle=container.querySelector('#land-toggle');
+    if(landToggle) landToggle.onclick=()=>{
+      const list=container.querySelector('#land-list-compact');
+      const expanded=list.classList.toggle('is-expanded');
+      landToggle.textContent=expanded?'Tampilkan Lebih Sedikit':'Lihat Semua ('+lands.length+')';
+    };
     const addLand = container.querySelector('#land-add');
     if(addLand) addLand.onclick = () => App.landForm(container, true);
     const addSeason = container.querySelector('#season-add');
@@ -642,7 +658,7 @@ const App = {
     const addRow=(defaults={})=>{
       const row=document.createElement('div');
       row.className='field-row ppm-zpt-product-row';
-      row.style.cssText='align-items:end;gap:8px;margin-bottom:8px';
+      row.style.cssText='margin-bottom:8px';
       row.innerHTML=`
         <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product><option value="">— Pilih ZPT —</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Target (ppm)</label><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"></div>

@@ -159,3 +159,20 @@ input[type=file]{padding:8px;font-size:12px}
 /* Foto komoditas pada kartu musim tanam (sprite lokal, mendukung offline). */
 .commodity-photo{display:block;width:64px;height:64px;background-image:url('../assets/commodity-sprite.jpg');background-size:400% 400%;background-repeat:no-repeat;border-radius:12px}
 .commodity-photo-fallback{display:grid;place-items:center;width:64px;height:64px;font-size:30px}
+
+/* Kartu foto komoditas */
+.commodity-photo{display:block;width:64px;height:64px;flex:0 0 64px;background-image:url('../assets/commodity-sprite.jpg');background-size:400% 400%;background-repeat:no-repeat;border-radius:12px}
+.commodity-photo-home{width:76px;height:76px;flex-basis:76px;border-radius:14px}
+.commodity-photo-fallback{display:grid;place-items:center;width:64px;height:64px;font-size:30px}
+.home-season-crop{display:flex;align-items:center;gap:12px;margin:10px 0}
+.home-season-crop h3{margin:5px 0 0}
+.land-list-compact .land-compact-row{padding:7px 0;gap:7px}
+.land-list-compact .land-compact-row strong{font-size:12px}
+.land-list-compact .land-compact-row small{font-size:10px}
+.land-row-hidden{display:none!important}
+.land-list-compact.is-expanded .land-row-hidden{display:flex!important}
+.land-toggle{width:100%;margin-top:8px}
+.ppm-zpt-product-row{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(84px,1fr) 32px;align-items:end;gap:7px!important}
+.ppm-zpt-product-row .field{min-width:0;margin:0}
+.ppm-zpt-product-row [data-zpt-remove]{width:32px;min-width:32px;height:36px;padding:0;border-radius:9px;display:grid;place-items:center;font-size:14px;line-height:1}
+@media(max-width:360px){.ppm-zpt-product-row{grid-template-columns:minmax(0,1.6fr) minmax(72px,1fr) 30px;gap:5px!important}}
