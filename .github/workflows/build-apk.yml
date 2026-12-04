@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator]
+    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator, feature/activity-phone-notifications]
   pull_request:
     branches: [release/aab-stage-6e]
   workflow_dispatch:
@@ -88,7 +88,7 @@ jobs:
 
       - name: Verifikasi versi Capacitor
         run: |
-          npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem
+          npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem @capacitor/local-notifications
           node -e "const p=require('./node_modules/@capacitor/core/package.json'); if(!p.version.startsWith('8.')) process.exit(1); console.log('Capacitor Core:',p.version)"
 
       - name: Build bridge penyimpanan PDF

@@ -5,6 +5,7 @@ const App = {
       await openDB();
       await seedIfEmpty();
       await migrateLegacyLocalStorage();
+      if(window.ActivityNotifications) await ActivityNotifications.reconcile();
       // Pilih musim aktif
       let active = Prefs.get('activeSeasonId', null);
       if(!active){
@@ -274,6 +275,7 @@ const App = {
       confirmDialog(`Hapus lahan "${land.name}"?${detail} Penghapusan permanen dan tidak dapat dibatalkan.`, async ()=>{
         try{
           const result = await deleteLandCascade(land.id);
+          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           const activeId = Prefs.get('activeSeasonId', null);
           const remaining = await getAll('seasons');
           const activeStillExists = activeId !== null && remaining.some(row => String(row.id) === String(activeId));
@@ -296,6 +298,7 @@ const App = {
       confirmDialog(`Hapus musim tanam "${season.name || season.commodityName || 'Tanpa nama'}" beserta seluruh catatan aktivitas, monitoring, OPT, irigasi, panen, biaya, pendapatan, transaksi stok, dan riwayat nutrisi yang terhubung? Penghapusan permanen.`, async ()=>{
         try{
           await deleteSeasonCascade(season.id);
+          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           if(String(Prefs.get('activeSeasonId', null)) === String(season.id)) {
             const remaining = await getAll('seasons');
             if(remaining.length) Prefs.set('activeSeasonId', remaining[0].id);
@@ -863,7 +866,9 @@ const App = {
         </div>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
       container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
-        try{ await deleteActivityCascade(b.dataset.del); toast('Kegiatan dihapus; stok dan biaya realisasi disesuaikan'); Router.render(); }
+        try{ await deleteActivityCascade(b.dataset.del);
+          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+          toast('Kegiatan dihapus; stok dan biaya realisasi disesuaikan'); Router.render(); }
         catch(error){ console.error(error); toast(error.message||'Gagal menghapus kegiatan'); }
       }));
     };
@@ -978,7 +983,11 @@ checkTypeVisibility();
           activity.products=selectedRecipeSnapshot.items.map(item=>({name:item.name,category:'Pupuk',fertId:item.fertId,ratio:item.ratio,gramsPerPlant:item.gramsPerPlant,gramsTotal:item.gramsTotal}));
         }
         const saveButton=b.querySelector('#a-save'); if(saveButton.disabled) return; saveButton.disabled=true;
-        try{ await put('activities', activity); close(); toast('Tersimpan'); Router.render(); }
+        try{
+          await put('activities', activity);
+          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+          close(); toast('Tersimpan'); Router.render();
+        }
         catch(error){ console.error(error); toast('Gagal menyimpan kegiatan: '+(error.message||error)); saveButton.disabled=false; }
       };
     });
@@ -994,6 +1003,7 @@ checkTypeVisibility();
           const sopId = b.querySelector('#gen-sop').value;
           if(!sopId) return toast('Pilih SOP');
           const added = await SopEngine.generateSchedule(season.id, sopId);
+          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           close(); toast(`${added.length} jadwal dibuat`); Router.render();
         };
       });
@@ -1136,6 +1146,7 @@ checkTypeVisibility();
             const result=await completeActivityRealization({activityId:act.id,usages,
               date:b.querySelector('#r-date').value||todayISO(),doseActual:b.querySelector('#r-dose').value,
               extraCost:num(b.querySelector('#r-extra-cost').value),note:b.querySelector('#r-note').value});
+            if(window.ActivityNotifications) await ActivityNotifications.reconcile();
             close();
             toast(`Realisasi tersimpan · stok ${result.transactions} item · biaya ${money(result.totalCost)}`);
             Router.render();
