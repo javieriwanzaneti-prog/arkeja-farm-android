@@ -184,6 +184,23 @@ const App = {
   async renderCultivation(container, season){
     const lands = await getAll('lands');
     const seasons = await getAll('seasons');
+    const commodityIcon = name => {
+      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+      const icons=[
+        [/melon/,'🍈'],[/semangka|watermelon/,'🍉'],[/cabe|cabai|chili|chilli/,'🌶️'],
+        [/terong|terung|eggplant/,'🍆'],[/timun|mentimun|ketimun|cucumber/,'🥒'],
+        [/bawang merah|shallot/,'🧅'],[/bawang putih|garlic/,'🧄'],[/bawang bombay/,'🧅'],
+        [/padi|beras|rice/,'🌾'],[/jagung|corn/,'🌽'],[/anggur|grape/,'🍇'],
+        [/tomat|tomato/,'🍅'],[/stroberi|strawberry/,'🍓'],[/pisang|banana/,'🍌'],
+        [/pepaya|papaya/,'🧡'],[/mangga|mango/,'🥭'],[/jeruk|citrus/,'🍊'],
+        [/apel|apple/,'🍎'],[/nanas|pineapple/,'🍍'],[/kentang|potato/,'🥔'],
+        [/wortel|carrot/,'🥕'],[/kubis|kol|cabbage/,'🥬'],[/sawi|pakcoy|bok choy/,'🥬'],
+        [/selada|lettuce/,'🥬'],[/kacang|bean|peanut/,'🫘'],[/kopi|coffee/,'☕'],
+        [/kelapa|coconut/,'🥥'],[/labu|pumpkin/,'🎃'],[/brokoli|broccoli/,'🥦']
+      ];
+      return icons.find(([pattern])=>pattern.test(key))?.[1]||'🌱';
+    };
+    const seasons = await getAll('seasons');
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
@@ -201,11 +218,14 @@ const App = {
 <div class="card">
   <div class="section-head"><h3>Musim Tanam</h3><button class="btn small" id="season-add">+ Musim</button></div>
   ${seasons.length ? seasons.map(s=>`
-    <div class="list-row">
-      <div><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
-        <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
+    <div class="list-row season-cultivation-row">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        <span aria-hidden="true" style="width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:#edf7ee;font-size:29px">${commodityIcon(s.commodityName)}</span>
+        <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
+          <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
+        </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center">
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
         <button class="btn small ${String(s.id)===String(Prefs.get('activeSeasonId'))?'':'outline'}" data-activate="${s.id}">${String(s.id)===String(Prefs.get('activeSeasonId'))?'Aktif':'Pilih'}</button>
         <button type="button" class="btn small danger" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
       </div>
