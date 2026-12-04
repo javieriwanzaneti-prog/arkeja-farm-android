@@ -506,7 +506,8 @@ const App = {
         </div>
       </details>
       <div class="tabs" role="tablist" aria-label="Menu Nutrisi dan Pemupukan">
-        <button type="button" data-tab="ppm" class="active">PPM</button>
+        <button type="button" data-tab="ppm" class="active">PPM Pupuk</button>
+        <button type="button" data-tab="ppm-zpt">PPM ZPT</button>
         <button type="button" data-tab="multi">Multi-Produk</button>
         <button type="button" data-tab="abmixpro">AB Mix Pro</button>
         <button type="button" data-tab="campuran">Campuran</button>
@@ -518,6 +519,7 @@ const App = {
       const el = container.querySelector('#nut-content');
       if(!el) return;
       if(tab==='ppm') await App.renderPpm(el, season);
+      else if(tab==='ppm-zpt') await App.renderZptPpm(el, season);
       else if(tab==='multi') await AdvancedNutrition.renderMultiProduct(el, season);
       else if(tab==='abmixpro') await AdvancedNutrition.renderABMix(el, season);
       else if(tab==='campuran') await MixedFertilizer.render(el, season);
@@ -602,6 +604,59 @@ const App = {
     };
   },
 
+  async renderZptPpm(container, season){
+    const zpts=await getAll('zpts');
+    container.innerHTML=`
+      <div class="card">
+        <h3>Kalkulator PPM ZPT</h3>
+        <p class="muted tiny">Masukkan target PPM bahan aktif dan volume air. Aplikasi menghitung otomatis kebutuhan ml produk berdasarkan konsentrasi yang tersimpan di Master Data → ZPT.</p>
+        ${zpts.length?`
+          <div id="ppm-zpt-products"></div>
+          <button type="button" class="btn secondary" id="ppm-zpt-add">+ Tambah Produk ZPT</button>
+          <div class="field" style="margin-top:12px"><label>Volume air (ml)</label><input id="ppm-zpt-volume" type="number" min="0.01" step="any" value="200"></div>
+          <button type="button" class="btn" id="ppm-zpt-go">Hitung Kebutuhan ZPT</button>
+          <div id="ppm-zpt-out"></div>
+        `:'<div class="notice">Belum ada produk ZPT di Master Data. Tambahkan melalui Master Data → ZPT.</div>'}
+      </div>`;
+    if(!zpts.length)return;
+    const list=container.querySelector('#ppm-zpt-products');
+    const addRow=(defaults={})=>{
+      const row=document.createElement('div');
+      row.className='field-row ppm-zpt-product-row';
+      row.style.cssText='align-items:end;gap:8px;margin-bottom:8px';
+      row.innerHTML=`
+        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product><option value="">— Pilih ZPT —</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
+        <div class="field" style="flex:1"><label>Target (ppm)</label><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"></div>
+        <button type="button" class="btn small danger" data-zpt-remove aria-label="Hapus ZPT">✕</button>`;
+      row.querySelector('[data-zpt-product]').value=defaults.zptId?String(defaults.zptId):'';
+      row.querySelector('[data-zpt-remove]').onclick=()=>{if(list.children.length<=1)return toast('Minimal satu produk ZPT harus dipilih.');row.remove();};
+      list.appendChild(row);
+    };
+    addRow({zptId:zpts[0]?.id,target:10});
+    container.querySelector('#ppm-zpt-add').onclick=()=>addRow();
+    container.querySelector('#ppm-zpt-go').onclick=()=>{
+      const volumeMl=Number(container.querySelector('#ppm-zpt-volume').value);
+      const items=[...list.querySelectorAll('.ppm-zpt-product-row')].map(row=>({
+        zpt:zpts.find(z=>String(z.id)===String(row.querySelector('[data-zpt-product]').value)),
+        targetPpm:Number(row.querySelector('[data-zpt-target]').value)
+      }));
+      if(items.some(x=>!x.zpt))return toast('Pilih produk ZPT pada setiap baris.');
+      if(items.some(x=>!Number.isFinite(x.targetPpm)||x.targetPpm<=0)||!Number.isFinite(volumeMl)||volumeMl<=0)return toast('Target PPM dan volume air harus lebih dari 0.');
+      let result;try{result=NutritionEngine.zptFromTargetPpm(items,volumeMl);}catch(error){return toast(error.message||'Perhitungan PPM ZPT gagal.');}
+      const out=container.querySelector('#ppm-zpt-out');
+      out.innerHTML=`
+        <div class="notice green-notice">Total kebutuhan produk: <strong>${fmtNum(result.totalProductMl,4)} ml</strong> untuk ${fmtNum(volumeMl,2)} ml air.</div>
+        <h4>Rincian kebutuhan setiap produk</h4>
+        <div class="table-wrap"><table><thead><tr><th>Produk</th><th>Bahan aktif</th><th>Konsentrasi stok</th><th>Target</th><th>Kebutuhan produk</th></tr></thead><tbody>${result.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.activeIngredient)}</td><td>${fmtNum(p.concentrationValue,4)} ${esc(p.concentrationUnit)}</td><td>${fmtNum(p.targetPpm,4)} ppm</td><td><strong>${fmtNum(p.requiredMl,4)} ml</strong></td></tr>`).join('')}</tbody></table></div>
+        <div class="notice">Contoh pembacaan: konsentrasi stok 1.000 ppm, target 10 ppm, volume 200 ml → kebutuhan produk 2 ml.</div>
+        <p class="tiny muted">${esc(result.note)}</p>
+        ${season?'<button type="button" class="btn secondary" id="ppm-zpt-save-history">Simpan Riwayat ZPT</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
+      if(season)out.querySelector('#ppm-zpt-save-history').onclick=async()=>{
+        try{await NutritionEngine.saveHistory(season.id,{type:'ppm-zpt-target',volumeMl,products:result.products,result});toast('Riwayat PPM ZPT disimpan.');}
+        catch(error){toast('Gagal menyimpan riwayat ZPT: '+(error.message||error));}
+      };
+    };
+  },
   async renderAbMix(container, season){
     container.innerHTML = `
       <div class="card">
