@@ -106,7 +106,7 @@ const Financial = {
         ${sum.costs.length ? sum.costs.map(c=>`
           <div class="list-row">
             <div><strong>${esc(c.name)}</strong><small>${esc(c.category||'Lainnya')} · ${fmtDate(c.date)}${c.note?` · ${esc(c.note)}`:''}</small></div>
-            <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="tag">Dari realisasi</span>':`<button class="btn small danger" data-del-cost="${c.id}">✕</button>`}</div>
+            <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="tag">Dari realisasi</span>':`<button class="btn small" data-edit-cost="${c.id}">Edit</button><button class="btn small danger" data-del-cost="${c.id}">✕</button>`}</div>
           </div>`).join('') : '<div class="empty">Belum ada biaya.</div>'}
       </div>
       <div class="card">
@@ -153,6 +153,31 @@ const Financial = {
           close(); toast('Tersimpan'); Financial.render(container, s);
         });
       });
+    container.querySelectorAll('[data-edit-cost]').forEach(button=>button.onclick=()=>{
+      const cost=sum.costs.find(item=>String(item.id)===String(button.dataset.editCost));
+      if(!cost || cost.source==='activity-realization' || cost.activityId){ toast('Biaya dari realisasi kegiatan tidak dapat diedit di sini.'); return; }
+      const categories=['Bibit','Pupuk','Pestisida','ZPT','Tenaga kerja','Irigasi','Transportasi','Pengemasan','Modal lain'];
+      if(cost.category && !categories.includes(cost.category)) categories.push(cost.category);
+      const categoryOptions=categories.map(category=>`<option value="${esc(category)}" ${category===cost.category?'selected':''}>${esc(category)}</option>`).join('');
+      modal('Edit Biaya', `
+        <div class="field"><label>Nama</label><input id="fc-name" value="${esc(cost.name||'')}"></div>
+        <div class="field"><label>Kategori</label><select id="fc-cat">${categoryOptions}</select></div>
+        <div class="field"><label>Jumlah (Rp)</label><input id="fc-amt" type="number" min="0" value="${esc(String(cost.amount??''))}"></div>
+        <div class="field"><label>Tanggal</label><input id="fc-date" type="date" value="${esc(cost.date||'')}"></div>
+        <button class="btn" id="fc-save">Simpan Perubahan</button>`, (box,close)=>{
+          bindOnce(box.querySelector('#fc-save'), async ()=>{
+            const name=box.querySelector('#fc-name').value.trim();
+            const amountRaw=box.querySelector('#fc-amt').value;
+            const amount=Number(amountRaw);
+            const date=box.querySelector('#fc-date').value;
+            if(!name){ toast('Nama biaya wajib diisi.'); return; }
+            if(amountRaw.trim()==='' || !Number.isFinite(amount) || amount<=0){ toast('Jumlah biaya harus lebih dari Rp0.'); return; }
+            if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){ toast('Tanggal biaya wajib diisi dengan benar.'); return; }
+            await put('costs', {...cost, name, category:box.querySelector('#fc-cat').value, amount, date});
+            close(); toast('Biaya berhasil diperbarui'); await Financial.render(container, s);
+          });
+        });
+    });
     container.querySelectorAll('[data-del-cost]').forEach(b=>b.onclick=()=>confirmDialog('Hapus biaya manual?', async ()=>{
       try { await deleteManualCost(b.dataset.delCost); toast('Biaya dihapus'); await Financial.render(container, s); }
       catch(error){ console.error(error); toast(error.message||'Biaya gagal dihapus'); }
