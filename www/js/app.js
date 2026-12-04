@@ -184,21 +184,18 @@ const App = {
   async renderCultivation(container, season){
     const lands = await getAll('lands');
     const seasons = await getAll('seasons');
-    const commodityIcon = name => {
-      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-      const icons=[
-        [/melon/,'🍈'],[/semangka|watermelon/,'🍉'],[/cabe|cabai|chili|chilli/,'🌶️'],
-        [/terong|terung|eggplant/,'🍆'],[/timun|mentimun|ketimun|cucumber/,'🥒'],
-        [/bawang merah|shallot/,'🧅'],[/bawang putih|garlic/,'🧄'],[/bawang bombay/,'🧅'],
-        [/padi|beras|rice/,'🌾'],[/jagung|corn/,'🌽'],[/anggur|grape/,'🍇'],
-        [/tomat|tomato/,'🍅'],[/stroberi|strawberry/,'🍓'],[/pisang|banana/,'🍌'],
-        [/pepaya|papaya/,'🧡'],[/mangga|mango/,'🥭'],[/jeruk|citrus/,'🍊'],
-        [/apel|apple/,'🍎'],[/nanas|pineapple/,'🍍'],[/kentang|potato/,'🥔'],
-        [/wortel|carrot/,'🥕'],[/kubis|kol|cabbage/,'🥬'],[/sawi|pakcoy|bok choy/,'🥬'],
-        [/selada|lettuce/,'🥬'],[/kacang|bean|peanut/,'🫘'],[/kopi|coffee/,'☕'],
-        [/kelapa|coconut/,'🥥'],[/labu|pumpkin/,'🎃'],[/brokoli|broccoli/,'🥦']
+    const commodityImage = name => {
+      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+      const items=[
+        [/melon/ ,0],[/anggur|grape/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
+        [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
+        [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
+        [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
       ];
-      return icons.find(([pattern])=>pattern.test(key))?.[1]||'🌱';
+      const index=items.find(([pattern])=>pattern.test(key))?.[1];
+      if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
+      const col=index%4, row=Math.floor(index/4);
+      return '<span class="commodity-photo" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
     };
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
@@ -219,7 +216,7 @@ const App = {
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span aria-hidden="true" style="width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:#edf7ee;font-size:29px">${commodityIcon(s.commodityName)}</span>
+        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityImage(s.commodityName)}</span>
         <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
           <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
         </div>
