@@ -333,11 +333,11 @@ const Settings = {
       <div class="field"><label>Nama</label><input id="z-name" maxlength="120" value="${esc(z?.name||'')}"></div>
       <div class="field"><label>Bahan aktif</label><input id="z-ai" value="${esc(z?.activeIngredient||'')}"></div>
       <div class="field-row">
-        <div class="field"><label>Konsentrasi numerik (sesuai label)</label><input id="z-conc-value" type="number" min="0.000001" step="any" value="${z?.concentrationValue??''}" placeholder="Contoh: 10"></div>
-        <div class="field"><label>Satuan konsentrasi</label><select id="z-conc-unit"><option value="mg/ml">mg/ml</option><option value="g/L">g/L</option><option value="% w/v">% w/v</option><option value="% w/w">% w/w</option></select></div>
+        <div class="field"><label>Konsentrasi numerik (sesuai label)</label><input id="z-conc-value" type="number" min="0.000001" step="any" value="${z?.concentrationValue??''}" placeholder="Contoh: 1000 (untuk label 1000 ppm)"></div>
+        <div class="field"><label>Satuan konsentrasi</label><select id="z-conc-unit"><option value="ppm">ppm (mg/L)</option><option value="mg/ml">mg/ml</option><option value="g/L">g/L</option><option value="% w/v">% w/v</option><option value="% w/w">% w/w</option></select></div>
       </div>
       <div class="field"><label>Densitas produk (g/ml) — wajib untuk % w/w</label><input id="z-density" type="number" min="0.000001" step="any" value="${z?.densityGPerMl??''}" placeholder="Isi sesuai label / data teknis"></div>
-      <p class="tiny muted">PPM dihitung dari konsentrasi bahan aktif. % w/w memerlukan densitas produk; jangan mengisi dengan perkiraan.</p>
+      <p class="tiny muted">Satuan ppm berarti mg bahan aktif per liter produk (contoh GA₃ 1000 ppm). % w/w memerlukan densitas produk; jangan mengisi dengan perkiraan.</p>
       <div class="field"><label>Fungsi</label><textarea id="z-func">${esc(z?.function||'')}</textarea></div>
       <div class="field"><label>Dosis referensi</label><input id="z-dose" value="${esc(z?.referenceDose||'')}"></div>
       <button class="btn" id="z-save">Simpan</button>`, (b,close)=>{
