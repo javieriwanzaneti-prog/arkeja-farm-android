@@ -130,7 +130,7 @@ const NutritionEngine = {
       if(target<=0) throw new RangeError('Target PPM setiap produk harus lebih dari 0.');
       const concentration=this._n(zpt.concentrationValue);
       if(concentration<=0) throw new RangeError(`Konsentrasi numerik ${zpt.name||'ZPT'} belum diisi pada Master Data.`);
-      const unit=String(zpt.concentrationUnit||'').toLowerCase().replace(/\\s/g,'');
+      const unit=String(zpt.concentrationUnit||'').toLowerCase().replace(/\s/g,'');
       let activeMgPerMl;
       if(unit==='ppm') activeMgPerMl=concentration/1000;
       else if(unit==='mg/ml'||unit==='g/l') activeMgPerMl=concentration;
