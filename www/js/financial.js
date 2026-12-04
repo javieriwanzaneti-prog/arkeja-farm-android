@@ -4,11 +4,20 @@ const Financial = {
     const costs = await getByIndex('costs', 'seasonId', seasonId);
     const harvests = await getByIndex('harvests', 'seasonId', seasonId);
     const legacyRows = await getByIndex('revenues', 'seasonId', seasonId);
+    // Cocokkan pendapatan warisan dengan panen secara satu-banding-satu.
+    // Ini mencegah duplikasi tanpa menghapus transaksi sah yang kebetulan
+    // memiliki tanggal dan nominal sama dengan transaksi panen lain.
+    const matchedHarvestIndexes = new Set();
     const legacyRevenues = legacyRows.filter(r=>{
       const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
       if(!(amount>0)) return false;
-      // Hindari menghitung ulang pendapatan lama yang sama dengan transaksi panen.
-      return !harvests.some(h=>String(h.date||'')===String(r.date||'') && Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01);
+      const matchIndex=harvests.findIndex((h,index)=>
+        !matchedHarvestIndexes.has(index) &&
+        String(h.date||'')===String(r.date||'') &&
+        Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01
+      );
+      if(matchIndex>=0){ matchedHarvestIndexes.add(matchIndex); return false; }
+      return true;
     });
     const totalCost = costs.reduce((a,c)=>a+num(c.amount),0);
     const harvestRevenue = harvests.reduce((a,h)=>a+num(h.revenue||h.weightKg*h.pricePerKg),0);
@@ -127,9 +136,20 @@ const Financial = {
       <div class="field"><label>Tanggal</label><input id="fc-date" type="date" value="${todayISO()}"></div>
       <button class="btn" id="fc-save">Simpan</button>`, (b,close)=>{
         bindOnce(b.querySelector('#fc-save'), async ()=>{
-          await put('costs', { id:uid('cost'), seasonId:s.id, name:b.querySelector('#fc-name').value||'Biaya',
-            category:b.querySelector('#fc-cat').value, amount:num(b.querySelector('#fc-amt').value),
-            date:b.querySelector('#fc-date').value, note:'' });
+          const name=b.querySelector('#fc-name').value.trim();
+          const amountRaw=b.querySelector('#fc-amt').value;
+          const amount=Number(amountRaw);
+          const date=b.querySelector('#fc-date').value;
+          if(!name){ toast('Nama biaya wajib diisi.'); return; }
+          if(amountRaw.trim()==='' || !Number.isFinite(amount) || amount<=0){
+            toast('Jumlah biaya harus lebih dari Rp0.'); return;
+          }
+          if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){
+            toast('Tanggal biaya wajib diisi dengan benar.'); return;
+          }
+          await put('costs', { id:uid('cost'), seasonId:s.id, name,
+            category:b.querySelector('#fc-cat').value, amount,
+            date, note:'' });
           close(); toast('Tersimpan'); Financial.render(container, s);
         });
       });
