@@ -88,7 +88,7 @@ jobs:
 
       - name: Verifikasi versi Capacitor
         run: |
-          npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem
+          npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem @capacitor/local-notifications
           node -e "const p=require('./node_modules/@capacitor/core/package.json'); if(!p.version.startsWith('8.')) process.exit(1); console.log('Capacitor Core:',p.version)"
 
       - name: Build bridge penyimpanan PDF
