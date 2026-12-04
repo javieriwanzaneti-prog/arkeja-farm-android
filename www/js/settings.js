@@ -12,6 +12,12 @@ const Settings = {
         <div class="btn-row"><button class="btn outline" data-goto="master-zpts">ZPT</button><button class="btn outline" data-goto="sop">SOP</button></div>
       </div>
       <div class="card">
+        <h3>Notifikasi Kegiatan</h3>
+        <p class="tiny muted">Pengingat otomatis 24 jam sebelum jadwal kegiatan. Notifikasi akan diperbarui saat jadwal berubah dan dibatalkan saat kegiatan dihapus atau direalisasikan.</p>
+        <p class="tiny muted">Notifikasi berjalan di perangkat Android dan memerlukan izin notifikasi dari ponsel.</p>
+        <button class="btn" id="set-notifications">Aktifkan Notifikasi</button>
+      </div>
+      <div class="card">
         <h3>Backup & Restore</h3>
         <p class="tiny muted">Backup JSON dilengkapi manifest jumlah data dan checksum SHA-256. Pada APK, file disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download.</p>
         <div class="btn-row"><button class="btn" id="set-backup">Backup</button><button class="btn secondary" id="set-restore">Restore</button></div>
@@ -30,6 +36,30 @@ const Settings = {
         <p class="tiny muted">Data tersimpan secara lokal di perangkat Anda.</p>
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
+
+    const notificationButton=$('#set-notifications');
+    if(notificationButton){
+      const enabled=Prefs.get('activityNotificationsEnabled',false)===true;
+      notificationButton.textContent=enabled?'Matikan Notifikasi':'Aktifkan Notifikasi';
+      notificationButton.classList.toggle('secondary',enabled);
+      notificationButton.onclick=async()=>{
+        notificationButton.disabled=true;
+        try{
+          if(Prefs.get('activityNotificationsEnabled',false)===true){
+            await ActivityNotifications.disable();
+            toast('Notifikasi kegiatan dimatikan');
+          }else{
+            const granted=await ActivityNotifications.enable();
+            toast(granted?'Notifikasi kegiatan aktif':'Izin notifikasi belum diberikan');
+          }
+          await Settings.render(container);
+        }catch(error){
+          console.error('Pengaturan notifikasi gagal:',error);
+          toast('Notifikasi gagal diatur: '+(error.message||error));
+          notificationButton.disabled=false;
+        }
+      };
+    }
 
     $('#set-backup').onclick = async ()=>{
       try { const data=await backupAll(); const saved=await saveBackupFile(data,`arkeja-backup-${todayISO()}.json`);
@@ -85,6 +115,7 @@ const Settings = {
     };
     $('#set-reset').onclick = ()=> confirmDialog('Yakin hapus SEMUA data? Disarankan membuat backup terlebih dahulu. Penghapusan tidak dapat dibatalkan.', async ()=>{
       try{
+        if(window.ActivityNotifications) await ActivityNotifications.cancelAllOwned();
         await clearAllData();
         toast('Seluruh data ARKEJA FARM berhasil dihapus');
         setTimeout(()=>location.reload(),600);
