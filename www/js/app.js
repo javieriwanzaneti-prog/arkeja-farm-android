@@ -66,6 +66,21 @@ const App = {
     const cycleLabel = ({annual:'Semusim',perennial:'Tahunan / perennial',production:'Siklus produksi berulang'})[cropProfile?.cycleType||'annual'];
     const cycleDays = Math.max(1, num(cropProfile?.lifespanDays)||90);
     const progressPct = s ? Math.min(100, Math.max(0, hst / cycleDays * 100)) : 0;
+    const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
+    const estimatedHarvestDate = (() => {
+      if(!s) return '';
+      if(s.targetHarvest) return String(s.targetHarvest);
+      if(!s.plantingDate) return '';
+      const parts=String(s.plantingDate).split('-').map(Number);
+      if(parts.length!==3 || parts.some(v=>!Number.isFinite(v))) return '';
+      const date=new Date(parts[0],parts[1]-1,parts[2]);
+      date.setDate(date.getDate()+cycleDays);
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    })();
+    const targetYieldValue = num(s?.targetYieldKg ?? s?.targetYield);
+    const targetYieldLabel = targetYieldValue > 0
+      ? (targetYieldValue >= 1000 ? fmtNum(targetYieldValue/1000,1)+' ton' : fmtNum(targetYieldValue,1)+' kg')
+      : '';
     const acts = s ? await getByIndex('activities','seasonId', s.id) : [];
     const todayActs = acts.filter(a=>a.date === todayISO() && a.status !== 'selesai');
     const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < todayISO() && a.status !== 'selesai'));
@@ -121,23 +136,36 @@ const App = {
       </section>
       ${s ? `
       <section class="season-card home-season">
-        <div class="home-season-top"><span class="home-eyebrow">MUSIM TANAM AKTIF</span><span class="home-phase">${esc(phase)}</span></div>
+        <div class="home-season-top">
+          <span class="home-eyebrow">Musim Tanam Aktif</span>
+          <span class="home-phase">${esc(phase)}</span>
+          <span class="hstdot"><small>${esc(ageLabel)}</small>${hst}</span>
+        </div>
         <div class="home-season-crop">
           ${commodityPhoto(s.commodityName,'commodity-photo-home')}
-          <div><div class="hstdot"><small>${ageLabel}</small>${hst}</div>
-          <h3>${esc(s.commodityName)}</h3></div>
-        </div>
-        <p>${esc(s.varietyName||'Varietas belum diatur')} · ${esc(s.landName)}</p>
-        <div class="home-season-meta">
-          <span>📐 ${fmtNum(s.area)} m²</span><span>🌱 ${esc(cycleLabel)}</span>
+          <div class="home-crop-identity">
+            <h3>${esc(s.commodityName)}</h3>
+            <p>${esc(s.varietyName||'Varietas belum diatur')} <span>·</span> ${esc(s.landName||'Lahan belum diatur')}</p>
+            <div class="home-season-meta">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6"/></svg>${fmtNum(s.area)} m²</span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>${esc(cycleLabel)}</span>
+            </div>
+          </div>
         </div>
         <div class="home-metrics home-population-metrics">
-          <div class="metric"><span>Populasi awal tanam</span><strong>${fmtNum(initialPopulation)} tanaman</strong></div>
-          <div class="metric green"><span>Populasi aktif saat ini</span><strong>${fmtNum(activePopulation)} tanaman</strong></div>
+          <div class="metric"><span>Populasi awal</span><strong>${fmtNum(initialPopulation)} tanaman</strong></div>
+          <div class="metric green">
+            <span>Populasi aktif <b class="home-survival">${survivalRate===null?'—':fmtNum(survivalRate,1)+'%'}</b></span>
+            <strong>${fmtNum(activePopulation)} tanaman</strong>
+          </div>
         </div>
-        <div class="home-progress-label"><span>Progres siklus</span><strong>${Math.round(progressPct)}%</strong></div>
-        <div class="progress"><div style="width:${progressPct}%"></div></div>
-        <small class="home-season-foot">Tanam ${fmtDate(s.plantingDate)} <span>Target panen: ${esc(s.targetHarvest||'—')}</span></small>
+        <div class="home-progress-label"><span>Progres siklus</span><strong>${Math.round(progressPct)}% Selesai</strong></div>
+        <div class="home-progress-track"><div class="home-progress-fill" style="width:${progressPct}%"><i></i></div></div>
+        <div class="home-season-foot">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg>Est. panen ${estimatedHarvestDate?fmtDate(estimatedHarvestDate):'—'}</span>
+          ${targetYieldLabel?'<span class="home-yield-target">Target: '+esc(targetYieldLabel)+'</span>':''}
+        </div>
       </section>
       <section class="home-section">
         <div class="section-head"><h3>Ringkasan Operasional</h3><span class="tag">MUSIM AKTIF</span></div>
