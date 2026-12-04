@@ -185,7 +185,7 @@ const App = {
     const lands = await getAll('lands');
     const seasons = await getAll('seasons');
     const commodityIcon = name => {
-      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+      const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       const icons=[
         [/melon/,'🍈'],[/semangka|watermelon/,'🍉'],[/cabe|cabai|chili|chilli/,'🌶️'],
         [/terong|terung|eggplant/,'🍆'],[/timun|mentimun|ketimun|cucumber/,'🥒'],
@@ -200,7 +200,6 @@ const App = {
       ];
       return icons.find(([pattern])=>pattern.test(key))?.[1]||'🌱';
     };
-    const seasons = await getAll('seasons');
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
