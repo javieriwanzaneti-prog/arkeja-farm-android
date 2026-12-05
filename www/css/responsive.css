@@ -805,3 +805,47 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#act-list) .activity-material-text{display:list-item;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #view:has(#act-list) .activity-meta span:nth-child(3) svg{width:11px;height:11px;flex-basis:11px}
 #view:has(#act-list) .activity-meta svg,#view:has(#act-list) .activity-delete svg,#view:has(#act-list) .activity-source svg{stroke-width:1.5}
+
+
+/* Activity details — final text flow, amount alignment and action controls */
+#view:has(#act-list) .activity-details,
+#view:has(#act-list) .activity-material-list{
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+}
+#view:has(#act-list) .activity-details{overflow:visible}
+#view:has(#act-list) .activity-material-list{
+  display:block;margin:0;padding:0 0 0 18px;list-style:disc;
+}
+#view:has(#act-list) .activity-material-row{
+  display:list-item;width:auto;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:0 0 7px;padding:0;white-space:normal;word-break:normal;
+  overflow-wrap:break-word;line-height:1.5;
+}
+#view:has(#act-list) .activity-material-row.activity-material-text{
+  display:list-item;width:100%;white-space:normal;word-break:normal;
+  overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row.activity-material-text span{
+  display:block;width:100%;max-width:100%;min-width:0;
+  white-space:normal;word-break:normal;overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text){
+  display:flex;align-items:baseline;flex-wrap:nowrap;gap:10px;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text) span{
+  display:block;flex:1 1 auto;min-width:0;white-space:normal;
+  word-break:normal;overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text) strong{
+  display:block;flex:0 0 auto;margin:0 0 0 auto;padding-left:8px;
+  text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+#view:has(#act-list) .activity-delete{
+  width:30px;height:30px;min-width:30px;flex:0 0 30px;
+  color:#6B7280;display:inline-flex;align-items:center;justify-content:center;
+}
+#view:has(#act-list) .activity-delete svg{width:18px;height:18px;stroke-width:1.7}
+#view:has(#act-list) .activity-meta-tools{display:flex;align-items:center;gap:9px;width:100%}
+#view:has(#act-list) .activity-meta-tools .activity-source{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2}
+#view:has(#act-list) .activity-meta-tools .activity-source svg{display:block;flex:0 0 12px;align-self:center}
+#view:has(#act-list) .activity-meta-tools .activity-delete{margin-left:auto}
