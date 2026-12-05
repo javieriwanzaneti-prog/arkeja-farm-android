@@ -620,7 +620,7 @@ const App = {
       row.innerHTML = `
         <div class="field" style="flex:2"><label>Produk pupuk</label><select data-ppm-product>${productOptions()}</select></div>
         <div class="field" style="flex:1"><label>Berat (gram)</label><input data-ppm-grams type="number" min="0.01" step="0.01" value="${values.grams ?? 5}"></div>
-        <button type="button" class="btn small danger" data-ppm-remove aria-label="Hapus produk">✕</button>`;
+        <button type="button" class="btn small nutrition-trash" data-ppm-remove aria-label="Hapus produk" title="Hapus produk">▤</button>`;
       row.querySelector('[data-ppm-product]').value = values.fertilizerId ? String(values.fertilizerId) : '';
       row.querySelector('[data-ppm-remove]').onclick = () => {
         if(container.querySelectorAll('.ppm-product-row').length <= 1) return toast('Minimal harus ada satu produk pupuk');
@@ -636,9 +636,9 @@ const App = {
         <p class="muted tiny">Pilih satu atau beberapa pupuk dari Master Data. Masukkan berat masing-masing produk; sistem menjumlahkan kontribusi unsur dari seluruh pupuk.</p>
         ${ferts.length ? `
           <div id="ppm-products"></div>
-          <button type="button" class="btn secondary" id="ppm-add">+ Tambah Produk</button>
+          <button type="button" class="btn nutrition-add" id="ppm-add">+ Tambah Produk</button>
           <div class="field" style="margin-top:12px"><label>Volume air (liter)</label><input id="ppm-l" type="number" min="0.01" step="0.1" value="1"></div>
-          <button class="btn" id="ppm-go">Hitung Total PPM</button>
+          <button class="btn nutrition-cta" id="ppm-go">Hitung Total PPM</button>
           <div id="ppm-out"></div>
         ` : '<div class="notice">Belum ada produk pupuk di Master Data. Tambahkan produk melalui Master Data → Pupuk.</div>'}
       </div>`;
@@ -660,7 +660,7 @@ const App = {
       const nutrientLabels = ['N','P','K','Ca','Mg','S','Fe','Mn','Zn','Cu','B','Mo'];
       const incompatibilities = NutritionEngine.checkIncompatibility(result.products.map(p=>p.name));
       $('#ppm-out').innerHTML = `
-        <div class="green-notice notice">Total ${fmtNum(result.totalGrams,2)} g dalam ${fmtNum(liters,2)} L = ${fmtNum(result.gramsPerLiter,2)} g/L</div>
+        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small></div>
         <h4>Komposisi campuran</h4>
         ${result.products.map(p=>`<div class="list-row"><span>${esc(p.name)}</span><strong>${fmtNum(p.grams,2)} g</strong></div>`).join('')}
         <h4 style="margin-top:12px">Kontribusi PPM setiap produk (unsur murni)</h4>
@@ -690,9 +690,9 @@ const App = {
         <p class="muted tiny">Masukkan target PPM bahan aktif dan volume air. Aplikasi menghitung otomatis kebutuhan ml produk berdasarkan konsentrasi yang tersimpan di Master Data → ZPT.</p>
         ${zpts.length?`
           <div id="ppm-zpt-products"></div>
-          <button type="button" class="btn secondary" id="ppm-zpt-add">+ Tambah Produk ZPT</button>
+          <button type="button" class="btn nutrition-add" id="ppm-zpt-add">+ Tambah Produk ZPT</button>
           <div class="field" style="margin-top:12px"><label>Volume air (ml)</label><input id="ppm-zpt-volume" type="number" min="0.01" step="any" value="200"></div>
-          <button type="button" class="btn" id="ppm-zpt-go">Hitung Kebutuhan ZPT</button>
+          <button type="button" class="btn nutrition-cta" id="ppm-zpt-go">Hitung Kebutuhan ZPT</button>
           <div id="ppm-zpt-out"></div>
         `:'<div class="notice">Belum ada produk ZPT di Master Data. Tambahkan melalui Master Data → ZPT.</div>'}
       </div>`;
@@ -705,7 +705,7 @@ const App = {
       row.innerHTML=`
         <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product><option value="">— Pilih ZPT —</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Target (ppm)</label><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"></div>
-        <button type="button" class="btn small danger" data-zpt-remove aria-label="Hapus ZPT">✕</button>`;
+        <button type="button" class="btn small nutrition-trash" data-zpt-remove aria-label="Hapus ZPT" title="Hapus ZPT">▤</button>`;
       row.querySelector('[data-zpt-product]').value=defaults.zptId?String(defaults.zptId):'';
       row.querySelector('[data-zpt-remove]').onclick=()=>{if(list.children.length<=1)return toast('Minimal satu produk ZPT harus dipilih.');row.remove();};
       list.appendChild(row);
@@ -723,12 +723,12 @@ const App = {
       let result;try{result=NutritionEngine.zptFromTargetPpm(items,volumeMl);}catch(error){return toast(error.message||'Perhitungan PPM ZPT gagal.');}
       const out=container.querySelector('#ppm-zpt-out');
       out.innerHTML=`
-        <div class="notice green-notice">Total kebutuhan produk: <strong>${fmtNum(result.totalProductMl,4)} ml</strong> untuk ${fmtNum(volumeMl,2)} ml air.</div>
+        <div class="notice green-notice nutrition-summary"><span>Total kebutuhan produk</span><strong>${fmtNum(result.totalProductMl,4)} ml</strong><small>Untuk ${fmtNum(volumeMl,2)} ml air</small></div>
         <h4>Rincian kebutuhan setiap produk</h4>
         <div class="table-wrap"><table><thead><tr><th>Produk</th><th>Bahan aktif</th><th>Konsentrasi stok</th><th>Target</th><th>Kebutuhan produk</th></tr></thead><tbody>${result.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.activeIngredient)}</td><td>${fmtNum(p.concentrationValue,4)} ${esc(p.concentrationUnit)}</td><td>${fmtNum(p.targetPpm,4)} ppm</td><td><strong>${fmtNum(p.requiredMl,4)} ml</strong></td></tr>`).join('')}</tbody></table></div>
         <div class="notice">Contoh pembacaan: konsentrasi stok 1.000 ppm, target 10 ppm, volume 200 ml → kebutuhan produk 2 ml.</div>
         <p class="tiny muted">${esc(result.note)}</p>
-        ${season?'<button type="button" class="btn secondary" id="ppm-zpt-save-history">Simpan Riwayat ZPT</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
+        ${season?'<button type="button" class="btn nutrition-save" id="ppm-zpt-save-history">▣ Simpan Riwayat ZPT</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
       if(season)out.querySelector('#ppm-zpt-save-history').onclick=async()=>{
         try{await NutritionEngine.saveHistory(season.id,{type:'ppm-zpt-target',volumeMl,products:result.products,result});toast('Riwayat PPM ZPT disimpan.');}
         catch(error){toast('Gagal menyimpan riwayat ZPT: '+(error.message||error));}
