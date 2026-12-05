@@ -720,3 +720,12 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#nut-content) .history-empty{text-align:center;padding:26px 14px;background:#fff;border:1px dashed #dce6dc;border-radius:14px}
 #view:has(#nut-content) .history-empty-icon{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 12px;border-radius:19px;background:#eaf5ed;color:#287a3c;font-size:32px}
 #view:has(#nut-content) .history-empty p{font-size:12px;color:#7b857b;margin:5px 0 14px}
+
+
+/* PPM and ZPT detailed result cards */
+#view:has(#nut-content) .zpt-result-list{display:grid;gap:8px}
+#view:has(#nut-content) .zpt-result-card{display:grid;gap:4px;padding:11px 12px;background:#f8faf8;border:1px solid #e9efe9;border-radius:11px}
+#view:has(#nut-content) .zpt-result-card strong{font-size:13px;color:#263326}
+#view:has(#nut-content) .zpt-result-card small{font-size:10px;color:#879187}
+#view:has(#nut-content) .zpt-result-card b{justify-self:start;padding:4px 9px;background:#e4f5e8;color:#176b37;border-radius:99px;font-size:13px}
+#view:has(#nut-content) .nutrition-example{margin:9px 0;padding:9px 11px;background:#f5f7f5;border:1px solid #edf0ed;border-radius:9px;color:#7a847a;font-size:11px}
