@@ -937,7 +937,7 @@ const App = {
               </div>
             </div>
             <div class="activity-card-tools">
-              <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan">▱</button>
+              <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan">🗑</button>
               <span class="badge activity-status ${esc(a.status)}"><span aria-hidden="true">${statusIcon(a.status)}</span> ${esc(statusLabel(a.status))}</span>
               ${a.source==='sop'?'<span class="badge activity-source">▤ Dari SOP</span>':''}
             </div>
