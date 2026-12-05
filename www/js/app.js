@@ -278,8 +278,8 @@ const App = {
           <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon">☷</span><strong>SOP</strong></button>
         </div>
       </div>
-      ${season ? `<div class="card cultivation-card">
-        <h3>Musim Aktif</h3>
+      ${season ? `<div class="card cultivation-active-summary">
+        <h3>Ringkasan Musim Aktif</h3>
         <div class="list-row"><span>Komoditas</span><strong>${esc(season.commodityName)}</strong></div>
         <div class="list-row"><span>Varietas</span><strong>${esc(season.varietyName||'—')}</strong></div>
         <div class="list-row"><span>${CropEngine.ageLabel(season)}</span><strong>${CropEngine.hstOf(season)}</strong></div>
