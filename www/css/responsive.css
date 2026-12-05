@@ -786,3 +786,22 @@ body:has(#view #nut-content) #todayLine {
  #view:has(#act-list) .activity-card-tools{gap:5px}
  #view:has(#act-list) .activity-source{font-size:8px;padding:4px 5px}
 }
+
+
+/* Activity card: prevent narrow-column wrapping and keep controls in metadata row */
+#view:has(#act-list) .activity-card-head{grid-template-columns:minmax(0,1fr)}
+#view:has(#act-list) .activity-card-heading{width:100%;min-width:0}
+#view:has(#act-list) .activity-meta-tools{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+#view:has(#act-list) .activity-card-tools{display:none}
+#view:has(#act-list) .activity-delete{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:22px;padding:0;border:0;background:transparent;color:#929b93}
+#view:has(#act-list) .activity-delete svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-source svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-details{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
+#view:has(#act-list) .activity-material-list{display:block;width:100%;min-width:0;max-width:100%;margin:0;padding:0 0 0 18px;list-style:disc;box-sizing:border-box}
+#view:has(#act-list) .activity-material-row{display:list-item;width:100%;min-width:0;box-sizing:border-box;margin:0 0 5px;padding:0;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.45}
+#view:has(#act-list) .activity-material-row::marker{color:#879487}
+#view:has(#act-list) .activity-material-row span{display:inline;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#view:has(#act-list) .activity-material-row strong{display:inline-block;margin-left:6px;white-space:nowrap}
+#view:has(#act-list) .activity-material-text{display:list-item;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#view:has(#act-list) .activity-meta span:nth-child(3) svg{width:11px;height:11px;flex-basis:11px}
+#view:has(#act-list) .activity-meta svg,#view:has(#act-list) .activity-delete svg,#view:has(#act-list) .activity-source svg{stroke-width:1.5}
