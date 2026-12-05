@@ -24,6 +24,12 @@ const App = {
     }
   },
 
+  cropPhoto(name, className='') {
+    const slug=String(name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const allowed=['timun','jagung','terong','sawi','pepaya','semangka','kopi','bawang-merah','stroberi','anggur','padi','pisang','tomat','melon','cabai','wortel'];
+    if(!allowed.includes(slug)) return '';
+    return `<img class="${className}" src="assets/commodities/${slug}.webp" alt="Foto tanaman ${esc(name)}" loading="lazy" decoding="async">`;
+  },
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     $('#todayLine').textContent = today + ' · Data tersimpan lokal';
@@ -107,7 +113,7 @@ const App = {
       <section class="season-card home-season">
         <div class="home-season-top"><span class="home-eyebrow">MUSIM TANAM AKTIF</span><span class="home-phase">${esc(phase)}</span></div>
         <div class="hstdot"><small>${ageLabel}</small>${hst}</div>
-        <h3>${esc(s.commodityName)}</h3>
+        <div class="home-crop-heading">${this.cropPhoto(s.commodityName, "home-crop-photo")}<h3>${esc(s.commodityName)}</h3></div>
         <p>${esc(s.varietyName||'Varietas belum diatur')} · ${esc(s.landName)}</p>
         <div class="home-season-meta">
           <span>📐 ${fmtNum(s.area)} m²</span><span>🌱 ${esc(cycleLabel)}</span>
@@ -201,9 +207,9 @@ const App = {
   <div class="section-head"><h3>Musim Tanam</h3><button class="btn small" id="season-add">+ Musim</button></div>
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row">
-      <div><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
+      <div class="cultivation-season-info">${this.cropPhoto(s.commodityName, "cultivation-crop-photo")}<div><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
         <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
-      </div>
+      </div></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="btn small ${String(s.id)===String(Prefs.get('activeSeasonId'))?'':'outline'}" data-activate="${s.id}">${String(s.id)===String(Prefs.get('activeSeasonId'))?'Aktif':'Pilih'}</button>
         <button type="button" class="btn small danger" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
