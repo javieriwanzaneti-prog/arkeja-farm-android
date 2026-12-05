@@ -149,7 +149,7 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
           cat "$RUNNER_TEMP/apk-signature.txt"
-          grep -qi 'e210a457c6f5b5a36517ab0fdaabf5e0144492e5fe4a9b9effcd8dc428a26706' "$RUNNER_TEMP/apk-signature.txt"
+          grep -qi 'e210a457c6f5b5a36517ab0fdaabf5e0144492e5fe4a9be9ffcd8dc428a26706' "$RUNNER_TEMP/apk-signature.txt"
 
       - name: Siapkan artifact
         run: |
