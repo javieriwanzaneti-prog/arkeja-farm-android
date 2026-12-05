@@ -233,3 +233,105 @@ input[type=file]{padding:8px;font-size:12px}
  .home-season .home-crop-identity h3{font-size:21px}
  .home-season .home-season-foot{font-size:9px}
 }
+
+/* Budidaya page UI refresh — scoped styles */
+.cultivation-card{padding:15px;margin-bottom:13px}.cultivation-section-head{margin:0 0 12px}.cultivation-section-head h3{font-size:16px;color:#24442d}.cultivation-add{background:linear-gradient(135deg,#ff9a36,#ed6500);color:#fff;padding:7px 11px;border-radius:10px;box-shadow:0 4px 10px #ed65002a;font-size:11px}
+.cultivation-start{background:#246b35;color:#fff;box-shadow:0 3px 8px #174b2a20;padding:7px 9px;font-size:10px;white-space:nowrap}.cultivation-delete{display:inline-flex;align-items:center;gap:4px;color:#bd6661;font-size:10px;padding:4px 2px}.cultivation-delete:active{background:#fee8e6;border-radius:7px}
+.cultivation-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cultivation-menu-item{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px;border:1px solid #edf0eb;border-radius:14px;background:#fff;box-shadow:0 3px 12px #203b2010;text-align:left}.cultivation-menu-item strong{font-size:12px;color:#334338}.menu-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:var(--icon-bg);color:var(--icon-color);font-size:20px}
+.accent-blue{--icon-bg:#eaf1ff;--icon-color:#4775c6}.accent-cyan{--icon-bg:#e4f7fa;--icon-color:#2996a8}.accent-red{--icon-bg:#fff0ed;--icon-color:#d36a5b}.accent-green{--icon-bg:#e8f5e9;--icon-color:#38844b}.accent-orange{--icon-bg:#fff1e3;--icon-color:#d9822b}.accent-violet{--icon-bg:#f1edff;--icon-color:#8066bf}.accent-teal{--icon-bg:#e5f5f1;--icon-color:#328b79}.accent-lime{--icon-bg:#f1f7df;--icon-color:#7d9d35}
+@media(max-width:370px){.cultivation-menu-item{gap:7px;padding:8px}.menu-icon{width:32px;height:32px;flex-basis:32px}}
+
+.cultivation-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px dashed #e4ebe2}
+.cultivation-row:last-child{border-bottom:0}
+.land-compact-row>div:first-child{min-width:0}
+.season-cultivation-row>div:first-child{min-width:0;gap:10px}
+.season-cultivation-row>div:first-child>span{border-radius:15px!important;box-shadow:0 3px 10px #18391a12}
+.season-cultivation-row .btn[data-activate]{background:#fff;color:#205d30;border:2px solid #39834a;box-shadow:none;padding:6px 13px}
+.season-cultivation-row .btn[data-activate]:not(.outline){background:#e5f6e8;color:#24723a;border:1px solid #c7e8cd}
+.cultivation-active-summary{padding:15px;background:linear-gradient(135deg,#f0faef,#e3f3e4);border:1px solid #d9ecd9;border-radius:17px}
+.cultivation-active-summary h3{color:#245b31;margin-bottom:10px}
+.cultivation-active-summary .list-row{padding:9px 10px;background:#ffffffa8;border:0;border-radius:10px;margin:5px 0}
+.cultivation-active-summary .list-row strong{color:#285d34}
+
+/* Refined Budidaya icons and active-season mini dashboard */
+.cultivation-menu-item .menu-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cultivation-active-summary{padding:15px;background:linear-gradient(145deg,#f3fbef 0%,#e4f4e2 100%);border:1px solid #d7ead3}
+.cultivation-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #d4e8d2}
+.cultivation-summary-head small{font-size:9px;letter-spacing:1px;font-weight:800;color:#64856a}
+.cultivation-summary-head h3{font-size:18px;color:#205d30;margin:2px 0}
+.cultivation-summary-head span{font-size:11px;color:#6b7b6a}
+.cultivation-hst-badge{min-width:62px;padding:7px 10px;border-radius:13px;background:#ffe58a;color:#77540b;text-align:center;font-size:10px;box-shadow:0 3px 8px #b28a2520}
+.cultivation-hst-badge b{display:block;font-size:20px;line-height:1.15;color:#684800}
+.cultivation-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+.cultivation-summary-grid>div{display:flex;flex-direction:column;gap:3px;padding:10px;background:#ffffffb8;border:1px solid #e0eee0;border-radius:12px;min-width:0}
+.cultivation-summary-grid small{font-size:10px;color:#788678}
+.cultivation-summary-grid strong{font-size:13px;color:#285b32;overflow-wrap:anywhere}
+@media(max-width:360px){.cultivation-summary-grid>div{padding:8px}.cultivation-summary-grid strong{font-size:12px}}
+
+
+/* Final refinement: land/season cards and header selector */
+.season-picker{position:relative}
+.season-select-wrap{position:relative;width:100%}
+.season-picker .season-select-wrap select{display:block;padding-right:34px}
+.season-chevron{position:absolute;right:10px;top:50%;width:17px;height:17px;transform:translateY(-50%);pointer-events:none;fill:none;stroke:#fff;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #123b25)}
+.cultivation-row.land-compact-row{align-items:center;gap:12px;padding:17px 0}
+.land-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:7px}
+.land-info>strong{font-size:13px;line-height:1.35;color:#202820}
+.land-meta{display:flex;align-items:center;gap:6px 11px;flex-wrap:wrap;color:#7b857b;font-size:10px;line-height:1.5}
+.land-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.land-meta svg,.season-meta svg{width:13px;height:13px;flex:0 0 auto;fill:none;stroke:#879487;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land-ph b{color:#202820;font-weight:800}
+.ph-optimal{font-style:normal;font-size:9px;font-weight:750;color:#347b42;background:#e7f5e8;border-radius:20px;padding:2px 6px;margin-left:2px}
+.land-actions{display:flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto}
+.cultivation-start{padding:6px 8px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}
+.land-action-menu{position:relative;display:flex;align-items:center}
+.land-action-menu>summary{list-style:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#7b857b;font-size:22px;font-weight:800;line-height:1;cursor:pointer}
+.land-action-menu>summary::-webkit-details-marker{display:none}
+.land-action-menu[open]>summary,.land-action-menu>summary:active{background:#edf4ed;color:#315d39}
+.land-action-popover{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:132px;padding:5px;background:#fff;border:1px solid #e8eee7;border-radius:11px;box-shadow:0 8px 22px #172b1720}
+.land-action-popover .cultivation-delete{width:100%;justify-content:flex-start;padding:8px 9px;font-size:11px;color:#b45e59}
+.land-action-popover svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cultivation-row.season-cultivation-row{align-items:center;padding:16px 0;gap:10px}
+.season-cultivation-row>div:first-child>span{border-radius:16px!important;box-shadow:0 4px 12px #18391a18}
+.season-card-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.season-card-info>strong{font-size:13px;color:#202820}
+.season-meta{display:flex;flex-direction:column;gap:3px;color:#7b857b;font-size:10px;line-height:1.4}
+.season-meta span{display:flex;align-items:center;gap:5px;min-width:0}
+.season-population{font-size:10px;color:#7b857b;margin-top:1px}
+.season-population b{font-size:11px;color:#202820;font-weight:850}
+.season-cultivation-row .btn[data-activate]{border-width:1px;padding:6px 12px;background:#fff;box-shadow:0 2px 7px #18391a12}
+.cultivation-row.land-compact-row:last-child,.cultivation-row.season-cultivation-row:last-child{border-bottom:0}
+@media(max-width:390px){
+ .cultivation-row.land-compact-row{gap:7px}
+ .land-meta{gap:4px 8px;font-size:9px}
+ .cultivation-start{font-size:9px;padding:6px 7px}
+ .land-action-menu>summary{width:26px}
+ .season-cultivation-row>div:first-child{gap:8px!important}
+ .season-cultivation-row>div:first-child>span{width:58px!important;height:58px!important;flex-basis:58px!important}
+}
+
+/* Refine season cards and align home quick links with Budidaya menu */
+.season-cultivation-row{position:relative}
+.season-cultivation-row>div:first-child{gap:14px!important}
+.season-thumb{width:56px!important;height:56px!important;flex:0 0 56px!important;display:grid;place-items:center;overflow:hidden;border-radius:14px!important;background:#edf7ee;box-shadow:0 3px 9px #18391a12}
+.season-thumb img{width:100%;height:100%;object-fit:cover}
+.season-card-info{gap:4px}
+.season-meta{gap:3px}
+.season-population{margin-top:0;display:inline-flex;align-items:center;gap:5px;color:#7b857b}
+.season-population b{font-size:11px;color:#202820;font-weight:850}
+.season-population svg{width:13px;height:13px;fill:none;stroke:#879487;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.season-cultivation-row{border-bottom-color:#edf1ed!important}
+.season-card-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding-top:20px}
+.season-card-actions .btn[data-activate]{min-height:30px;padding:5px 11px;font-size:10px}
+.season-active-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:#e5f6e8;color:#24723a;font-size:10px;font-weight:750;white-space:nowrap}
+.season-active-badge svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.season-action-menu{position:absolute;right:0;top:8px;z-index:5}
+.season-action-menu>summary{width:27px;height:27px;font-size:21px}
+.season-action-menu .land-action-popover{top:calc(100% + 3px)}
+.season-cultivation-row .season-card-info{padding-right:4px}
+.home-quick-link{min-height:62px;height:62px;padding:10px;gap:10px;border-radius:14px}
+.home-quick-link>.menu-icon{width:36px;height:36px;flex:0 0 36px;border-radius:12px}
+.home-quick-link>.menu-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-quick-link strong{font-size:12px;font-weight:600;color:#1f2937;line-height:1.3}
+.home-quick-link i{display:grid;place-items:center;width:18px;height:24px;flex:0 0 18px;color:#4b5563;font-size:0}
+.home-quick-link i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
