@@ -107,7 +107,7 @@ jobs:
               raise SystemExit("Gagal menetapkan versionCode.")
           if "versionName \"1.0.${{ github.run_number }}\"" not in s:
               raise SystemExit("Gagal menetapkan versionName.")
-          marker = re.search(r"(?m)^(\s*)buildTypes\s*\\{", s)
+          marker = re.search(r"(?m)^(\s*)buildTypes\s*\{", s)
           if not marker:
               raise SystemExit("Blok buildTypes tidak ditemukan.")
           indent = marker.group(1)
@@ -122,8 +122,8 @@ jobs:
               f"{indent}}}\n"
           )
           s = s[:marker.start()] + signing + s[marker.start():]
-          start = re.search(r"(?m)^\s*buildTypes\s*\\{", s)
-          release = re.search(r"(?m)^(\s*)release\s*\\{", s[start.end():])
+          start = re.search(r"(?m)^\s*buildTypes\s*\{", s)
+          release = re.search(r"(?m)^(\s*)release\s*\{", s[start.end():])
           if not release:
               raise SystemExit("Blok buildTypes.release tidak ditemukan.")
           pos = start.end() + release.end()
