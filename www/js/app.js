@@ -830,7 +830,7 @@ const App = {
   async renderNutHistory(container, season){
     if(!season){ container.innerHTML = '<div class="notice">Pilih musim dulu.</div>'; return; }
     const list=sortBy(await NutritionEngine.history(season.id),'createdAt',-1);
-    const labels={'ppm-mixture':'Kalkulator PPM','multi-product-formula':'Multi-Produk','abmix-multi-product':'AB Mix Pro'};
+    const labels={'ppm-mixture':'Kalkulator PPM','ppm-zpt-target':'Kalkulator PPM ZPT','multi-product-formula':'Multi-Produk','abmix-multi-product':'AB Mix Pro'};
     const detail=h=>{
       const products=(h.products||[]).map(p=>`<div class="list-row"><span>${esc(p.name||p.product||'Produk')}${p.stock?` <small>Stok ${esc(p.stock)}</small>`:''}</span><strong>${fmtNum(p.grams??p.dose,3)} ${esc(p.unit||'g')}</strong></div>`).join('');
       const target=h.target||h.result?.target||{},actual=h.result?.actual||h.result?.nutrients||{};
@@ -838,14 +838,16 @@ const App = {
       return `<div class="card" style="margin-top:8px"><h4>Detail ${esc(labels[h.type]||h.type||'Nutrisi')}</h4>${h.liters?`<div class="list-row"><span>Volume larutan</span><strong>${fmtNum(h.liters,2)} L</strong></div>`:''}${h.stockVolumeA_L?`<div class="list-row"><span>Volume stok A/B</span><strong>${fmtNum(h.stockVolumeA_L,2)} / ${fmtNum(h.stockVolumeB_L,2)} L</strong></div><div class="list-row"><span>Pengenceran</span><strong>1:${fmtNum(h.dilutionFactor,0)}</strong></div>`:''}${products||'<p class="muted tiny">Rincian produk tidak tersedia pada data ini.</p>'}${ppm}<p class="tiny muted">Disimpan: ${new Date(h.createdAt).toLocaleString('id-ID')}</p></div>`;
     };
     container.innerHTML=`<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
-      ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><div class="btn-row"><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button><button type="button" class="btn small danger" data-history-delete="${esc(h.id)}">Hapus</button></div></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
+      ${list.length?list.map(h=>`<article class="history-row" data-history-row="${esc(h.id)}" data-history-type="${esc(h.type)}"><button type="button" class="history-open" data-history-open="${esc(h.id)}"><span class="history-icon ${h.type==='abmix-multi-product'?'is-orange':''}">${h.type==='abmix-multi-product'?'⚗':h.type==='ppm-zpt-target'?'💧':h.type==='multi-product-formula'?'🧪':'▦'}</span><span class="history-copy"><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>▦ ${new Date(h.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${new Date(h.createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small><small class="history-summary">${h.liters?`Volume: ${fmtNum(h.liters,2)} L`:h.volumeMl?`Volume: ${fmtNum(h.volumeMl,1)} ml`:h.type==='abmix-multi-product'?'Formula Stok A/B':'Ringkasan perhitungan nutrisi'}</small></span><span class="history-chevron">›</span></button><button type="button" class="history-delete" data-history-delete="${esc(h.id)}" aria-label="Hapus riwayat">▤</button><div data-history-detail="${esc(h.id)}" hidden></div></article>`).join(''):'<div class="history-empty"><div class="history-empty-icon">▤</div><strong>Belum ada riwayat perhitungan</strong><p>Yuk, mulai hitung nutrisi pertamamu!</p><button type="button" class="btn nutrition-cta" id="history-start">Buka Kalkulator PPM</button></div>'}
     </div>`;
+    container.querySelector('#history-start')?.addEventListener('click',()=>container.querySelector('[data-tab="ppm"]')?.click());
     container.querySelectorAll('[data-history-open]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.historyOpen,box=[...container.querySelectorAll('[data-history-detail]')].find(el=>el.dataset.historyDetail===id),record=list.find(h=>String(h.id)===String(id));
       if(!box||!record)return;
-      if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.textContent='Tutup Detail';}
-      else{box.hidden=true;box.innerHTML='';btn.textContent='Buka Detail';}
+      if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.setAttribute('aria-expanded','true');}
+      else{box.hidden=true;box.innerHTML='';btn.setAttribute('aria-expanded','false');}
     });
+    container.querySelectorAll('[data-history-row]').forEach(row=>row.addEventListener('click',e=>{if(e.target.closest('[data-history-delete]'))return;if(!e.target.closest('[data-history-open]'))row.querySelector('[data-history-open]')?.click();}));
     container.querySelectorAll('[data-history-delete]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.historyDelete;
       const record=list.find(h=>String(h.id)===String(id));
