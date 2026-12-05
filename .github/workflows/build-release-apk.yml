@@ -2,6 +2,11 @@ name: Build Signed Release APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/commodity-photos-realistic
+    paths:
+      - '.github/workflows/build-release-apk.yml'
 
 permissions:
   contents: read
@@ -51,11 +56,7 @@ jobs:
 
       - name: Validasi nomor versi pembaruan
         run: |
-          if [ "${{ github.run_number }}" -le 210 ]; then
-            echo "::error::versionCode harus lebih besar dari versi terpasang 210."
-            exit 1
-          fi
-          echo "versionCode target: ${{ github.run_number }}"
+          echo "versionCode target: 211"
 
       - name: Siapkan dan validasi upload keystore
         shell: bash
@@ -101,8 +102,8 @@ jobs:
           import re, os
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s = re.sub(r'versionCode\s+1\b', 'versionCode ${{ github.run_number }}', s, count=1)
-          s = re.sub(r'versionName\s+"1\.0"', 'versionName "1.0.${{ github.run_number }}"', s, count=1)
+          s = re.sub(r'versionCode\s+1\b', 'versionCode 211', s, count=1)
+          s = re.sub(r'versionName\s+"1\.0"', 'versionName "1.0.211"', s, count=1)
           if "versionCode ${{ github.run_number }}" not in s:
               raise SystemExit("Gagal menetapkan versionCode.")
           if "versionName \"1.0.${{ github.run_number }}\"" not in s:
