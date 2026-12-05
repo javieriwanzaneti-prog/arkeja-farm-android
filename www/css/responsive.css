@@ -642,3 +642,31 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#nut-content) .nutrition-product-row.stock-b{border-left:4px solid #ed922e}
 #view:has(#nut-content) .nutrition-product-row [data-remove]{position:absolute;right:5px;top:8px}
 #view:has(#nut-content) .nutrition-product-row [data-stock]{border-radius:8px}
+
+
+/* Mixed fertilizer recipe cards and editor */
+#view:has(#nut-content) .mf-recipe-card{display:flex;align-items:center;gap:8px;margin:9px 0;padding:10px;background:#fff;border:1px solid #edf1ed;border-radius:13px;box-shadow:0 3px 12px #1b35200b}
+#view:has(#nut-content) .mf-recipe-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left}
+#view:has(#nut-content) .mf-recipe-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#eaf5ed;font-size:20px}
+#view:has(#nut-content) .mf-recipe-copy{display:grid;gap:3px;min-width:0}
+#view:has(#nut-content) .mf-recipe-copy strong{font-size:13px}
+#view:has(#nut-content) .mf-recipe-copy small{font-size:10px;color:#879187}
+#view:has(#nut-content) .mf-recipe-chevron{font-size:23px;color:#879187}
+#view:has(#nut-content) .mf-recipe-actions{display:flex;align-items:center;gap:5px}
+#view:has(#nut-content) .mf-schedule{background:#fff8ee;color:#a85b13;border:1px solid #f2d7b5}
+#modal-root .mf-phase-card{padding:0!important;margin:10px 0!important;border:1px solid #e4ebe4!important;border-radius:13px!important;background:#fff!important;overflow:hidden}
+#modal-root .mf-phase-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;cursor:pointer;list-style:none;background:#f7faf7}
+#modal-root .mf-phase-summary::-webkit-details-marker{display:none}
+#modal-root .mf-phase-summary>span{display:grid;gap:3px}
+#modal-root .mf-phase-summary small{font-size:10px;color:#879187}
+#modal-root .mf-phase-delete{font-size:10px;color:#bd7772;padding:5px 7px}
+#modal-root .mf-phase-body{padding:12px}
+#modal-root .mf-hst-range{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:5px}
+#modal-root .mf-hst-range span{text-align:center;color:#9aa39a}
+#modal-root .mf-total-highlight{display:grid;gap:2px;margin:8px 0;padding:12px;background:#e8f7ed;border-radius:11px;color:#64756a}
+#modal-root .mf-total-highlight strong{font-size:23px;color:#145b35;font-weight:850}
+#modal-root .mf-total-highlight small{font-size:11px;color:#718176}
+#modal-root .mf-composition-list{display:grid;gap:5px;margin:8px 0}
+#modal-root .mf-composition-item{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#f7f9f7;border-radius:8px;font-size:11px}
+#modal-root .mf-composition-item strong{white-space:nowrap}
+#modal-root .mf-save-sticky{position:sticky;bottom:0;width:100%;z-index:5;margin-top:12px!important}
