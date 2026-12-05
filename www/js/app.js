@@ -1,16 +1,15 @@
-/* Foto komoditas bersama untuk kartu Budidaya dan Beranda. */
+/* Foto komoditas individual untuk kartu Budidaya dan Beranda. */
 function commodityPhoto(name, sizeClass=''){
-  const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
   const items=[
-    [/melon/,0],[/anggur|grape|vitis/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
-    [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
-    [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
-    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
+    [/melon/, 'melon.webp'],[/anggur|grape|vitis/, 'anggur.webp'],[/semangka|watermelon/, 'semangka.webp'],[/cabe|cabai|chili|chilli/, 'cabai.webp'],
+    [/terong|terung|eggplant/, 'terong.webp'],[/timun|mentimun|ketimun|cucumber/, 'timun.webp'],[/bawang merah|shallot/, 'bawang-merah.webp'],[/padi|beras|rice/, 'padi.webp'],
+    [/jagung|corn/, 'jagung.webp'],[/tomat|tomato/, 'tomat.webp'],[/stroberi|strawberry/, 'stroberi.webp'],[/wortel|carrot/, 'wortel.webp'],
+    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/, 'sawi.webp'],[/kopi|coffee/, 'kopi.webp'],[/pisang|banana/, 'pisang.webp'],[/pepaya|papaya/, 'pepaya.webp']
   ];
-  const index=items.find(([pattern])=>pattern.test(key))?.[1];
-  if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
-  const col=index%4, row=Math.floor(index/4);
-  return '<span class="commodity-photo '+sizeClass+'" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
+  const file=items.find(([pattern])=>pattern.test(key))?.[1];
+  if(!file) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
+  return '<img class="commodity-photo '+sizeClass+'" src="./assets/commodities/'+file+'" alt="Foto '+esc(name)+'" loading="lazy" decoding="async">';
 }
 
 /* ============ App Main ============ */
