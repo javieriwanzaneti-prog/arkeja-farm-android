@@ -268,8 +268,8 @@ const App = {
             <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>
             <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
             <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
+            <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
           </div>
-          <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
         </div>
       </div>
       <div class="season-card-actions">
