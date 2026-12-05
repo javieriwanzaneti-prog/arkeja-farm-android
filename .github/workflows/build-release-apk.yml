@@ -92,49 +92,46 @@ jobs:
       - name: Konfigurasi release signing dan version
         env:
           ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re, os
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s = re.sub(r'versionCode\\s+1\\b', 'versionCode ${{ github.run_number }}', s, count=1)
-          s = re.sub(r'versionName\\s+"1\\.0"', 'versionName "1.0.${{ github.run_number }}"', s, count=1)
+          s = re.sub(r'versionCode\s+1\b', 'versionCode ${{ github.run_number }}', s, count=1)
+          s = re.sub(r'versionName\s+"1\.0"', 'versionName "1.0.${{ github.run_number }}"', s, count=1)
           if "versionCode ${{ github.run_number }}" not in s:
               raise SystemExit("Gagal menetapkan versionCode.")
           if "versionName \"1.0.${{ github.run_number }}\"" not in s:
               raise SystemExit("Gagal menetapkan versionName.")
-          marker = re.search(r"(?m)^(\\s*)buildTypes\\s*\\{", s)
+          marker = re.search(r"(?m)^(\s*)buildTypes\s*\\{", s)
           if not marker:
               raise SystemExit("Blok buildTypes tidak ditemukan.")
           indent = marker.group(1)
           signing = (
-              f"{indent}signingConfigs {{\\n"
-              f"{indent}    arkejaRelease {{\\n"
-              f"{indent}        storeFile file(System.getenv('ARKEJA_UPLOAD_KEYSTORE_PATH'))\\n"
-              f"{indent}        storePassword System.getenv('RELEASE_KEYSTORE_PASSWORD')\\n"
-              f"{indent}        keyAlias System.getenv('RELEASE_KEY_ALIAS')\\n"
-              f"{indent}        keyPassword System.getenv('RELEASE_KEY_PASSWORD')\\n"
-              f"{indent}    }}\\n"
-              f"{indent}}}\\n"
+              f"{indent}signingConfigs {{\n"
+              f"{indent}    arkejaRelease {{\n"
+              f"{indent}        storeFile file(System.getenv('ARKEJA_UPLOAD_KEYSTORE_PATH'))\n"
+              f"{indent}        storePassword System.getenv('RELEASE_KEYSTORE_PASSWORD')\n"
+              f"{indent}        keyAlias System.getenv('RELEASE_KEY_ALIAS')\n"
+              f"{indent}        keyPassword System.getenv('RELEASE_KEY_PASSWORD')\n"
+              f"{indent}    }}\n"
+              f"{indent}}}\n"
           )
           s = s[:marker.start()] + signing + s[marker.start():]
-          start = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
-          release = re.search(r"(?m)^(\\s*)release\\s*\\{", s[start.end():])
+          start = re.search(r"(?m)^\s*buildTypes\s*\\{", s)
+          release = re.search(r"(?m)^(\s*)release\s*\\{", s[start.end():])
           if not release:
               raise SystemExit("Blok buildTypes.release tidak ditemukan.")
           pos = start.end() + release.end()
-          s = s[:pos] + "\\n" + release.group(1) + "    signingConfig signingConfigs.arkejaRelease" + s[pos:]
+          s = s[:pos] + "\n" + release.group(1) + "    signingConfig signingConfigs.arkejaRelease" + s[pos:]
           p.write_text(s)
           print("Konfigurasi signing release dan versi berhasil diterapkan.")
           PY
           grep -n "versionCode\\|versionName\\|signingConfig" android/app/build.gradle
-        env:
-          ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-
       - name: Build APK release
         working-directory: android
         run: |
