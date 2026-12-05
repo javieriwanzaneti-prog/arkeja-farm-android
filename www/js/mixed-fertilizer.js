@@ -11,17 +11,12 @@ const MixedFertilizer = {
           <button class="btn small" id="mf-add-recipe">+ Resep Baru</button>
         </div>
         ${recipes.length ? recipes.map(r => `
-          <div class="list-row">
-            <div>
-              <strong>${esc(r.name)}</strong>
-              <small class="muted">${(Array.isArray(r.phases)?r.phases.length:0)} Fase · ${esc(r.note || 'Tanpa catatan')}</small>
-            </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn small" data-sch-recipe="${esc(r.id)}">Jadwalkan</button>
-              <button class="btn small secondary" data-edit-recipe="${esc(r.id)}">Buka</button>
-              <button class="btn small danger" data-del-recipe="${esc(r.id)}">✕</button>
-            </div>
-          </div>
+          <article class="mf-recipe-card">
+            <button type="button" class="mf-recipe-open" data-edit-recipe="${esc(r.id)}">
+              <span class="mf-recipe-icon">🌱</span><span class="mf-recipe-copy"><strong>${esc(r.name)}</strong><small>${(Array.isArray(r.phases)?r.phases.length:0)} Fase · ${esc(r.note || 'Tanpa catatan')}</small></span><span class="mf-recipe-chevron">›</span>
+            </button>
+            <div class="mf-recipe-actions"><button class="btn small mf-schedule" data-sch-recipe="${esc(r.id)}">Jadwalkan</button><button class="btn small nutrition-trash" data-del-recipe="${esc(r.id)}" aria-label="Hapus resep">▤</button></div>
+          </article>
         `).join('') : '<div class="empty">Belum ada resep. Klik tombol di atas untuk memulai.</div>'}
       </div>
     `;
@@ -84,18 +79,13 @@ const MixedFertilizer = {
         
         <div id="mf-phase-list">
           ${currentRecipe.phases.map((phase, pIdx) => `
-            <div class="card" style="background:#f9f9f9; border:1px solid #ddd; padding:12px; margin-bottom:12px;">
-              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                <strong>Fase ${pIdx + 1}</strong>
-                <button class="btn small danger" data-del-phase="${pIdx}">Hapus Fase</button>
-              </div>
+            <details class="card mf-phase-card" ${pIdx===0?'open':''}>
+              <summary class="mf-phase-summary"><span><strong>Fase ${pIdx + 1} — ${esc(phase.name||'Belum dinamai')}</strong><small>${esc(phase.hstStart)}–${esc(phase.hstEnd)} ${esc(CropEngine.ageLabel(season))}</small></span><button type="button" class="mf-phase-delete" data-del-phase="${pIdx}">Hapus</button></summary>
+              <div class="mf-phase-body">
               <div class="field-row">
                 <div class="field"><label>Nama Fase</label><input value="${esc(phase.name)}" data-p-input="name" data-p-idx="${pIdx}"></div>
                 <div class="field"><label>${esc(CropEngine.ageLabel(season))} (Awal - Akhir)</label>
-                  <div style="display:flex; gap:4px">
-                    <input type="number" value="${phase.hstStart}" data-p-input="hstStart" data-p-idx="${pIdx}">
-                    <input type="number" value="${phase.hstEnd}" data-p-input="hstEnd" data-p-idx="${pIdx}">
-                  </div>
+                  <div class="mf-hst-range"><input type="number" value="${phase.hstStart}" data-p-input="hstStart" data-p-idx="${pIdx}" aria-label="HST awal"><span>–</span><input type="number" value="${phase.hstEnd}" data-p-input="hstEnd" data-p-idx="${pIdx}" aria-label="HST akhir"></div>
                 </div>
               </div>
               
@@ -111,7 +101,7 @@ const MixedFertilizer = {
               <div style="margin-top:12px; background:#fff; padding:10px; border-radius:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span class="tiny" style="font-weight:bold">Komposisi Pupuk</span>
-                  <button class="btn small secondary" data-add-item="${pIdx}">+ Pupuk</button>
+                  <button class="btn small nutrition-add" data-add-item="${pIdx}">+ Pupuk</button>
                 </div>
                 
                 ${phase.items.map((item, iIdx) => `
@@ -121,16 +111,17 @@ const MixedFertilizer = {
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
                     <input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="1">
-                    <button type="button" class="btn small danger nutrition-remove" data-del-item="${pIdx}-${iIdx}" aria-label="Hapus pupuk" title="Hapus pupuk">✕</button>
+                    <button type="button" class="btn small nutrition-trash" data-del-item="${pIdx}-${iIdx}" aria-label="Hapus pupuk" title="Hapus pupuk">▤</button>
                   </div>
                 `).join('')}
                 
                 <div id="mf-calc-res-${pIdx}" style="margin-top:10px; font-size:12px; border-top:1px dashed #ccc; padding-top:10px;"></div>
               </div>
-            </div>
+              </div>
+            </details>
           `).join('')}
         </div>
-        <button class="btn" id="mf-save" style="margin-top:20px">Simpan Resep</button>
+        <button class="btn nutrition-cta mf-save-sticky" id="mf-save" style="margin-top:20px">Simpan Resep</button>
       `;
 
       modal(isEdit ? 'Edit Resep Campuran' : 'Buat Resep Campuran', formHTML, (b, close) => {
@@ -150,16 +141,16 @@ const MixedFertilizer = {
               return;
             }
 
-            let html = `<div style="margin-bottom:6px; font-weight:bold; color:var(--green)">Total Campuran: ${fmtNum(totalMix, 2)} g | Total Air: ${fmtNum(totalWater, 2)} L</div>`;
-            html += `<table style="width:100%; font-size:11px; border-collapse:collapse;">`;
+            let html = `<div class="mf-total-highlight"><span>Total Campuran</span><strong>${fmtNum(totalMix, 2)} g</strong><small>Total Air · ${fmtNum(totalWater, 2)} L</small></div>`;
+            html += `<div class="mf-composition-list">`;
             phase.items.forEach(item => {
               const fert = fertilizers.find(f => String(f.id) === String(item.fertId));
               if (fert && totalRatio > 0) {
                 const reqGram = (num(item.ratio) / totalRatio) * totalMix;
-                html += `<tr><td>${esc(fert.name)}</td><td style="text-align:right; font-weight:bold;">${fmtNum(reqGram, 2)} g</td></tr>`;
+                html += `<div class="mf-composition-item"><span>${esc(fert.name)}</span><strong>${fmtNum(reqGram, 2)} g</strong></div>`;
               }
             });
-            html += `</table>`;
+            html += `</div>`;
             
             // Peringatan ketidakcocokan
             const warnings = NutritionEngine.checkIncompatibility(phase.items.map(i => fertilizers.find(f => String(f.id) === String(i.fertId))?.name).filter(Boolean));
