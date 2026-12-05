@@ -233,16 +233,16 @@ const App = {
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
-      <div class="card">
-  <div class="section-head"><h3>Lahan</h3><button class="btn small" id="land-add">+ Lahan</button></div>
+      <div class="card cultivation-card">
+  <div class="section-head cultivation-section-head"><h3>Lahan</h3><button class="btn small cultivation-add" id="land-add">+ Lahan</button></div>
   ${lands.length ? `
     <div class="land-list-compact" id="land-list-compact">
       ${lands.map((l,index)=>`
         <div class="list-row land-compact-row ${index>=2?'land-row-hidden':''}">
           <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
           <div style="display:flex;gap:6px;align-items:center">
-            <button class="btn small secondary" data-land-season="${l.id}">Mulai Musim</button>
-            <button type="button" class="btn small danger" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
+            <button class="btn small cultivation-start" data-land-season="${l.id}">Mulai Musim</button>
+            <button type="button" class="cultivation-delete" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
           </div>
         </div>`).join('')}
     </div>
@@ -250,7 +250,7 @@ const App = {
   ` : '<div class="empty">Belum ada lahan.</div>'}
 </div>
 <div class="card">
-  <div class="section-head"><h3>Musim Tanam</h3><button class="btn small" id="season-add">+ Musim</button></div>
+  <div class="section-head cultivation-section-head"><h3>Musim Tanam</h3><button class="btn small cultivation-add" id="season-add">+ Musim</button></div>
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -261,21 +261,21 @@ const App = {
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
         <button class="btn small ${String(s.id)===String(Prefs.get('activeSeasonId'))?'':'outline'}" data-activate="${s.id}">${String(s.id)===String(Prefs.get('activeSeasonId'))?'Aktif':'Pilih'}</button>
-        <button type="button" class="btn small danger" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
+        <button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
       </div>
     </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
 </div>
       <div class="card">
-        <div class="section-head"><h3>Menu Budidaya</h3></div>
-        <div class="grid">
-          <button class="metric" data-go="monitoring" style="text-align:left">📊 Monitoring</button>
-          <button class="metric" data-go="irrigation" style="text-align:left">💧 Irigasi</button>
-          <button class="metric" data-go="pest" style="text-align:left">🐛 Hama/Penyakit</button>
-          <button class="metric" data-go="harvest" style="text-align:left">🌾 Panen</button>
-          <button class="metric" data-go="financial" style="text-align:left">💰 Keuangan</button>
-          <button class="metric" data-go="inventory" style="text-align:left">📦 Inventory</button>
-          <button class="metric" data-go="reports" style="text-align:left">📄 Laporan</button>
-          <button class="metric" data-go="sop" style="text-align:left">📋 SOP</button>
+        <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
+        <div class="cultivation-menu-grid">
+          <button class="cultivation-menu-item accent-blue" data-go="monitoring"><span class="menu-icon">⌁</span><strong>Monitoring</strong></button>
+          <button class="cultivation-menu-item accent-cyan" data-go="irrigation"><span class="menu-icon">◉</span><strong>Irigasi</strong></button>
+          <button class="cultivation-menu-item accent-red" data-go="pest"><span class="menu-icon">⌘</span><strong>Hama/Penyakit</strong></button>
+          <button class="cultivation-menu-item accent-green" data-go="harvest"><span class="menu-icon">♧</span><strong>Panen</strong></button>
+          <button class="cultivation-menu-item accent-orange" data-go="financial"><span class="menu-icon">◫</span><strong>Keuangan</strong></button>
+          <button class="cultivation-menu-item accent-violet" data-go="inventory"><span class="menu-icon">▧</span><strong>Inventory</strong></button>
+          <button class="cultivation-menu-item accent-teal" data-go="reports"><span class="menu-icon">▤</span><strong>Laporan</strong></button>
+          <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon">☷</span><strong>SOP</strong></button>
         </div>
       </div>
       ${season ? `<div class="card">

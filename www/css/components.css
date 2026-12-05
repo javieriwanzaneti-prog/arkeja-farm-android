@@ -233,3 +233,10 @@ input[type=file]{padding:8px;font-size:12px}
  .home-season .home-crop-identity h3{font-size:21px}
  .home-season .home-season-foot{font-size:9px}
 }
+
+/* Budidaya page UI refresh — scoped styles */
+.cultivation-card{padding:15px;margin-bottom:13px}.cultivation-section-head{margin:0 0 12px}.cultivation-section-head h3{font-size:16px;color:#24442d}.cultivation-add{background:linear-gradient(135deg,#ff9a36,#ed6500);color:#fff;padding:7px 11px;border-radius:10px;box-shadow:0 4px 10px #ed65002a;font-size:11px}
+.cultivation-start{background:#246b35;color:#fff;box-shadow:0 3px 8px #174b2a20;padding:7px 9px;font-size:10px;white-space:nowrap}.cultivation-delete{display:inline-flex;align-items:center;gap:4px;color:#bd6661;font-size:10px;padding:4px 2px}.cultivation-delete:active{background:#fee8e6;border-radius:7px}
+.cultivation-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cultivation-menu-item{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px;border:1px solid #edf0eb;border-radius:14px;background:#fff;box-shadow:0 3px 12px #203b2010;text-align:left}.cultivation-menu-item strong{font-size:12px;color:#334338}.menu-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:var(--icon-bg);color:var(--icon-color);font-size:20px}
+.accent-blue{--icon-bg:#eaf1ff;--icon-color:#4775c6}.accent-cyan{--icon-bg:#e4f7fa;--icon-color:#2996a8}.accent-red{--icon-bg:#fff0ed;--icon-color:#d36a5b}.accent-green{--icon-bg:#e8f5e9;--icon-color:#38844b}.accent-orange{--icon-bg:#fff1e3;--icon-color:#d9822b}.accent-violet{--icon-bg:#f1edff;--icon-color:#8066bf}.accent-teal{--icon-bg:#e5f5f1;--icon-color:#328b79}.accent-lime{--icon-bg:#f1f7df;--icon-color:#7d9d35}
+@media(max-width:370px){.cultivation-menu-item{gap:7px;padding:8px}.menu-icon{width:32px;height:32px;flex-basis:32px}}
