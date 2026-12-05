@@ -267,3 +267,45 @@ input[type=file]{padding:8px;font-size:12px}
 .cultivation-summary-grid small{font-size:10px;color:#788678}
 .cultivation-summary-grid strong{font-size:13px;color:#285b32;overflow-wrap:anywhere}
 @media(max-width:360px){.cultivation-summary-grid>div{padding:8px}.cultivation-summary-grid strong{font-size:12px}}
+
+
+/* Final refinement: land/season cards and header selector */
+.season-picker{position:relative}
+.season-select-wrap{position:relative;width:100%}
+.season-picker .season-select-wrap select{display:block;padding-right:34px}
+.season-chevron{position:absolute;right:10px;top:50%;width:17px;height:17px;transform:translateY(-50%);pointer-events:none;fill:none;stroke:#fff;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #123b25)}
+.cultivation-row.land-compact-row{align-items:center;gap:12px;padding:17px 0}
+.land-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:7px}
+.land-info>strong{font-size:13px;line-height:1.35;color:#202820}
+.land-meta{display:flex;align-items:center;gap:6px 11px;flex-wrap:wrap;color:#7b857b;font-size:10px;line-height:1.5}
+.land-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.land-meta svg,.season-meta svg{width:13px;height:13px;flex:0 0 auto;fill:none;stroke:#879487;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land-ph b{color:#202820;font-weight:800}
+.ph-optimal{font-style:normal;font-size:9px;font-weight:750;color:#347b42;background:#e7f5e8;border-radius:20px;padding:2px 6px;margin-left:2px}
+.land-actions{display:flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto}
+.cultivation-start{padding:6px 8px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}
+.land-action-menu{position:relative;display:flex;align-items:center}
+.land-action-menu>summary{list-style:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#7b857b;font-size:22px;font-weight:800;line-height:1;cursor:pointer}
+.land-action-menu>summary::-webkit-details-marker{display:none}
+.land-action-menu[open]>summary,.land-action-menu>summary:active{background:#edf4ed;color:#315d39}
+.land-action-popover{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:132px;padding:5px;background:#fff;border:1px solid #e8eee7;border-radius:11px;box-shadow:0 8px 22px #172b1720}
+.land-action-popover .cultivation-delete{width:100%;justify-content:flex-start;padding:8px 9px;font-size:11px;color:#b45e59}
+.land-action-popover svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cultivation-row.season-cultivation-row{align-items:center;padding:16px 0;gap:10px}
+.season-cultivation-row>div:first-child>span{border-radius:16px!important;box-shadow:0 4px 12px #18391a18}
+.season-card-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.season-card-info>strong{font-size:13px;color:#202820}
+.season-meta{display:flex;flex-direction:column;gap:3px;color:#7b857b;font-size:10px;line-height:1.4}
+.season-meta span{display:flex;align-items:center;gap:5px;min-width:0}
+.season-population{font-size:10px;color:#7b857b;margin-top:1px}
+.season-population b{font-size:11px;color:#202820;font-weight:850}
+.season-cultivation-row .btn[data-activate]{border-width:1px;padding:6px 12px;background:#fff;box-shadow:0 2px 7px #18391a12}
+.cultivation-row.land-compact-row:last-child,.cultivation-row.season-cultivation-row:last-child{border-bottom:0}
+@media(max-width:390px){
+ .cultivation-row.land-compact-row{gap:7px}
+ .land-meta{gap:4px 8px;font-size:9px}
+ .cultivation-start{font-size:9px;padding:6px 7px}
+ .land-action-menu>summary{width:26px}
+ .season-cultivation-row>div:first-child{gap:8px!important}
+ .season-cultivation-row>div:first-child>span{width:58px!important;height:58px!important;flex-basis:58px!important}
+}
