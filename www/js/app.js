@@ -879,12 +879,12 @@ const App = {
         <button class="btn" id="act-add">+ Manual</button>
         <button class="btn secondary" id="act-gen" ${sops.length?'':'disabled'}>Generate dari SOP</button>
       </div>
-      <div class="tabs">
-        <button data-f="all" class="active">Semua</button>
-        <button data-f="terjadwal">Terjadwal</button>
-        <button data-f="hariini">Hari ini</button>
-        <button data-f="terlambat">Terlambat</button>
-        <button data-f="selesai">Selesai</button>
+      <div class="tabs activity-tabs">
+        <button data-f="all" class="active">Semua <span class="activity-tab-count">${acts.length}</span></button>
+        <button data-f="terjadwal">Terjadwal <span class="activity-tab-count">${acts.filter(a=>a.status==='terjadwal').length}</span></button>
+        <button data-f="hariini">Hari ini <span class="activity-tab-count">${acts.filter(a=>a.status==='hariini').length}</span></button>
+        <button data-f="terlambat">Terlambat <span class="activity-tab-count">${acts.filter(a=>a.status==='terlambat').length}</span></button>
+        <button data-f="selesai">Selesai <span class="activity-tab-count">${acts.filter(a=>a.status==='selesai').length}</span></button>
       </div>
       <div id="act-list"></div>`;
     const formatFertilizerDetail = (a) => {
@@ -917,30 +917,38 @@ const App = {
         }
       }
       const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
-      const list=validRows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${validRows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
-      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
+      const list=validRows.length ? `<div class="activity-material-list">${validRows.map(item=>`<div class="activity-material-row"><span>${esc(item.name)}</span><strong>${fmtNum(item.grams,2)} g</strong></div>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const water=a.waterVolume ? `<div class="activity-water">🧪 ${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
     const renderList = (f='all')=>{
       const filtered = acts.filter(a=>f==='all' || a.status===f);
+      const statusLabel = status => ({selesai:'Selesai',terjadwal:'Terjadwal',hariini:'Hari ini',terlambat:'Terlambat'}[status]||status);
+      const statusIcon = status => status==='selesai'?'✓':(status==='terlambat'?'!':'◷');
       $('#act-list').innerHTML = filtered.length ? filtered.map(a=>`
-        <div class="card" style="padding:12px">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-            <div style="flex:1">
-              <strong style="display:block;font-size:13px">${esc(a.title)}</strong>
-              <small class="muted">${esc(a.type)} · ${fmtDate(a.date)} · ${CropEngine.ageLabel(season)} ${a.hst}</small>
-              ${a.productName||a.dose||a.waterVolume ? formatFertilizerDetail(a) : ''}
-              ${a.realization ? `<div class="tiny muted" style="margin-top:4px">Realisasi: ${a.realization.inventoryUsages?.length||0} item stok · Biaya ${rupiah(a.realization.totalCost||0)}${a.realization.materialCost?` · Bahan ${rupiah(a.realization.materialCost)}`:''}</div>`:''}
-              <span class="badge ${a.status}">${esc(a.status)}</span>
-              ${a.source==='sop'?'<span class="badge terjadwal" style="margin-left:4px">dari SOP</span>':''}
+        <article class="card activity-card" data-status="${esc(a.status)}">
+          <div class="activity-card-head">
+            <div class="activity-card-heading">
+              <strong class="activity-title">${esc(a.title)}</strong>
+              <div class="activity-meta">
+                <span>📅 ${fmtDate(a.date)}</span>
+                <span>🌱 ${CropEngine.ageLabel(season)} ${a.hst}</span>
+                <span>🍃 ${esc(a.type)}</span>
+              </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:4px">
-              ${a.status!=='selesai'?`<button class="btn small" data-real="${a.id}">Realisasi</button>`:''}
-              <button class="btn small danger" data-del="${a.id}">✕</button>
+            <div class="activity-card-tools">
+              <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan">▱</button>
+              <span class="badge activity-status ${esc(a.status)}"><span aria-hidden="true">${statusIcon(a.status)}</span> ${esc(statusLabel(a.status))}</span>
+              ${a.source==='sop'?'<span class="badge activity-source">▤ Dari SOP</span>':''}
             </div>
           </div>
-          ${a.note?`<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:'' }
-        </div>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
+          ${a.productName||a.dose||a.waterVolume ? `<div class="activity-details">${formatFertilizerDetail(a)}</div>` : ''}
+          ${a.realization ? `<div class="activity-realization-meta"><span>📦 <strong>${a.realization.inventoryUsages?.length||0}</strong> item stok</span><span>💰 <strong>${rupiah(a.realization.totalCost||0)}</strong></span>${a.realization.materialCost? `<span>Bahan <strong>${rupiah(a.realization.materialCost)}</strong></span>`:''}</div>`:''}
+          <div class="activity-card-foot">
+            ${a.status!=='selesai'? `<button class="btn small activity-realize" data-real="${a.id}"><span aria-hidden="true">✓</span> Realisasi</button>`:''}
+          </div>
+          ${a.note?`<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:''}
+        </article>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
       container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
         try{ await deleteActivityCascade(b.dataset.del);
