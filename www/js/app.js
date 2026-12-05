@@ -920,7 +920,7 @@ const App = {
       const doseLines=String(a.dose||'').split(/[;|\\n]+/).map(part=>part.trim()).filter(Boolean);
       const list=validRows.length
         ? `<ul class="activity-material-list">${validRows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${fmtNum(item.grams,2)} g</strong></li>`).join('')}</ul>`
-        : (doseLines.length ? `<ul class="activity-material-list">${doseLines.map(line=>`<li class="activity-material-row activity-material-text">${esc(line)}</li>`).join('')}</ul>` : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : ''));
+        : (doseLines.length ? `<ul class="activity-material-list">${doseLines.map(line=>`<li class="activity-material-row activity-material-text"><span>${esc(line)}</span></li>`).join('')}</ul>` : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : ''));
       const water=a.waterVolume ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
