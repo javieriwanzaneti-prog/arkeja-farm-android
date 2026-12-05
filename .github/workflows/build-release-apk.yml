@@ -1,0 +1,166 @@
+name: Build Signed Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-release:
+    if: github.ref == 'refs/heads/feature/commodity-photos-realistic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build bridge penyimpanan PDF
+        run: npm run build:web
+
+      - name: Versi cache service worker
+        run: |
+          sed -i "s/const CACHE = .*/const CACHE = 'arkeja-${{ github.run_number }}';/" www/sw.js
+          grep -q "const CACHE = 'arkeja-${{ github.run_number }}';" www/sw.js
+
+      - name: Periksa ikon sumber
+        run: |
+          for f in assets/icon-only.png assets/icon-foreground.png assets/icon-background.png www/icon-192.png www/icon-512.png; do
+            test -f "$f" || { echo "::error::Ikon tidak ditemukan: $f"; exit 1; }
+          done
+
+      - name: Validasi nomor versi pembaruan
+        run: |
+          if [ "${{ github.run_number }}" -le 210 ]; then
+            echo "::error::versionCode harus lebih besar dari versi terpasang 210."
+            exit 1
+          fi
+          echo "versionCode target: ${{ github.run_number }}"
+
+      - name: Siapkan dan validasi upload keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_KEYSTORE_B64" || { echo "::error::Secret ANDROID_UPLOAD_KEYSTORE_BASE64 kosong."; exit 1; }
+          test -n "$RELEASE_KEYSTORE_PASSWORD" || { echo "::error::Secret ANDROID_UPLOAD_KEYSTORE_PASSWORD kosong."; exit 1; }
+          test -n "$RELEASE_KEY_ALIAS" || { echo "::error::Secret ANDROID_UPLOAD_KEY_ALIAS kosong."; exit 1; }
+          test -n "$RELEASE_KEY_PASSWORD" || { echo "::error::Secret ANDROID_UPLOAD_KEY_PASSWORD kosong."; exit 1; }
+
+          KEYSTORE_FILE="$RUNNER_TEMP/arkeja-upload-key.jks"
+          printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+
+          keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" > "$RUNNER_TEMP/key-info.txt"
+          EXPECTED='E2:10:A4:57:C6:F5:B5:A3:65:17:AB:0F:DA:AB:F5:E0:14:44:92:E5:FE:4A:9B:E9:FF:CD:8D:C4:28:A2:67:06'
+          ACTUAL=$(sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' "$RUNNER_TEMP/key-info.txt" | head -n 1 | tr '[:lower:]' '[:upper:]')
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Sertifikat upload keystore tidak cocok dengan fingerprint rilis yang tercatat."
+            exit 1
+          fi
+          echo "Fingerprint sertifikat cocok dengan keystore rilis yang tercatat."
+
+      - name: Tambah platform Android
+        run: npx cap add android
+
+      - name: Buat ikon launcher
+        run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
+
+      - name: Sinkronisasi web ke Android
+        run: npx cap sync android
+
+      - name: Konfigurasi release signing dan version
+        env:
+          ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, os
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = re.sub(r'versionCode\\s+1\\b', 'versionCode ${{ github.run_number }}', s, count=1)
+          s = re.sub(r'versionName\\s+"1\\.0"', 'versionName "1.0.${{ github.run_number }}"', s, count=1)
+          if "versionCode ${{ github.run_number }}" not in s:
+              raise SystemExit("Gagal menetapkan versionCode.")
+          if "versionName \"1.0.${{ github.run_number }}\"" not in s:
+              raise SystemExit("Gagal menetapkan versionName.")
+          marker = re.search(r"(?m)^(\\s*)buildTypes\\s*\\{", s)
+          if not marker:
+              raise SystemExit("Blok buildTypes tidak ditemukan.")
+          indent = marker.group(1)
+          signing = (
+              f"{indent}signingConfigs {{\\n"
+              f"{indent}    arkejaRelease {{\\n"
+              f"{indent}        storeFile file(System.getenv('ARKEJA_UPLOAD_KEYSTORE_PATH'))\\n"
+              f"{indent}        storePassword System.getenv('RELEASE_KEYSTORE_PASSWORD')\\n"
+              f"{indent}        keyAlias System.getenv('RELEASE_KEY_ALIAS')\\n"
+              f"{indent}        keyPassword System.getenv('RELEASE_KEY_PASSWORD')\\n"
+              f"{indent}    }}\\n"
+              f"{indent}}}\\n"
+          )
+          s = s[:marker.start()] + signing + s[marker.start():]
+          start = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
+          release = re.search(r"(?m)^(\\s*)release\\s*\\{", s[start.end():])
+          if not release:
+              raise SystemExit("Blok buildTypes.release tidak ditemukan.")
+          pos = start.end() + release.end()
+          s = s[:pos] + "\\n" + release.group(1) + "    signingConfig signingConfigs.arkejaRelease" + s[pos:]
+          p.write_text(s)
+          print("Konfigurasi signing release dan versi berhasil diterapkan.")
+          PY
+          grep -n "versionCode\\|versionName\\|signingConfig" android/app/build.gradle
+        env:
+          ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+
+      - name: Build APK release
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verifikasi tanda tangan APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
+          cat "$RUNNER_TEMP/apk-signature.txt"
+          grep -qi 'e210a457c6f5b5a36517ab0fdaabf5e0144492e5fe4a9b9effcd8dc428a26706' "$RUNNER_TEMP/apk-signature.txt"
+
+      - name: Siapkan artifact
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ArkejaFarm-release-signed.apk
+          sha256sum ArkejaFarm-release-signed.apk > ArkejaFarm-release-signed.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArkejaFarm-release-signed
+          path: |
+            ArkejaFarm-release-signed.apk
+            ArkejaFarm-release-signed.sha256
+          if-no-files-found: error
+          retention-days: 30
