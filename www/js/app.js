@@ -28,7 +28,7 @@ const App = {
     const slug=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     const allowed=['timun','jagung','terong','sawi','pepaya','semangka','kopi','bawang-merah','stroberi','anggur','padi','pisang','tomat','melon','cabai','wortel'];
     if(!allowed.includes(slug)) return '';
-    return `<img class="${className}" src="assets/commodities/${slug}.webp" alt="Foto tanaman ${esc(name)}" loading="lazy" decoding="async">`;
+    return `<img class="${className}" src="assets/commodities/${slug}.webp?v=1.0.213" alt="Foto tanaman ${esc(name)}" loading="lazy" decoding="async">`;
   },
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
