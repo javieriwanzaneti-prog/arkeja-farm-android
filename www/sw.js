@@ -1,9 +1,13 @@
 /* ARKEJA FARM — cache ketat, timeout jaringan, fallback offline */
-const CACHE = 'arkeja-v23';
+const CACHE = 'arkeja-v24';
 const NETWORK_TIMEOUT_MS = 3500;
 const ASSETS = [
   './', './index.html', './manifest.json', './offline.html', './icon-192.png', './icon-512.png',
   './css/style.css', './css/components.css', './css/responsive.css',
+  './assets/commodities/timun.webp','./assets/commodities/jagung.webp','./assets/commodities/terong.webp','./assets/commodities/sawi.webp',
+  './assets/commodities/pepaya.webp','./assets/commodities/semangka.webp','./assets/commodities/kopi.webp','./assets/commodities/bawang-merah.webp',
+  './assets/commodities/stroberi.webp','./assets/commodities/anggur.webp','./assets/commodities/padi.webp','./assets/commodities/pisang.webp',
+  './assets/commodities/tomat.webp','./assets/commodities/melon.webp','./assets/commodities/cabai.webp','./assets/commodities/wortel.webp',
   './js/utilities.js','./js/database.js','./js/product-mapping.js','./js/crop-engine.js','./js/sop-engine.js',
   './js/nutrition-engine.js','./js/advanced-nutrition.js','./js/calculator.js','./js/monitoring.js',
   './js/irrigation.js','./js/pest-disease.js','./js/financial.js',
