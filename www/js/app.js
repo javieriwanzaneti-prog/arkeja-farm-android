@@ -122,12 +122,12 @@ const App = {
       return list+water;
     };
     const quickLinks = [
-      {icon:'📊',label:'Monitoring',route:'monitoring'},
-      {icon:'🌾',label:'Panen',route:'harvest'},
-      {icon:'💰',label:'Keuangan',route:'financial'},
-      {icon:'🐛',label:'Hama & Penyakit',route:'pest'},
-      {icon:'💧',label:'Irigasi',route:'irrigation'},
-      {icon:'📄',label:'Laporan',route:'reports'}
+      {icon:'<path d="M3 12h3l2.2-6 4.1 12 2.2-7H21"/>',accent:'accent-blue',label:'Monitoring',route:'monitoring'},
+      {icon:'<path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/>',accent:'accent-green',label:'Panen',route:'harvest'},
+      {icon:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 9h8M8 13h2m4 0h2M8 17h8"/>',accent:'accent-orange',label:'Keuangan',route:'financial'},
+      {icon:'<path d="M12 8V4m-3 4 3-2 3 2M7 10l-3-2m13 2 3-2M7 14H3m18 0h-4M8 18l-2 3m10-3 2 3"/><ellipse cx="12" cy="14" rx="4" ry="5"/>',accent:'accent-red',label:'Hama & Penyakit',route:'pest'},
+      {icon:'<path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',accent:'accent-cyan',label:'Irigasi',route:'irrigation'},
+      {icon:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',accent:'accent-teal',label:'Laporan',route:'reports'}
     ];
     container.innerHTML = `
       <section class="home-intro">
@@ -219,7 +219,7 @@ const App = {
       <section class="home-section home-quick-section">
         <div class="section-head"><div><h3>Akses Cepat</h3><small class="muted">Buka modul yang sering digunakan</small></div></div>
         <div class="home-quick-grid">${quickLinks.map(item=>`
-          <button class="home-quick-link" data-go="${item.route}"><span>${item.icon}</span><strong>${item.label}</strong><i>›</i></button>
+          <button class="home-quick-link ${item.accent}" data-go="${item.route}"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg></span><strong>${item.label}</strong><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></i></button>
         `).join('')}</div>
       </section>
       <footer>ARKEJA FARM · Open, Telaten, Titen, Bakale Panen</footer>`;
@@ -261,7 +261,7 @@ const App = {
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row cultivation-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
+        <span class="season-thumb">${commodityPhoto(s.commodityName)}</span>
         <div class="season-card-info">
           <strong>${esc(s.commodityName)}</strong>
           <div class="season-meta">
@@ -269,12 +269,12 @@ const App = {
             <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
             <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
           </div>
-          <div class="season-population">Populasi: <b>${fmtNum(s.population||0)}</b></div>
+          <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
         </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <button class="btn small ${String(s.id)===String(Prefs.get('activeSeasonId'))?'':'outline'}" data-activate="${s.id}">${String(s.id)===String(Prefs.get('activeSeasonId'))?'Aktif':'Pilih'}</button>
-        <button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
+      <div class="season-card-actions">
+        ${String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`}
+        <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
       </div>
     </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
 </div>
