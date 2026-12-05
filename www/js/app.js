@@ -919,8 +919,8 @@ const App = {
       const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
       const doseLines=String(a.dose||'').split(/[;|\\n]+/).map(part=>part.trim()).filter(Boolean);
       const list=validRows.length
-        ? `<div class="activity-material-list">${validRows.map(item=>`<div class="activity-material-row"><span>${esc(item.name)}</span><strong>${fmtNum(item.grams,2)} g</strong></div>`).join('')}</div>`
-        : (doseLines.length ? `<div class="activity-material-list">${doseLines.map(line=>`<div class="activity-material-row activity-material-text"><span>${esc(line)}</span></div>`).join('')}</div>` : '');
+        ? `<ul class="activity-material-list">${validRows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${fmtNum(item.grams,2)} g</strong></li>`).join('')}</ul>`
+        : (doseLines.length ? `<ul class="activity-material-list">${doseLines.map(line=>`<li class="activity-material-row activity-material-text">${esc(line)}</li>`).join('')}</ul>` : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : ''));
       const water=a.waterVolume ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
@@ -941,11 +941,12 @@ const App = {
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>${CropEngine.ageLabel(season)} ${a.hst}</span>
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 8 5 14a6 6 0 0 0 6 6c6 0 9-6 9-16Z"/><path d="M4 21c3-5 7-8 12-11"/></svg>${esc(a.type)}</span>
               </div>
+              <div class="activity-meta-tools">
+                ${a.source==='sop'?'<span class="badge activity-source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg> Dari SOP</span>':''}
+                <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button>
+              </div>
             </div>
-            <div class="activity-card-tools">
-              <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button>
-              ${a.source==='sop'?'<span class="badge activity-source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg> Dari SOP</span>':''}
-            </div>
+            <div class="activity-card-tools"></div>
           </div>
           ${a.productName||a.dose||a.waterVolume ? `<div class="activity-details">${formatFertilizerDetail(a)}</div>` : ''}
           ${a.realization ? `<div class="activity-realization-meta"><span>📦 <strong>${a.realization.inventoryUsages?.length||0}</strong> item stok</span><span>💰 <strong>${rupiah(a.realization.totalCost||0)}</strong></span>${a.realization.materialCost? `<span>Bahan <strong>${rupiah(a.realization.materialCost)}</strong></span>`:''}</div>`:''}
