@@ -762,3 +762,27 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#act-list) .activity-realize{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:35px;padding:7px 13px;border-radius:10px;background:linear-gradient(135deg,#ff9a3d 0%,#ed6c19 100%);color:#fff;box-shadow:0 3px 8px #e875252b}
 #view:has(#act-list) .activity-realize span{font-size:13px;font-weight:900}
 @media(max-width:380px){#view:has(#act-list) .activity-card-head{gap:5px}#view:has(#act-list) .activity-title{font-size:13px}#view:has(#act-list) .activity-meta{gap:4px 7px;font-size:9px}#view:has(#act-list) .activity-card-tools{gap:4px}}
+\n
+/* Aktivitas & Jadwal — refinemen berdasarkan pengujian perangkat */
+#view:has(#act-list) .activity-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+#view:has(#act-list) .activity-card-heading{min-width:0}
+#view:has(#act-list) .activity-title-row{display:flex;align-items:flex-start;gap:9px;min-width:0}
+#view:has(#act-list) .activity-title{flex:1;min-width:0}
+#view:has(#act-list) .activity-title-row .activity-status{flex:0 0 auto;margin-top:1px}
+#view:has(#act-list) .activity-card-tools{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:7px}
+#view:has(#act-list) .activity-delete{width:23px;height:23px;flex:0 0 23px;color:#929b93}
+#view:has(#act-list) .activity-delete svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-source{display:inline-flex;align-items:center;gap:4px;padding:4px 6px}
+#view:has(#act-list) .activity-source svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-meta span{display:inline-flex;align-items:center;gap:4px}
+#view:has(#act-list) .activity-meta svg{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:#8b9a8d;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-material-text{grid-template-columns:minmax(0,1fr)}
+#view:has(#act-list) .activity-material-text span{font-weight:500}
+#view:has(#act-list) .activity-water{display:flex;align-items:center;gap:5px}
+#view:has(#act-list) .activity-water svg{width:13px;height:13px;fill:none;stroke:#849286;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:380px){
+ #view:has(#act-list) .activity-title-row{gap:6px}
+ #view:has(#act-list) .activity-title-row .activity-status{font-size:8px;padding:4px 5px}
+ #view:has(#act-list) .activity-card-tools{gap:5px}
+ #view:has(#act-list) .activity-source{font-size:8px;padding:4px 5px}
+}
