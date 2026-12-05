@@ -238,7 +238,7 @@ const App = {
   ${lands.length ? `
     <div class="land-list-compact" id="land-list-compact">
       ${lands.map((l,index)=>`
-        <div class="list-row land-compact-row ${index>=2?'land-row-hidden':''}">
+        <div class="list-row cultivation-row land-compact-row ${index>=2?'land-row-hidden':''}">
           <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
           <div style="display:flex;gap:6px;align-items:center">
             <button class="btn small cultivation-start" data-land-season="${l.id}">Mulai Musim</button>
@@ -249,10 +249,10 @@ const App = {
     ${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
   ` : '<div class="empty">Belum ada lahan.</div>'}
 </div>
-<div class="card">
+<div class="card cultivation-card">
   <div class="section-head cultivation-section-head"><h3>Musim Tanam</h3><button class="btn small cultivation-add" id="season-add">+ Musim</button></div>
   ${seasons.length ? seasons.map(s=>`
-    <div class="list-row season-cultivation-row">
+    <div class="list-row cultivation-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
         <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
         <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
@@ -265,7 +265,7 @@ const App = {
       </div>
     </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
 </div>
-      <div class="card">
+      <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
         <div class="cultivation-menu-grid">
           <button class="cultivation-menu-item accent-blue" data-go="monitoring"><span class="menu-icon">⌁</span><strong>Monitoring</strong></button>
@@ -278,7 +278,7 @@ const App = {
           <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon">☷</span><strong>SOP</strong></button>
         </div>
       </div>
-      ${season ? `<div class="card">
+      ${season ? `<div class="card cultivation-card">
         <h3>Musim Aktif</h3>
         <div class="list-row"><span>Komoditas</span><strong>${esc(season.commodityName)}</strong></div>
         <div class="list-row"><span>Varietas</span><strong>${esc(season.varietyName||'—')}</strong></div>
@@ -616,7 +616,7 @@ const App = {
     };
 
     container.innerHTML = `
-      <div class="card">
+      <div class="card cultivation-card">
         <h3>Kalkulator PPM Campuran</h3>
         <p class="muted tiny">Pilih satu atau beberapa pupuk dari Master Data. Masukkan berat masing-masing produk; sistem menjumlahkan kontribusi unsur dari seluruh pupuk.</p>
         ${ferts.length ? `
@@ -670,7 +670,7 @@ const App = {
   async renderZptPpm(container, season){
     const zpts=await getAll('zpts');
     container.innerHTML=`
-      <div class="card">
+      <div class="card cultivation-card">
         <h3>Kalkulator PPM ZPT</h3>
         <p class="muted tiny">Masukkan target PPM bahan aktif dan volume air. Aplikasi menghitung otomatis kebutuhan ml produk berdasarkan konsentrasi yang tersimpan di Master Data → ZPT.</p>
         ${zpts.length?`
@@ -722,7 +722,7 @@ const App = {
   },
   async renderAbMix(container, season){
     container.innerHTML = `
-      <div class="card">
+      <div class="card cultivation-card">
         <h3>Kalkulator AB Mix</h3>
         <p class="muted tiny">Estimasi massa pupuk untuk stok A/B berdasarkan target ppm larutan kerja dan faktor pengenceran.</p>
         <div class="field-row"><div class="field"><label>Volume stok A (L)</label><input id="ab-vol-a" type="number" value="10"></div><div class="field"><label>Volume stok B (L)</label><input id="ab-vol-b" type="number" value="10"></div></div>
@@ -775,7 +775,7 @@ const App = {
   async renderFormulator(container, season){
     const ferts = await getAll('fertilizers');
     container.innerHTML = `
-      <div class="card">
+      <div class="card cultivation-card">
         <h3>Formulator Nutrisi (Estimasi 1 Produk)</h3>
         <p class="muted tiny">Menguji satu pupuk dari database terhadap target N-P-K. Untuk kombinasi beberapa pupuk, gunakan Resep Campuran.</p>
         <div class="field-row">
@@ -822,7 +822,7 @@ const App = {
       const ppm=Object.keys({...target,...actual}).length?`<h4>Target dan hasil PPM</h4><div class="grid">${[...new Set([...Object.keys(target),...Object.keys(actual)])].map(k=>`<div class="metric"><span>${esc(k)}</span><strong>${fmtNum(actual[k]??0,2)} ppm</strong><small>Target: ${fmtNum(target[k]??0,2)}</small></div>`).join('')}</div>`:'';
       return `<div class="card" style="margin-top:8px"><h4>Detail ${esc(labels[h.type]||h.type||'Nutrisi')}</h4>${h.liters?`<div class="list-row"><span>Volume larutan</span><strong>${fmtNum(h.liters,2)} L</strong></div>`:''}${h.stockVolumeA_L?`<div class="list-row"><span>Volume stok A/B</span><strong>${fmtNum(h.stockVolumeA_L,2)} / ${fmtNum(h.stockVolumeB_L,2)} L</strong></div><div class="list-row"><span>Pengenceran</span><strong>1:${fmtNum(h.dilutionFactor,0)}</strong></div>`:''}${products||'<p class="muted tiny">Rincian produk tidak tersedia pada data ini.</p>'}${ppm}<p class="tiny muted">Disimpan: ${new Date(h.createdAt).toLocaleString('id-ID')}</p></div>`;
     };
-    container.innerHTML=`<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
+    container.innerHTML=`<div class="card cultivation-card"><h3>Riwayat Perhitungan Nutrisi</h3>
       ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><div class="btn-row"><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button><button type="button" class="btn small danger" data-history-delete="${esc(h.id)}">Hapus</button></div></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
     </div>`;
     container.querySelectorAll('[data-history-open]').forEach(btn=>btn.onclick=()=>{

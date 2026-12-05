@@ -240,3 +240,15 @@ input[type=file]{padding:8px;font-size:12px}
 .cultivation-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cultivation-menu-item{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px;border:1px solid #edf0eb;border-radius:14px;background:#fff;box-shadow:0 3px 12px #203b2010;text-align:left}.cultivation-menu-item strong{font-size:12px;color:#334338}.menu-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:var(--icon-bg);color:var(--icon-color);font-size:20px}
 .accent-blue{--icon-bg:#eaf1ff;--icon-color:#4775c6}.accent-cyan{--icon-bg:#e4f7fa;--icon-color:#2996a8}.accent-red{--icon-bg:#fff0ed;--icon-color:#d36a5b}.accent-green{--icon-bg:#e8f5e9;--icon-color:#38844b}.accent-orange{--icon-bg:#fff1e3;--icon-color:#d9822b}.accent-violet{--icon-bg:#f1edff;--icon-color:#8066bf}.accent-teal{--icon-bg:#e5f5f1;--icon-color:#328b79}.accent-lime{--icon-bg:#f1f7df;--icon-color:#7d9d35}
 @media(max-width:370px){.cultivation-menu-item{gap:7px;padding:8px}.menu-icon{width:32px;height:32px;flex-basis:32px}}
+
+.cultivation-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px dashed #e4ebe2}
+.cultivation-row:last-child{border-bottom:0}
+.land-compact-row>div:first-child{min-width:0}
+.season-cultivation-row>div:first-child{min-width:0;gap:10px}
+.season-cultivation-row>div:first-child>span{border-radius:15px!important;box-shadow:0 3px 10px #18391a12}
+.season-cultivation-row .btn[data-activate]{background:#fff;color:#205d30;border:2px solid #39834a;box-shadow:none;padding:6px 13px}
+.season-cultivation-row .btn[data-activate]:not(.outline){background:#e5f6e8;color:#24723a;border:1px solid #c7e8cd}
+.cultivation-active-summary{padding:15px;background:linear-gradient(135deg,#f0faef,#e3f3e4);border:1px solid #d9ecd9;border-radius:17px}
+.cultivation-active-summary h3{color:#245b31;margin-bottom:10px}
+.cultivation-active-summary .list-row{padding:9px 10px;background:#ffffffa8;border:0;border-radius:10px;margin:5px 0}
+.cultivation-active-summary .list-row strong{color:#285d34}
