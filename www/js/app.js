@@ -1,6 +1,6 @@
 /* Foto komoditas individual untuk kartu Budidaya dan Beranda. */
 function commodityPhoto(name, sizeClass=''){
-  const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
+  const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const items=[
     [/melon/, 'melon.webp'],[/anggur|grape|vitis/, 'anggur.webp'],[/semangka|watermelon/, 'semangka.webp'],[/cabe|cabai|chili|chilli/, 'cabai.webp'],
     [/terong|terung|eggplant/, 'terong.webp'],[/timun|mentimun|ketimun|cucumber/, 'timun.webp'],[/bawang merah|shallot/, 'bawang-merah.webp'],[/padi|beras|rice/, 'padi.webp'],
