@@ -56,7 +56,7 @@ jobs:
 
       - name: Validasi nomor versi pembaruan
         run: |
-          echo "versionCode target: 212"
+          echo "versionCode target: 213"
 
       - name: Siapkan dan validasi upload keystore
         shell: bash
@@ -102,11 +102,11 @@ jobs:
           import re, os
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s = re.sub(r'versionCode\s+1\b', 'versionCode 212', s, count=1)
-          s = re.sub(r'versionName\s+"1\.0"', 'versionName "1.0.212"', s, count=1)
-          if "versionCode 212" not in s:
+          s = re.sub(r'versionCode\s+1\b', 'versionCode 213', s, count=1)
+          s = re.sub(r'versionName\s+"1\.0"', 'versionName "1.0.213"', s, count=1)
+          if "versionCode 213" not in s:
               raise SystemExit("Gagal menetapkan versionCode.")
-          if "versionName \"1.0.212\"" not in s:
+          if "versionName \"1.0.213\"" not in s:
               raise SystemExit("Gagal menetapkan versionName.")
           marker = re.search(r"(?m)^(\s*)buildTypes\s*\{", s)
           if not marker:
