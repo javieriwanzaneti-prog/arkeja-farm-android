@@ -4,11 +4,20 @@ const Financial = {
     const costs = await getByIndex('costs', 'seasonId', seasonId);
     const harvests = await getByIndex('harvests', 'seasonId', seasonId);
     const legacyRows = await getByIndex('revenues', 'seasonId', seasonId);
+    // Cocokkan pendapatan warisan dengan panen secara satu-banding-satu.
+    // Ini mencegah duplikasi tanpa menghapus transaksi sah yang kebetulan
+    // memiliki tanggal dan nominal sama dengan transaksi panen lain.
+    const matchedHarvestIndexes = new Set();
     const legacyRevenues = legacyRows.filter(r=>{
       const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
       if(!(amount>0)) return false;
-      // Hindari menghitung ulang pendapatan lama yang sama dengan transaksi panen.
-      return !harvests.some(h=>String(h.date||'')===String(r.date||'') && Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01);
+      const matchIndex=harvests.findIndex((h,index)=>
+        !matchedHarvestIndexes.has(index) &&
+        String(h.date||'')===String(r.date||'') &&
+        Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01
+      );
+      if(matchIndex>=0){ matchedHarvestIndexes.add(matchIndex); return false; }
+      return true;
     });
     const totalCost = costs.reduce((a,c)=>a+num(c.amount),0);
     const harvestRevenue = harvests.reduce((a,h)=>a+num(h.revenue||h.weightKg*h.pricePerKg),0);
@@ -97,7 +106,7 @@ const Financial = {
         ${sum.costs.length ? sum.costs.map(c=>`
           <div class="list-row">
             <div><strong>${esc(c.name)}</strong><small>${esc(c.category||'Lainnya')} · ${fmtDate(c.date)}${c.note?` · ${esc(c.note)}`:''}</small></div>
-            <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="tag">Dari realisasi</span>':`<button class="btn small danger" data-del-cost="${c.id}">✕</button>`}</div>
+            <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="tag">Dari realisasi</span>':`<button class="btn small" data-edit-cost="${c.id}">Edit</button><button class="btn small danger" data-del-cost="${c.id}">✕</button>`}</div>
           </div>`).join('') : '<div class="empty">Belum ada biaya.</div>'}
       </div>
       <div class="card">
@@ -127,12 +136,48 @@ const Financial = {
       <div class="field"><label>Tanggal</label><input id="fc-date" type="date" value="${todayISO()}"></div>
       <button class="btn" id="fc-save">Simpan</button>`, (b,close)=>{
         bindOnce(b.querySelector('#fc-save'), async ()=>{
-          await put('costs', { id:uid('cost'), seasonId:s.id, name:b.querySelector('#fc-name').value||'Biaya',
-            category:b.querySelector('#fc-cat').value, amount:num(b.querySelector('#fc-amt').value),
-            date:b.querySelector('#fc-date').value, note:'' });
+          const name=b.querySelector('#fc-name').value.trim();
+          const amountRaw=b.querySelector('#fc-amt').value;
+          const amount=Number(amountRaw);
+          const date=b.querySelector('#fc-date').value;
+          if(!name){ toast('Nama biaya wajib diisi.'); return; }
+          if(amountRaw.trim()==='' || !Number.isFinite(amount) || amount<=0){
+            toast('Jumlah biaya harus lebih dari Rp0.'); return;
+          }
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){
+            toast('Tanggal biaya wajib diisi dengan benar.'); return;
+          }
+          await put('costs', { id:uid('cost'), seasonId:s.id, name,
+            category:b.querySelector('#fc-cat').value, amount,
+            date, note:'' });
           close(); toast('Tersimpan'); Financial.render(container, s);
         });
       });
+    container.querySelectorAll('[data-edit-cost]').forEach(button=>button.onclick=()=>{
+      const cost=sum.costs.find(item=>String(item.id)===String(button.dataset.editCost));
+      if(!cost || cost.source==='activity-realization' || cost.activityId){ toast('Biaya dari realisasi kegiatan tidak dapat diedit di sini.'); return; }
+      const categories=['Bibit','Pupuk','Pestisida','ZPT','Tenaga kerja','Irigasi','Transportasi','Pengemasan','Modal lain'];
+      if(cost.category && !categories.includes(cost.category)) categories.push(cost.category);
+      const categoryOptions=categories.map(category=>`<option value="${esc(category)}" ${category===cost.category?'selected':''}>${esc(category)}</option>`).join('');
+      modal('Edit Biaya', `
+        <div class="field"><label>Nama</label><input id="fc-name" value="${esc(cost.name||'')}"></div>
+        <div class="field"><label>Kategori</label><select id="fc-cat">${categoryOptions}</select></div>
+        <div class="field"><label>Jumlah (Rp)</label><input id="fc-amt" type="number" min="0" value="${esc(String(cost.amount??''))}"></div>
+        <div class="field"><label>Tanggal</label><input id="fc-date" type="date" value="${esc(cost.date||'')}"></div>
+        <button class="btn" id="fc-save">Simpan Perubahan</button>`, (box,close)=>{
+          bindOnce(box.querySelector('#fc-save'), async ()=>{
+            const name=box.querySelector('#fc-name').value.trim();
+            const amountRaw=box.querySelector('#fc-amt').value;
+            const amount=Number(amountRaw);
+            const date=box.querySelector('#fc-date').value;
+            if(!name){ toast('Nama biaya wajib diisi.'); return; }
+            if(amountRaw.trim()==='' || !Number.isFinite(amount) || amount<=0){ toast('Jumlah biaya harus lebih dari Rp0.'); return; }
+            if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))){ toast('Tanggal biaya wajib diisi dengan benar.'); return; }
+            await put('costs', {...cost, name, category:box.querySelector('#fc-cat').value, amount, date});
+            close(); toast('Biaya berhasil diperbarui'); await Financial.render(container, s);
+          });
+        });
+    });
     container.querySelectorAll('[data-del-cost]').forEach(b=>b.onclick=()=>confirmDialog('Hapus biaya manual?', async ()=>{
       try { await deleteManualCost(b.dataset.delCost); toast('Biaya dihapus'); await Financial.render(container, s); }
       catch(error){ console.error(error); toast(error.message||'Biaya gagal dihapus'); }
