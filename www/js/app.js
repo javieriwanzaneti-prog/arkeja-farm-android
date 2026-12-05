@@ -244,7 +244,7 @@ const App = {
             <div class="land-meta">
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 8h16M20 5v14M8 5v6m8-6v6"/></svg>${fmtNum(l.area)} m²</span>
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-4 5 7H3Z"/><path d="M5 20h14"/></svg>${esc(l.soilType||'—')}</span>
-              <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>${esc(l.ph||'—')}</b>${Number(l.ph)>=5.8 && Number(l.ph)<=6.8 ? '<em class="ph-optimal">pH Optimal</em>' : ''}</span>
+              <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>${esc(l.ph||'—')}</b>${seasons.some(s=>String(s.landId)===String(l.id)&&/melon/i.test(s.commodityName||'')) && Number(l.ph)>=5.8 && Number(l.ph)<=6.8 ? '<em class="ph-optimal">pH Optimal</em>' : ''}</span>
             </div>
           </div>
           <div class="land-actions">
