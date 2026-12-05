@@ -25,6 +25,7 @@ jobs:
       RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
       RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
       RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+      ARKEJA_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/arkeja-upload-key.jks
     steps:
       - uses: actions/checkout@v5
 
