@@ -47,7 +47,7 @@ const App = {
     const activeId = Prefs.get('activeSeasonId', null);
     const picker = $('#season-picker');
     if(seasons.length > 1){
-      picker.innerHTML = `<select id="sp-select">${seasons.map(s=>`<option value="${s.id}" ${String(s.id)===String(activeId)?'selected':''}>${esc(s.commodityName||s.name)}</option>`).join('')}</select>`;
+      picker.innerHTML = `<div class="season-select-wrap"><select id="sp-select" aria-label="Pilih komoditas">${seasons.map(s=>`<option value="${s.id}" ${String(s.id)===String(activeId)?'selected':''}>${esc(s.commodityName||s.name)}</option>`).join('')}</select><svg class="season-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>`;
       $('#sp-select').onchange = e => { Prefs.set('activeSeasonId', e.target.value); this.updateHeader(); Router.render(); };
     } else {
       picker.innerHTML = '';
@@ -239,10 +239,17 @@ const App = {
     <div class="land-list-compact" id="land-list-compact">
       ${lands.map((l,index)=>`
         <div class="list-row cultivation-row land-compact-row ${index>=2?'land-row-hidden':''}">
-          <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
-          <div style="display:flex;gap:6px;align-items:center">
+          <div class="land-info">
+            <strong>${esc(l.name)}</strong>
+            <div class="land-meta">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 8h16M20 5v14M8 5v6m8-6v6"/></svg>${fmtNum(l.area)} m²</span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-4 5 7H3Z"/><path d="M5 20h14"/></svg>${esc(l.soilType||'—')}</span>
+              <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>${esc(l.ph||'—')}</b>${Number(l.ph)>=5.8 && Number(l.ph)<=6.8 ? '<em class="ph-optimal">pH Optimal</em>' : ''}</span>
+            </div>
+          </div>
+          <div class="land-actions">
             <button class="btn small cultivation-start" data-land-season="${l.id}">Mulai Musim</button>
-            <button type="button" class="cultivation-delete" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
+            <details class="land-action-menu"><summary aria-label="Aksi lahan" title="Aksi lahan">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus lahan</button></div></details>
           </div>
         </div>`).join('')}
     </div>
@@ -255,8 +262,14 @@ const App = {
     <div class="list-row cultivation-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
         <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
-        <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
-          <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
+        <div class="season-card-info">
+          <strong>${esc(s.commodityName)}</strong>
+          <div class="season-meta">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
+          </div>
+          <div class="season-population">Populasi: <b>${fmtNum(s.population||0)}</b></div>
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
