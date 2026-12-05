@@ -268,22 +268,24 @@ const App = {
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
         <div class="cultivation-menu-grid">
-          <button class="cultivation-menu-item accent-blue" data-go="monitoring"><span class="menu-icon">⌁</span><strong>Monitoring</strong></button>
-          <button class="cultivation-menu-item accent-cyan" data-go="irrigation"><span class="menu-icon">◉</span><strong>Irigasi</strong></button>
-          <button class="cultivation-menu-item accent-red" data-go="pest"><span class="menu-icon">⌘</span><strong>Hama/Penyakit</strong></button>
-          <button class="cultivation-menu-item accent-green" data-go="harvest"><span class="menu-icon">♧</span><strong>Panen</strong></button>
-          <button class="cultivation-menu-item accent-orange" data-go="financial"><span class="menu-icon">◫</span><strong>Keuangan</strong></button>
-          <button class="cultivation-menu-item accent-violet" data-go="inventory"><span class="menu-icon">▧</span><strong>Inventory</strong></button>
-          <button class="cultivation-menu-item accent-teal" data-go="reports"><span class="menu-icon">▤</span><strong>Laporan</strong></button>
-          <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon">☷</span><strong>SOP</strong></button>
+          <button class="cultivation-menu-item accent-blue" data-go="monitoring"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2.2-6 4.1 12 2.2-7H21"/></svg></span><strong>Monitoring</strong></button>
+          <button class="cultivation-menu-item accent-cyan" data-go="irrigation"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><strong>Irigasi</strong></button>
+          <button class="cultivation-menu-item accent-red" data-go="pest"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4m-3 4 3-2 3 2M7 10l-3-2m13 2 3-2M7 14H3m18 0h-4M8 18l-2 3m10-3 2 3"/><ellipse cx="12" cy="14" rx="4" ry="5"/></svg></span><strong>Hama/Penyakit</strong></button>
+          <button class="cultivation-menu-item accent-green" data-go="harvest"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg></span><strong>Panen</strong></button>
+          <button class="cultivation-menu-item accent-orange" data-go="financial"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 9h8M8 13h2m4 0h2M8 17h8"/></svg></span><strong>Keuangan</strong></button>
+          <button class="cultivation-menu-item accent-violet" data-go="inventory"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v9l8 4 8-4V8M12 12v9"/></svg></span><strong>Inventory</strong></button>
+          <button class="cultivation-menu-item accent-teal" data-go="reports"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><strong>Laporan</strong></button>
+          <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v17H7zM10 8h4M10 12h4M10 16h4"/><path d="m4 7 1 1 2-2"/></svg></span><strong>SOP</strong></button>
         </div>
       </div>
       ${season ? `<div class="card cultivation-active-summary">
-        <h3>Ringkasan Musim Aktif</h3>
-        <div class="list-row"><span>Komoditas</span><strong>${esc(season.commodityName)}</strong></div>
-        <div class="list-row"><span>Varietas</span><strong>${esc(season.varietyName||'—')}</strong></div>
-        <div class="list-row"><span>${CropEngine.ageLabel(season)}</span><strong>${CropEngine.hstOf(season)}</strong></div>
-        <div class="list-row"><span>Luas</span><strong>${fmtNum(season.area)} m²</strong></div>
+        <div class="cultivation-summary-head"><div><small>MUSIM TANAM AKTIF</small><h3>${esc(season.commodityName)}</h3><span>${esc(season.varietyName||'Varietas belum diatur')}</span></div><strong class="cultivation-hst-badge">${esc(CropEngine.ageLabel(season))}<b>${CropEngine.hstOf(season)}</b></strong></div>
+        <div class="cultivation-summary-grid">
+          <div><small>Komoditas</small><strong>${esc(season.commodityName)}</strong></div>
+          <div><small>Varietas</small><strong>${esc(season.varietyName||'—')}</strong></div>
+          <div><small>Luas lahan</small><strong>${fmtNum(season.area)} m²</strong></div>
+          <div><small>Populasi</small><strong>${fmtNum(season.population||0)} tanaman</strong></div>
+        </div>
       </div>`:''}
       <footer>Pilih musim aktif untuk modul analisis yang akurat.</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
