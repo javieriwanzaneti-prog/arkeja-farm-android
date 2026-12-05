@@ -729,3 +729,36 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#nut-content) .zpt-result-card small{font-size:10px;color:#879187}
 #view:has(#nut-content) .zpt-result-card b{justify-self:start;padding:4px 9px;background:#e4f5e8;color:#176b37;border-radius:99px;font-size:13px}
 #view:has(#nut-content) .nutrition-example{margin:9px 0;padding:9px 11px;background:#f5f7f5;border:1px solid #edf0ed;border-radius:9px;color:#7a847a;font-size:11px}
+
+/* Aktivitas & Jadwal — Clean Smart Farming card */
+#view:has(#act-list) .activity-tabs .activity-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:3px;padding:0 5px;border-radius:10px;background:#e4e9e3;color:#59645a;font-size:10px;font-weight:800}
+#view:has(#act-list) .activity-tabs button.active .activity-tab-count{background:#e8f2e8;color:var(--green)}
+#view:has(#act-list) #act-list>.activity-card{position:relative;overflow:hidden;padding:13px 13px 11px 16px;border-radius:15px;border-left:4px solid #e4a04d}
+#view:has(#act-list) .activity-card[data-status="selesai"]{border-left-color:#2d9b50}
+#view:has(#act-list) .activity-card[data-status="terjadwal"],#view:has(#act-list) .activity-card[data-status="hariini"]{border-left-color:#e59a3d}
+#view:has(#act-list) .activity-card[data-status="terlambat"]{border-left-color:#d97757}
+#view:has(#act-list) .activity-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:9px}
+#view:has(#act-list) .activity-card-heading{min-width:0;flex:1}
+#view:has(#act-list) .activity-title{display:block;color:#172019;font-size:14px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+#view:has(#act-list) .activity-meta{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:6px;color:#778078;font-size:10px;line-height:1.5}
+#view:has(#act-list) .activity-card-tools{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
+#view:has(#act-list) .activity-delete{width:27px;height:25px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#89918a;font-size:19px;line-height:1;padding:0}
+#view:has(#act-list) .activity-delete:active{background:#f0f2f0}
+#view:has(#act-list) .activity-status{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 7px;border-radius:8px;font-size:9px;font-weight:800}
+#view:has(#act-list) .activity-status.selesai{background:#e4f4e8;color:#24743a}
+#view:has(#act-list) .activity-status.terjadwal{background:#e8f0fc;color:#32649c}
+#view:has(#act-list) .activity-status.hariini{background:#fff1df;color:#a45b12}
+#view:has(#act-list) .activity-status.terlambat{background:#fff0ec;color:#b34d35}
+#view:has(#act-list) .activity-source{background:#f0f2f0;color:#68716a;font-size:9px;white-space:nowrap}
+#view:has(#act-list) .activity-details{margin-top:9px;padding:8px 9px;border-radius:10px;background:#f9fafb}
+#view:has(#act-list) .activity-material-list{display:grid;gap:5px}
+#view:has(#act-list) .activity-material-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;font-size:11px;line-height:1.4}
+#view:has(#act-list) .activity-material-row span{color:#465149;font-weight:600;overflow-wrap:anywhere}
+#view:has(#act-list) .activity-material-row strong{color:#26332a;text-align:right;white-space:nowrap;font-size:11px}
+#view:has(#act-list) .activity-water{margin-top:7px;color:#69756c;font-size:10px}
+#view:has(#act-list) .activity-realization-meta{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px;color:#778078;font-size:10px;align-items:center}
+#view:has(#act-list) .activity-realization-meta strong{color:#344239;font-weight:800}
+#view:has(#act-list) .activity-card-foot{display:flex;justify-content:flex-end;margin-top:9px}
+#view:has(#act-list) .activity-realize{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:35px;padding:7px 13px;border-radius:10px;background:linear-gradient(135deg,#ff9a3d 0%,#ed6c19 100%);color:#fff;box-shadow:0 3px 8px #e875252b}
+#view:has(#act-list) .activity-realize span{font-size:13px;font-weight:900}
+@media(max-width:380px){#view:has(#act-list) .activity-card-head{gap:5px}#view:has(#act-list) .activity-title{font-size:13px}#view:has(#act-list) .activity-meta{gap:4px 7px;font-size:9px}#view:has(#act-list) .activity-card-tools{gap:4px}}
