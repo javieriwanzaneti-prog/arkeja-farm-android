@@ -1,16 +1,16 @@
-/* Foto komoditas bersama untuk kartu Budidaya dan Beranda. */
-function commodityPhoto(name, sizeClass=''){
+/* Foto komoditas realistis — satu file WebP per komoditas. */
+function cropPhoto(name, sizeClass=''){
   const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const items=[
-    [/melon/,0],[/anggur|grape|vitis/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
-    [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
-    [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
-    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
+    [/timun|mentimun|ketimun|cucumber/, 'timun'],[/jagung|corn/, 'jagung'],[/terong|terung|eggplant/, 'terong'],
+    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/, 'sawi'],[/pepaya|papaya/, 'pepaya'],[/semangka|watermelon/, 'semangka'],
+    [/kopi|coffee/, 'kopi'],[/bawang merah|shallot/, 'bawang-merah'],[/stroberi|strawberry/, 'stroberi'],
+    [/anggur|grape|vitis/, 'anggur'],[/padi|beras|rice/, 'padi'],[/pisang|banana/, 'pisang'],
+    [/tomat|tomato/, 'tomat'],[/melon/, 'melon'],[/cabe|cabai|chili|chilli/, 'cabai'],[/wortel|carrot/, 'wortel']
   ];
-  const index=items.find(([pattern])=>pattern.test(key))?.[1];
-  if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
-  const col=index%4, row=Math.floor(index/4);
-  return '<span class="commodity-photo '+sizeClass+'" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
+  const slug=items.find(([pattern])=>pattern.test(key))?.[1];
+  if(!slug) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
+  return '<img class="commodity-photo '+sizeClass+'" src="assets/commodities/'+slug+'.webp?v=1.0.213" alt="Foto tanaman '+esc(name)+'" loading="lazy" decoding="async">';
 }
 
 /* ============ App Main ============ */
@@ -142,7 +142,7 @@ const App = {
           <span class="hstdot"><small>${esc(ageLabel)}</small>${hst}</span>
         </div>
         <div class="home-season-crop">
-          ${commodityPhoto(s.commodityName,'commodity-photo-home')}
+          ${cropPhoto(s.commodityName,'commodity-photo-home')}
           <div class="home-crop-identity">
             <h3>${esc(s.commodityName)}</h3>
             <p>${esc(s.varietyName||'Varietas belum diatur')} <span>·</span> ${esc(s.landName||'Lahan belum diatur')}</p>
@@ -254,7 +254,7 @@ const App = {
   ${seasons.length ? seasons.map(s=>`
     <div class="list-row season-cultivation-row">
       <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
+        ${cropPhoto(s.commodityName,'cultivation-crop-photo')}
         <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
           <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
         </div>

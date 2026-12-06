@@ -233,3 +233,10 @@ input[type=file]{padding:8px;font-size:12px}
  .home-season .home-crop-identity h3{font-size:21px}
  .home-season .home-season-foot{font-size:9px}
 }
+
+
+/* Foto komoditas realistis pada kartu musim */
+.commodity-photo{display:block;width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:12px;background:#edf3ec;border:1px solid var(--line)}
+.commodity-photo-home{width:78px;height:78px;flex-basis:78px;border-radius:14px}
+.cultivation-crop-photo{width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:12px;background:#edf3ec;border:1px solid var(--line)}
+.commodity-photo-fallback{display:grid;place-items:center;width:64px;height:64px;font-size:30px;flex:0 0 64px}
