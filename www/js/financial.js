@@ -25,11 +25,13 @@ const Financial = {
     const season = await getOne('seasons', seasonId).catch(()=>null);
     const effectiveArea = num(season?.effectiveArea ?? season?.area);
     const population = num(season?.population);
+    const initialPopulation = Number(season?.initialPopulation)>0 ? Number(season.initialPopulation) : population;
     const averageHarvestPrice = totalKg>0 ? harvestRevenue/totalKg : 0;
     const breakEvenKg = averageHarvestPrice>0 ? totalCost/averageHarvestPrice : null;
     const costPerPlant = population>0 ? totalCost/population : null;
-    const revenuePerPlant = population>0 ? totalRevenue/population : null;
-    const profitPerPlant = population>0 ? profit/population : null;
+    const costPerInitialPlant = initialPopulation>0 ? totalCost/initialPopulation : null;
+    const revenuePerPlant = initialPopulation>0 ? totalRevenue/initialPopulation : null;
+    const profitPerPlant = initialPopulation>0 ? profit/initialPopulation : null;
     const costPerM2 = effectiveArea>0 ? totalCost/effectiveArea : null;
     const revenuePerM2 = effectiveArea>0 ? totalRevenue/effectiveArea : null;
     const profitPerM2 = effectiveArea>0 ? profit/effectiveArea : null;
@@ -45,7 +47,7 @@ const Financial = {
     legacyRevenues.forEach(r=>addMonth(r.date,'revenue',r.amount??r.revenue??r.total??r.income??r.value));
     const monthlyCashflow=Object.values(monthly).sort((a,b)=>a.month.localeCompare(b.month)).map(m=>({...m,net:m.revenue-m.cost}));
     return { totalCost, totalRevenue, harvestRevenue, legacyRevenue, legacyRevenues, totalKg, profit, hpp, bepPrice, roi, margin, byCategory, costs, harvests,
-      effectiveArea, population, averageHarvestPrice, breakEvenKg, costPerPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
+      effectiveArea, population, initialPopulation, averageHarvestPrice, breakEvenKg, costPerPlant, costPerInitialPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
   },
 
   async render(container, season){
@@ -80,10 +82,11 @@ const Financial = {
         <div class="grid">
           <div class="metric"><span>Harga jual rata-rata panen</span><strong>${sum.totalKg>0?rupiah(sum.averageHarvestPrice)+'/kg':'—'}</strong></div>
           <div class="metric"><span>BEP volume</span><strong>${sum.breakEvenKg===null?'—':fmtNum(sum.breakEvenKg,2)+' kg'}</strong></div>
-          <div class="metric"><span>Biaya per tanaman</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
+          <div class="metric"><span>Biaya per tanaman aktif</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
+          <div class="metric"><span>Biaya per tanaman awal</span><strong>${sum.costPerInitialPlant===null?'—':rupiah(sum.costPerInitialPlant)}</strong></div>
           <div class="metric"><span>Laba per m²</span><strong>${sum.profitPerM2===null?'—':rupiah(sum.profitPerM2)}</strong></div>
         </div>
-        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Jika belum ada panen atau harga valid, BEP volume tidak ditampilkan. Biaya per tanaman dihitung dari total biaya yang sudah tercatat dibagi populasi aktif; biaya per m² menggunakan luas efektif.</p>
+        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Biaya per tanaman aktif memakai populasi aktif saat ini, sedangkan biaya per tanaman awal memakai populasi awal musim agar dampak kematian tanaman dapat dibandingkan tanpa mengubah riwayat biaya. Biaya per m² menggunakan luas efektif.</p>
         <h4>Arus kas bulanan</h4>
         ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="list-row"><div><strong>${esc(m.month)}</strong><small>Biaya ${rupiah(m.cost)} · Pendapatan ${rupiah(m.revenue)}</small></div><strong style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
       </div>
