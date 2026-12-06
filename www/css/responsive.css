@@ -731,6 +731,136 @@ body:has(#view #nut-content) #todayLine {
 #view:has(#nut-content) .zpt-result-card b{justify-self:start;padding:4px 9px;background:#e4f5e8;color:#176b37;border-radius:99px;font-size:13px}
 #view:has(#nut-content) .nutrition-example{margin:9px 0;padding:9px 11px;background:#f5f7f5;border:1px solid #edf0ed;border-radius:9px;color:#7a847a;font-size:11px}
 
+/* Aktivitas & Jadwal — Clean Smart Farming card */
+#view:has(#act-list) .activity-tabs .activity-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:3px;padding:0 5px;border-radius:10px;background:#e4e9e3;color:#59645a;font-size:10px;font-weight:800}
+#view:has(#act-list) .activity-tabs button.active .activity-tab-count{background:#e8f2e8;color:var(--green)}
+#view:has(#act-list) #act-list>.activity-card{position:relative;overflow:hidden;padding:13px 13px 11px 16px;border-radius:15px;border-left:4px solid #e4a04d}
+#view:has(#act-list) .activity-card[data-status="selesai"]{border-left-color:#2d9b50}
+#view:has(#act-list) .activity-card[data-status="terjadwal"],#view:has(#act-list) .activity-card[data-status="hariini"]{border-left-color:#e59a3d}
+#view:has(#act-list) .activity-card[data-status="terlambat"]{border-left-color:#d97757}
+#view:has(#act-list) .activity-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:9px}
+#view:has(#act-list) .activity-card-heading{min-width:0;flex:1}
+#view:has(#act-list) .activity-title{display:block;color:#172019;font-size:14px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+#view:has(#act-list) .activity-meta{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:6px;color:#778078;font-size:10px;line-height:1.5}
+#view:has(#act-list) .activity-card-tools{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
+#view:has(#act-list) .activity-delete{width:27px;height:25px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#89918a;font-size:19px;line-height:1;padding:0}
+#view:has(#act-list) .activity-delete:active{background:#f0f2f0}
+#view:has(#act-list) .activity-status{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 7px;border-radius:8px;font-size:9px;font-weight:800}
+#view:has(#act-list) .activity-status.selesai{background:#e4f4e8;color:#24743a}
+#view:has(#act-list) .activity-status.terjadwal{background:#e8f0fc;color:#32649c}
+#view:has(#act-list) .activity-status.hariini{background:#fff1df;color:#a45b12}
+#view:has(#act-list) .activity-status.terlambat{background:#fff0ec;color:#b34d35}
+#view:has(#act-list) .activity-source{background:#f0f2f0;color:#68716a;font-size:9px;white-space:nowrap}
+#view:has(#act-list) .activity-details{margin-top:9px;padding:8px 9px;border-radius:10px;background:#f9fafb}
+#view:has(#act-list) .activity-material-list{display:grid;gap:5px}
+#view:has(#act-list) .activity-material-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;font-size:11px;line-height:1.4}
+#view:has(#act-list) .activity-material-row span{color:#465149;font-weight:600;overflow-wrap:anywhere}
+#view:has(#act-list) .activity-material-row strong{color:#26332a;text-align:right;white-space:nowrap;font-size:11px}
+#view:has(#act-list) .activity-water{margin-top:7px;color:#69756c;font-size:10px}
+#view:has(#act-list) .activity-realization-meta{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px;color:#778078;font-size:10px;align-items:center}
+#view:has(#act-list) .activity-realization-meta strong{color:#344239;font-weight:800}
+#view:has(#act-list) .activity-card-foot{display:flex;justify-content:flex-end;margin-top:9px}
+#view:has(#act-list) .activity-realize{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:35px;padding:7px 13px;border-radius:10px;background:linear-gradient(135deg,#ff9a3d 0%,#ed6c19 100%);color:#fff;box-shadow:0 3px 8px #e875252b}
+#view:has(#act-list) .activity-realize span{font-size:13px;font-weight:900}
+@media(max-width:380px){#view:has(#act-list) .activity-card-head{gap:5px}#view:has(#act-list) .activity-title{font-size:13px}#view:has(#act-list) .activity-meta{gap:4px 7px;font-size:9px}#view:has(#act-list) .activity-card-tools{gap:4px}}
+
+/* Aktivitas & Jadwal — refinemen berdasarkan pengujian perangkat */
+#view:has(#act-list) .activity-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+#view:has(#act-list) .activity-card-heading{min-width:0}
+#view:has(#act-list) .activity-title-row{display:flex;align-items:flex-start;gap:9px;min-width:0}
+#view:has(#act-list) .activity-title{flex:1;min-width:0}
+#view:has(#act-list) .activity-title-row .activity-status{flex:0 0 auto;margin-top:1px}
+#view:has(#act-list) .activity-card-tools{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:7px}
+#view:has(#act-list) .activity-delete{width:23px;height:23px;flex:0 0 23px;color:#929b93}
+#view:has(#act-list) .activity-delete svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-source{display:inline-flex;align-items:center;gap:4px;padding:4px 6px}
+#view:has(#act-list) .activity-source svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-meta span{display:inline-flex;align-items:center;gap:4px}
+#view:has(#act-list) .activity-meta svg{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:#8b9a8d;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-material-text{grid-template-columns:minmax(0,1fr)}
+#view:has(#act-list) .activity-material-text span{font-weight:500}
+#view:has(#act-list) .activity-water{display:flex;align-items:center;gap:5px}
+#view:has(#act-list) .activity-water svg{width:13px;height:13px;fill:none;stroke:#849286;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:380px){
+ #view:has(#act-list) .activity-title-row{gap:6px}
+ #view:has(#act-list) .activity-title-row .activity-status{font-size:8px;padding:4px 5px}
+ #view:has(#act-list) .activity-card-tools{gap:5px}
+ #view:has(#act-list) .activity-source{font-size:8px;padding:4px 5px}
+}
+
+
+/* Activity card: prevent narrow-column wrapping and keep controls in metadata row */
+#view:has(#act-list) .activity-card-head{grid-template-columns:minmax(0,1fr)}
+#view:has(#act-list) .activity-card-heading{width:100%;min-width:0}
+#view:has(#act-list) .activity-meta-tools{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+#view:has(#act-list) .activity-card-tools{display:none}
+#view:has(#act-list) .activity-delete{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:22px;padding:0;border:0;background:transparent;color:#929b93}
+#view:has(#act-list) .activity-delete svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-source svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#act-list) .activity-details{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
+#view:has(#act-list) .activity-material-list{display:block;width:100%;min-width:0;max-width:100%;margin:0;padding:0 0 0 18px;list-style:disc;box-sizing:border-box}
+#view:has(#act-list) .activity-material-row{display:list-item;width:100%;min-width:0;box-sizing:border-box;margin:0 0 5px;padding:0;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.45}
+#view:has(#act-list) .activity-material-row::marker{color:#879487}
+#view:has(#act-list) .activity-material-row span{display:inline;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#view:has(#act-list) .activity-material-row strong{display:inline-block;margin-left:6px;white-space:nowrap}
+#view:has(#act-list) .activity-material-text{display:list-item;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#view:has(#act-list) .activity-meta span:nth-child(3) svg{width:11px;height:11px;flex-basis:11px}
+#view:has(#act-list) .activity-meta svg,#view:has(#act-list) .activity-delete svg,#view:has(#act-list) .activity-source svg{stroke-width:1.5}
+
+
+/* Activity details — final text flow, amount alignment and action controls */
+#view:has(#act-list) .activity-details,
+#view:has(#act-list) .activity-material-list{
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+}
+#view:has(#act-list) .activity-details{overflow:visible}
+#view:has(#act-list) .activity-material-list{
+  display:block;margin:0;padding:0 0 0 18px;list-style:disc;
+}
+#view:has(#act-list) .activity-material-row{
+  display:list-item;width:auto;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:0 0 7px;padding:0;white-space:normal;word-break:normal;
+  overflow-wrap:break-word;line-height:1.5;
+}
+#view:has(#act-list) .activity-material-row.activity-material-text{
+  display:list-item;width:100%;white-space:normal;word-break:normal;
+  overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row.activity-material-text span{
+  display:block;width:100%;max-width:100%;min-width:0;
+  white-space:normal;word-break:normal;overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text){
+  display:flex;align-items:baseline;flex-wrap:nowrap;gap:10px;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text) span{
+  display:block;flex:1 1 auto;min-width:0;white-space:normal;
+  word-break:normal;overflow-wrap:break-word;
+}
+#view:has(#act-list) .activity-material-row:not(.activity-material-text) strong{
+  display:block;flex:0 0 auto;margin:0 0 0 auto;padding-left:8px;
+  text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+#view:has(#act-list) .activity-delete{
+  width:30px;height:30px;min-width:30px;flex:0 0 30px;
+  color:#6B7280;display:inline-flex;align-items:center;justify-content:center;
+}
+#view:has(#act-list) .activity-delete svg{width:18px;height:18px;stroke-width:1.7}
+#view:has(#act-list) .activity-meta-tools{display:flex;align-items:center;gap:9px;width:100%}
+#view:has(#act-list) .activity-meta-tools .activity-source{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2}
+#view:has(#act-list) .activity-meta-tools .activity-source svg{display:block;flex:0 0 12px;align-self:center}
+#view:has(#act-list) .activity-meta-tools .activity-delete{margin-left:auto}
+
+
+/* Activity header alignment: status beside title; SOP/delete at metadata row end */
+#view:has(#act-list) .activity-title-row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px 9px}
+#view:has(#act-list) .activity-title{display:inline;flex:0 1 auto;min-width:0}
+#view:has(#act-list) .activity-title-row .activity-status{flex:0 0 auto;margin:0}
+#view:has(#act-list) .activity-meta{display:flex;align-items:center;flex-wrap:wrap;width:100%;gap:5px 10px}
+#view:has(#act-list) .activity-meta-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto;width:auto;flex:0 0 auto}
+#view:has(#act-list) .activity-meta-tools .activity-delete{margin:0}
+#view:has(#act-list) .activity-meta-tools .activity-source{display:inline-flex;align-items:center;justify-content:center}
+
 
 /* R6.2 — pastikan konten mengikuti lebar viewport ponsel */
 html, body {
