@@ -1450,3 +1450,104 @@ body {
   .fert-picker-header{padding:18px 18px 14px}
   .fert-picker-options{padding-right:14px;padding-left:14px}
 }
+
+
+/* R9.6 — unified typography and clean surface for every standard app modal */
+.modal{
+  font-family:Inter,Roboto,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-style:normal!important;
+}
+.modal .card{
+  background:#fff!important;border:1px solid #e7eee8!important;border-radius:22px!important;
+  box-shadow:0 20px 60px #10231930!important;color:#26372b!important;
+  font-family:Inter,Roboto,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-style:normal!important;
+}
+.modal .card *{
+  font-family:inherit!important;font-style:normal!important;
+}
+.modal .card h2,.modal .card h3,.modal .card h4{
+  color:#174d32;font-weight:750;letter-spacing:-.2px;
+}
+.modal .card h2{font-size:18px;line-height:1.35;margin:0}
+.modal .card p,.modal .card label,.modal .card small,.modal .card li{
+  color:inherit;font-weight:450;line-height:1.5;
+}
+.modal .card input[type="radio"]{
+  accent-color:#287a3c;width:16px;height:16px;
+}
+.modal .card [data-close]{
+  border-radius:10px;border:1px solid #e5ebe6;background:#f7f9f7;color:#64736a;
+}
+.modal .card .field input,.modal .card .field select,.modal .card .field textarea{
+  border-radius:10px;
+}
+.modal .card .btn-row{gap:9px}
+.modal .card .btn{font-weight:650}
+
+/* R9.6 — ZPT picker modal: balanced rows and right-aligned green radio controls */
+.zpt-picker{position:relative;width:100%;min-width:0}
+.zpt-picker-native{display:none!important}
+.zpt-picker-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-width:0;min-height:44px;padding:10px 12px;
+  border:1px solid #dce7de;border-radius:11px;background:#fff;color:#263c2d;
+  text-align:left;font:550 13px/1.4 Inter,Roboto,ui-sans-serif,system-ui,sans-serif;
+  font-style:normal;box-shadow:0 1px 3px #183c2010;
+}
+.zpt-picker-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zpt-picker-trigger.is-empty{color:#78857b}
+.zpt-picker-trigger svg{display:block;flex:0 0 17px;width:17px;height:17px;fill:none;stroke:#43805a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.zpt-picker-overlay{
+  position:fixed;inset:0;z-index:10051;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:#10231980;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.zpt-picker-dialog{
+  display:flex;flex-direction:column;width:min(100%,460px);max-height:min(82dvh,680px);
+  overflow:hidden;border:1px solid #e7eee8;border-radius:22px;background:#fff;
+  box-shadow:0 22px 65px #071b1040;color:#24352a;
+  font-family:Inter,Roboto,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-style:normal;
+}
+.zpt-picker-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 20px 15px;border-bottom:1px solid #f0f3f0}
+.zpt-picker-header small{display:block;margin-bottom:5px;color:#6b8a72;font-size:9px;font-weight:800;letter-spacing:1px}
+.zpt-picker-header h3{margin:0;padding-bottom:3px;color:#174d32;font-size:17px;line-height:1.35;font-weight:750;font-style:normal}
+.zpt-picker-close{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid #e9eeea;border-radius:50%;background:#f7f9f7;color:#64736a;font:400 24px/1 Inter,Roboto,ui-sans-serif,system-ui,sans-serif}
+.zpt-picker-search{display:flex;align-items:center;gap:9px;min-height:42px;margin:14px 16px 10px;padding:0 12px;border:1px solid #e3ebe4;border-radius:11px;background:#f8faf8}
+.zpt-picker-search svg{display:block;flex:0 0 17px;width:17px;height:17px;fill:none;stroke:#789080;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.zpt-picker-search input{width:100%;min-width:0;padding:9px 0;border:0;outline:0;background:transparent;color:#263c2d;font:400 13px/1.4 Inter,Roboto,ui-sans-serif,system-ui,sans-serif}
+.zpt-picker-options{overflow:auto;overscroll-behavior:contain;padding:0 16px 14px}
+.zpt-picker-option{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:62px;
+  padding:10px 8px;border-bottom:1px solid #e5e7eb;color:#34483a;
+  font:500 13px/1.45 Inter,Roboto,ui-sans-serif,system-ui,sans-serif;font-style:normal;cursor:pointer;
+}
+.zpt-picker-option:last-child{border-bottom:0}
+.zpt-picker-option[hidden]{display:none}
+.zpt-picker-info{display:grid;gap:4px;min-width:0;flex:1}
+.zpt-picker-info strong{color:#2c4032;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.zpt-picker-info small{font-size:10px;line-height:1.35;font-weight:500}
+.zpt-picker-concentration{color:#77867b}
+.zpt-picker-missing{
+  justify-self:start;padding:3px 7px;border-radius:6px;background:#fff4d6;
+  color:#8a651d!important;font-size:9px!important;font-weight:650!important;
+}
+.zpt-picker-option input[type="radio"]{
+  appearance:none;-webkit-appearance:none;display:grid;place-content:center;
+  flex:0 0 17px;width:17px;height:17px;margin:0 2px 0 0;
+  border:1.5px solid #aab9ad;border-radius:50%;background:#fff;accent-color:#287a3c;
+}
+.zpt-picker-option input[type="radio"]::before{content:"";width:7px;height:7px;border-radius:50%;background:#287a3c;transform:scale(0);transition:transform .12s ease}
+.zpt-picker-option input[type="radio"]:checked{border-color:#287a3c}
+.zpt-picker-option input[type="radio"]:checked::before{transform:scale(1)}
+.zpt-picker-option:has(input:checked){background:#f8fbf8}
+.zpt-picker-option:has(input:checked) .zpt-picker-info strong{color:#185b37}
+.zpt-picker-empty{margin:0;padding:22px 8px;color:#829087;text-align:center;font-size:12px}
+@media(max-width:420px){
+  .zpt-picker-overlay{align-items:flex-end;padding:0}
+  .zpt-picker-dialog{width:100%;max-height:86dvh;border-radius:22px 22px 0 0}
+  .zpt-picker-header{padding:18px 18px 14px}
+  .zpt-picker-options{padding-right:14px;padding-left:14px}
+  .modal{padding:12px}
+  .modal .card{max-height:92dvh;border-radius:20px!important}
+}
