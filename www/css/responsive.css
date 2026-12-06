@@ -968,3 +968,62 @@ body {
     max-width: 100%;
   }
 }
+
+
+/* R8 — Beranda: kartu Aktivitas Hari Ini (visual only) */
+.home-card .home-task{
+  display:block;align-items:initial;gap:0;padding:12px 0;border-bottom:1px solid var(--line);
+}
+.home-card .home-task:last-of-type{border-bottom:0}
+.home-card .home-task-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0;
+}
+.home-card .home-task .task-main{min-width:0;flex:1 1 auto;}
+.home-card .home-task .task-main>strong{
+  display:block;min-width:0;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;
+}
+.home-card .home-task-subtitle{
+  display:flex;align-items:center;gap:5px;margin-top:4px;color:#66756a;font-size:11px;line-height:1.4;
+}
+.home-card .home-task-subtitle svg{
+  display:block;flex:0 0 13px;width:13px;height:13px;fill:none;stroke:#64856a;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;
+}
+.home-card .home-task>.badge{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0;padding:4px 8px;border-radius:8px;
+  font-size:9px;line-height:1.2;white-space:nowrap;
+}
+.home-card .activity-material-list{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0;max-width:100%;
+  margin:8px 0 0;padding:0;list-style:none;box-sizing:border-box;
+}
+.home-card .activity-material-row{
+  display:flex;align-items:baseline;flex-wrap:nowrap;gap:10px;width:100%;min-width:0;margin:0;padding:0;
+  font-size:11px;line-height:1.4;list-style:none;box-sizing:border-box;
+}
+.home-card .activity-material-row::marker{content:""}
+.home-card .activity-material-row span{
+  display:block;flex:1 1 auto;min-width:0;color:#465149;font-weight:600;white-space:normal;overflow-wrap:anywhere;
+}
+.home-card .activity-material-row strong{
+  display:block;flex:0 0 auto;margin:0 0 0 auto;padding-left:8px;color:#2476b8;text-align:right;
+  white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;
+}
+.home-card .activity-material-row.activity-material-text{display:block;white-space:normal;overflow-wrap:anywhere;}
+.home-card .activity-material-row.activity-material-text span{display:block;font-weight:500;}
+.home-card .activity-water{
+  display:flex;align-items:center;gap:6px;margin-top:7px;color:#5e6e62;font-size:11px;line-height:1.4;
+}
+.home-card .activity-water svg{
+  display:block;flex:0 0 14px;width:14px;height:14px;fill:none;stroke:#438b75;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.home-card .section-head>.btn.outline{
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:32px;padding:6px 12px;
+  border-width:1px;line-height:1.2;white-space:nowrap;
+}
+@media(max-width:380px){
+  .home-card .home-task-head{gap:7px;}
+  .home-card .home-task .task-main>strong{font-size:12px;}
+  .home-card .home-task>.badge{padding:4px 6px;font-size:8px;}
+  .home-card .activity-material-row{gap:7px;font-size:10.5px;}
+  .home-card .activity-material-row strong{font-size:10.5px;}
+}
