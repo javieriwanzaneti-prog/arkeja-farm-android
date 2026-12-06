@@ -541,7 +541,7 @@ const Settings = {
     const detectedGuidanceParts=guidanceText ? guidanceText.split(/(?=Fase\s+(?:Persemaian|Vegetatif(?:\s+\d+)?|Generatif)\b)/i).map(x=>x.trim()).filter(Boolean) : [];
     const guidanceParts=detectedGuidanceParts.length?detectedGuidanceParts:(guidanceText?[guidanceText]:[]);
     const guidanceHtml=guidanceParts.length ? guidanceParts.map((part,index)=>{
-      const heading=part.match(/^(Fase\s+(?:Persemaian|Vegetatif(?:\s+\d+)?|Generatif)[^\n:]*)(?::?\s*)/i);
+      const heading=part.match(/^(Fase\s+(?:Persemaian|Vegetatif(?:\s+\d+)?|Generatif)\b)\s*:?[ \t]*/i);
       const title=heading?.[1]||'Panduan Umum';
       const body=heading?part.slice(heading[0].length).trim():part;
       const chunks=body.split(/\n+/).map(x=>x.trim()).filter(Boolean);
