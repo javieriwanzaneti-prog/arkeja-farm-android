@@ -537,17 +537,38 @@ const Settings = {
     const commodity = sop.commodityId ? (await getAll('commodities')).find(row=>String(row.id)===String(sop.commodityId)) : null;
     const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
+    const guidanceText=String(sop.description||'').replace(/\\r\\n?/g,'\\n').trim();
+    const guidanceParts=guidanceText ? guidanceText.split(/(?=Fase\\s+(?:Persemaian|Vegetatif(?:\\s+\\d+)?|Generatif)\\b)/i).map(x=>x.trim()).filter(Boolean) : [];
+    const guidanceHtml=guidanceParts.length ? guidanceParts.map((part,index)=>{
+      const heading=part.match(/^(Fase\\s+(?:Persemaian|Vegetatif(?:\\s+\\d+)?|Generatif)[^\\n:]*)(?::?\\s*)/i);
+      const title=heading?.[1]||'Panduan Umum';
+      const body=heading?part.slice(heading[0].length).trim():part;
+      const chunks=body.split(/\\n+/).map(x=>x.trim()).filter(Boolean);
+      const numbered=[],bullets=[],paragraphs=[];
+      chunks.forEach(line=>{
+        const numberedParts=line.split(/(?=\\s+\\d+[.)]\\s+)/).map(x=>x.trim()).filter(Boolean);
+        numberedParts.forEach(piece=>{
+          const n=piece.match(/^\\d+[.)]\\s*(.*)$/);
+          const b=piece.match(/^[•·▪-]\\s*(.*)$/);
+          const clean=(n?n[1]:b?b[1]:piece).replace(/(?:\\s*[·•-]\\s*){2,}$/g,'').trim();
+          if(!clean)return;
+          if(n) numbered.push(clean); else if(b) bullets.push(clean); else paragraphs.push(clean);
+        });
+      });
+      return `<details class="sop-guidance-section" ${index===0?'open':''}><summary>${esc(title)}</summary><div class="sop-guidance-body">${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${numbered.length?`<ol>${numbered.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${bullets.length?`<ul>${bullets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></details>`;
+    }).join('') : (guidanceText?`<details class="sop-guidance-section" open><summary>Panduan SOP</summary><div class="sop-guidance-body">${guidanceText.split(/\\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div></details>`:'<p class="tiny muted">Belum ada deskripsi SOP.</p>');
+    const itemCards=items.length ? items.map(it=>{
+      const materials=Array.isArray(it.products)&&it.products.length?it.products.map(p=>[p.name,p.dose?String(p.dose):''].filter(Boolean).join(' ')).filter(Boolean):[it.productName,it.dose].filter(Boolean).join(' ');
+      const detailParts=[materials, it.frequency, it.waterVolume].map(v=>String(v||'').trim()).filter(v=>v&&v!=='-');
+      return `<article class="card sop-detail-item"><div class="sop-detail-item-main"><strong>${esc(it.name)}</strong><small>${sopAgeLabel} ${esc(it.hstStart)}–${esc(it.hstEnd)} <span>· ${esc(it.phase||'Fase belum diatur')} · ${esc(it.appType||'Jenis belum diatur')}</span></small><div class="tiny muted sop-item-detail">${detailParts.map(esc).join(' <span class="sop-detail-separator">·</span> ')||'Belum ada rincian bahan atau instruksi.'}</div></div><div class="sop-item-actions"><button class="btn small secondary" data-edit-item="${esc(it.id)}">Edit</button><button class="sop-delete-icon" type="button" data-del-item="${esc(it.id)}" aria-label="Hapus item SOP" title="Hapus item SOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></article>`;
+    }).join('') : '<div class="empty">Belum ada item. Klik tombol di atas untuk menambahkan.</div>';
     container.innerHTML = `
       <button class="btn small outline" id="sop-back" style="margin-bottom:12px">← Kembali ke Daftar SOP</button>
       <h2 class="page-title">${esc(sop.name)}</h2>
-      <p class="subtitle">${esc(sop.description||'Belum ada deskripsi')}</p>
-      <p class="tiny muted">Komoditas: ${esc(commodity?.name||'Semua')} · Varietas: ${esc(variety?.name||'Semua')}</p>
-      <div class="btn-row"><button class="btn outline" id="sop-edit">Edit SOP</button><button class="btn" id="sop-item-add">+ Tambah Item SOP</button></div>
-      ${items.length ? items.map(it=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(it.name)}</strong><small>${sopAgeLabel} ${esc(it.hstStart)}-${esc(it.hstEnd)} · ${esc(it.phase||'-')} · ${esc(it.appType||'-')}</small>
-        <div class="tiny muted">${esc((Array.isArray(it.products)&&it.products.length ? it.products.map(p=>p.name+(p.dose?' ('+p.dose+')':'')).join(', ') : [it.productName||'-',it.dose||''].filter(Boolean).join(' ')))} · ${esc(it.frequency||'-')} · ${esc(it.waterVolume||'')}</div></div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit-item="${esc(it.id)}">Edit</button><button class="btn small danger" data-del-item="${esc(it.id)}">✕</button></div>
-      </div></div>`).join('') : '<div class="empty">Belum ada item. Klik tombol di atas untuk menambahkan.</div>'}`;
+      ${guidanceHtml}
+      <p class="tiny muted sop-context">Komoditas: ${esc(commodity?.name||'Semua')} · Varietas: ${esc(variety?.name||'Semua')}</p>
+      <div class="sop-detail-actions"><button class="btn outline" id="sop-edit">Edit SOP</button><button class="btn sop-add-item" id="sop-item-add">+ Tambah Item SOP</button></div>
+      <div class="sop-detail-items">${itemCards}</div>`;
     $('#sop-back').onclick = ()=>Router.go('sop');
     $('#sop-edit').onclick = ()=>Settings._formSOP(sop, container);
     $('#sop-item-add').onclick = ()=>Settings._formSOPItem(null, sopId, container);
