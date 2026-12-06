@@ -1203,7 +1203,7 @@ function migrateBackupPayload(payload){
   const missing=required.filter(name=>!Object.prototype.hasOwnProperty.call(migrated.data,name));
   if(unknown.length) throw new Error('Backup memiliki store yang tidak dikenal: '+unknown.join(', '));
   if(missing.length) throw new Error('Backup versi '+sourceVersion+' tidak lengkap. Store yang hilang: '+missing.join(', '));
-  if(sourceVersion===1 && !Array.isArray(migrated.data.mixed_recipes)) migrated.data.mixed_recipes=[];
+  if(sourceVersion===1 && !Object.prototype.hasOwnProperty.call(migrated.data,'mixed_recipes')) migrated.data.mixed_recipes=[];
 
   if(sourceVersion<DB_VERSION){
     // v1 dan v2 tidak menyimpan initialPopulation. Perkiraan paling aman dari
