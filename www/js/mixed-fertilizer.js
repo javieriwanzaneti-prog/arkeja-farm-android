@@ -62,6 +62,14 @@ const MixedFertilizer = {
     const fertilizers = await getAll('fertilizers');
 
     const renderForm = () => {
+      const previousBody = document.querySelector('#modal-body');
+      const previousScrollTop = previousBody ? previousBody.scrollTop : 0;
+      const previousOpenPhases = previousBody ? Array.from(previousBody.querySelectorAll('.mf-phase-card')).map((el, i) => el.open ? i : -1).filter(i => i >= 0) : [0];
+      const active = document.activeElement;
+      const focusState = active && previousBody && previousBody.contains(active) ? {
+        id: active.id || '', pIdx: active.dataset.pIdx, iIdx: active.dataset.iIdx,
+        pInput: active.dataset.pInput, iInput: active.dataset.iInput
+      } : null;
       const formHTML = `
         <div class="field">
           <label>Nama Resep</label>
@@ -80,7 +88,8 @@ const MixedFertilizer = {
         <div id="mf-phase-list">
           ${currentRecipe.phases.map((phase, pIdx) => `
             <details class="card mf-phase-card" ${pIdx===0?'open':''}>
-              <summary class="mf-phase-summary"><span><strong>Fase ${pIdx + 1} — ${esc(phase.name||'Belum dinamai')}</strong><small>${esc(phase.hstStart)}–${esc(phase.hstEnd)} ${esc(CropEngine.ageLabel(season))}</small></span><button type="button" class="mf-phase-delete" data-del-phase="${pIdx}">Hapus</button></summary>
+              <summary class="mf-phase-summary"><span><strong>Fase ${pIdx + 1} — ${esc(phase.name||'Belum dinamai')}</strong><small>${esc(phase.hstStart)}–${esc(phase.hstEnd)} ${esc(CropEngine.ageLabel(season))}</small></span><span class="mf-phase-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="mf-phase-actions"><button type="button" class="mf-phase-delete" data-del-phase="${pIdx}">Hapus fase</button></div>
               <div class="mf-phase-body">
               <div class="field-row">
                 <div class="field"><label>Nama Fase</label><input value="${esc(phase.name)}" data-p-input="name" data-p-idx="${pIdx}"></div>
@@ -107,7 +116,7 @@ const MixedFertilizer = {
                 ${phase.items.map((item, iIdx) => `
                   <div class="mf-product-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
                     <select data-i-input="fertId" data-fertilizer-picker data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:2; padding:6px; font-size:12px;">
-                      <option value="">— Pilih Pupuk —</option>
+                      <option value="">Pilih produk pupuk</option>
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
                     <input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="1">
@@ -201,7 +210,10 @@ const MixedFertilizer = {
 
           b.querySelectorAll('[data-del-phase]').forEach(btn => {
             btn.onclick = (e) => {
-              const pIdx = parseInt(e.target.dataset.delPhase);
+              e.preventDefault();
+              e.stopPropagation();
+              const pIdx = parseInt(e.currentTarget.dataset.delPhase);
+              if (currentRecipe.phases.length <= 1) return toast('Resep minimal memiliki satu fase');
               currentRecipe.phases.splice(pIdx, 1);
               renderForm();
             };
@@ -235,6 +247,14 @@ const MixedFertilizer = {
 
         bindLiveEvents();
         updateCalculations();
+        b.querySelectorAll('.mf-phase-card').forEach((el, i) => { el.open = previousOpenPhases.includes(i) || (previousOpenPhases.length === 0 && i === 0); });
+        b.scrollTop = previousScrollTop;
+        if (focusState) {
+          let target = focusState.id ? b.querySelector('#' + CSS.escape(focusState.id)) : null;
+          if (!target && focusState.pInput) target = b.querySelector('[data-p-input="' + focusState.pInput + '"][data-p-idx="' + focusState.pIdx + '"]');
+          if (!target && focusState.iInput) target = b.querySelector('[data-i-input="' + focusState.iInput + '"][data-p-idx="' + focusState.pIdx + '"][data-i-idx="' + focusState.iIdx + '"]');
+          if (target) target.focus({ preventScroll: true });
+        }
       });
     };
 
