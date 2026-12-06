@@ -49,7 +49,7 @@ const MixedFertilizer = {
   // Fungsi untuk membuka form edit/tambah resep
   async openRecipeForm(recipe, mainContainer, season) {
     const isEdit = !!recipe;
-    // Clone objek agar tidak langsung mengubah data asli sebelum disimpan
+    // Clone objek agar perubahan hanya disimpan setelah pengguna menekan Simpan.
     const currentRecipe = recipe ? JSON.parse(JSON.stringify(recipe)) : {
       id: uid('mfr'),
       name: '',
@@ -58,37 +58,37 @@ const MixedFertilizer = {
         { id: uid('mfp'), name: 'Fase 1', hstStart: 0, hstEnd: 0, dosePerPlant: 0, waterPerPlant: 0, population: season ? num(season.population) : 0, items: [] }
       ]
     };
-
     const fertilizers = await getAll('fertilizers');
+    let modalBody = null;
+    let modalDialog = null;
 
-    const renderForm = () => {
-      const formHTML = `
-        <div class="field">
-          <label>Nama Resep</label>
-          <input id="mf-name" value="${esc(currentRecipe.name)}" placeholder="Contoh: Pemupukan Generatif Melon">
-        </div>
-        <div class="field">
-          <label>Catatan (Opsional)</label>
-          <input id="mf-note" value="${esc(currentRecipe.note)}" placeholder="Contoh: Aplikasi kocor sore hari">
-        </div>
-        
-        <div class="section-head" style="margin-top:20px">
-          <h4>Fase & Komposisi</h4>
-          <button class="btn small outline" id="mf-add-phase">+ Fase</button>
-        </div>
-        
-        <div id="mf-phase-list">
-          ${currentRecipe.phases.map((phase, pIdx) => `
-            <details class="card mf-phase-card" ${pIdx===0?'open':''}>
-              <summary class="mf-phase-summary"><span><strong>Fase ${pIdx + 1} — ${esc(phase.name||'Belum dinamai')}</strong><small>${esc(phase.hstStart)}–${esc(phase.hstEnd)} ${esc(CropEngine.ageLabel(season))}</small></span><button type="button" class="mf-phase-delete" data-del-phase="${pIdx}">Hapus</button></summary>
-              <div class="mf-phase-body">
+    const buildFormHTML = () => `
+      <div class="field">
+        <label>Nama Resep</label>
+        <input id="mf-name" value="${esc(currentRecipe.name)}" placeholder="Contoh: Pemupukan Generatif Melon">
+      </div>
+      <div class="field">
+        <label>Catatan (Opsional)</label>
+        <input id="mf-note" value="${esc(currentRecipe.note)}" placeholder="Contoh: Aplikasi kocor sore hari">
+      </div>
+      <div class="section-head" style="margin-top:20px">
+        <h4>Fase & Komposisi</h4>
+        <button type="button" class="btn small outline" id="mf-add-phase">+ Fase</button>
+      </div>
+      <div id="mf-phase-list">
+        ${currentRecipe.phases.map((phase, pIdx) => `
+          <details class="card mf-phase-card" ${pIdx===0?'open':''}>
+            <summary class="mf-phase-summary">
+              <span><strong>Fase ${pIdx + 1} — ${esc(phase.name||'Belum dinamai')}</strong><small>${esc(phase.hstStart)}–${esc(phase.hstEnd)} ${esc(CropEngine.ageLabel(season))}</small></span>
+              <button type="button" class="mf-phase-delete" data-del-phase="${pIdx}">Hapus</button>
+            </summary>
+            <div class="mf-phase-body">
               <div class="field-row">
                 <div class="field"><label>Nama Fase</label><input value="${esc(phase.name)}" data-p-input="name" data-p-idx="${pIdx}"></div>
                 <div class="field"><label>${esc(CropEngine.ageLabel(season))} (Awal - Akhir)</label>
                   <div class="mf-hst-range"><input type="number" value="${phase.hstStart}" data-p-input="hstStart" data-p-idx="${pIdx}" aria-label="HST awal"><span>–</span><input type="number" value="${phase.hstEnd}" data-p-input="hstEnd" data-p-idx="${pIdx}" aria-label="HST akhir"></div>
                 </div>
               </div>
-              
               <div class="field-row" style="margin-top:8px">
                 <div class="field"><label>Dosis Campuran (g/tanaman)</label><input type="number" step="0.01" value="${phase.dosePerPlant}" data-p-input="dosePerPlant" data-p-idx="${pIdx}"></div>
                 <div class="field"><label>Volume Larutan (ml/tanaman)</label><input type="number" step="0.01" value="${phase.waterPerPlant}" data-p-input="waterPerPlant" data-p-idx="${pIdx}"></div>
@@ -97,145 +97,165 @@ const MixedFertilizer = {
                 <label>Populasi Tanaman</label>
                 <input type="number" value="${phase.population}" data-p-input="population" data-p-idx="${pIdx}" placeholder="${season ? season.population : '0'}">
               </div>
-
               <div style="margin-top:12px; background:#fff; padding:10px; border-radius:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span class="tiny" style="font-weight:bold">Komposisi Pupuk</span>
-                  <button class="btn small nutrition-add" data-add-item="${pIdx}">+ Pupuk</button>
+                  <button type="button" class="btn small nutrition-add" data-add-item="${pIdx}">+ Pupuk</button>
                 </div>
-                
                 ${phase.items.map((item, iIdx) => `
                   <div class="mf-product-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
                     <select data-i-input="fertId" data-fertilizer-picker data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:2; padding:6px; font-size:12px;">
                       <option value="">— Pilih Pupuk —</option>
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
-                    <input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="1">
+                    <input type="number" placeholder="Rasio" value="${esc(item.ratio)}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="0.000001" step="any">
                     <button type="button" class="btn small nutrition-trash" data-del-item="${pIdx}-${iIdx}" aria-label="Hapus pupuk" title="Hapus pupuk">▤</button>
                   </div>
                 `).join('')}
-                
                 <div id="mf-calc-res-${pIdx}" style="margin-top:10px; font-size:12px; border-top:1px dashed #ccc; padding-top:10px;"></div>
               </div>
-              </div>
-            </details>
-          `).join('')}
-        </div>
-        <button class="btn nutrition-cta mf-save-sticky" id="mf-save" style="margin-top:20px">Simpan Resep</button>
-      `;
+            </div>
+          </details>
+        `).join('')}
+      </div>
+      <button type="button" class="btn nutrition-cta mf-save-sticky" id="mf-save" style="margin-top:20px">Simpan Resep</button>
+    `;
 
-      modal(isEdit ? 'Edit Resep Campuran' : 'Buat Resep Campuran', formHTML, (b, close) => {
-        
-        // Fungsi untuk menghitung dan me-render hasil kalkulasi secara live
-        const updateCalculations = () => {
-          currentRecipe.phases.forEach((phase, pIdx) => {
-            const el = b.querySelector(`#mf-calc-res-${pIdx}`);
-            if (!el) return;
-            
-            const totalRatio = phase.items.reduce((a, c) => a + num(c.ratio), 0);
-            const totalMix = num(phase.dosePerPlant) * num(phase.population);
-            const totalWater = (num(phase.waterPerPlant) * num(phase.population)) / 1000;
-
-            if (totalMix <= 0) {
-              el.innerHTML = '<span class="muted">Masukkan dosis & populasi untuk melihat kalkulasi.</span>';
-              return;
-            }
-
-            let html = `<div class="mf-total-highlight"><span>Total Campuran</span><strong>${fmtNum(totalMix, 2)} g</strong><small>Total Air · ${fmtNum(totalWater, 2)} L</small></div>`;
-            html += `<div class="mf-composition-list">`;
-            phase.items.forEach(item => {
-              const fert = fertilizers.find(f => String(f.id) === String(item.fertId));
-              if (fert && totalRatio > 0) {
-                const reqGram = (num(item.ratio) / totalRatio) * totalMix;
-                html += `<div class="mf-composition-item"><span>${esc(fert.name)}</span><strong>${fmtNum(reqGram, 2)} g</strong></div>`;
-              }
-            });
-            html += `</div>`;
-            
-            // Peringatan ketidakcocokan
-            const warnings = NutritionEngine.checkIncompatibility(phase.items.map(i => fertilizers.find(f => String(f.id) === String(i.fertId))?.name).filter(Boolean));
-            if (warnings.length) {
-              html += `<div style="color:var(--red); font-size:10px; margin-top:6px;">⚠ ${warnings.join('<br>⚠ ')}</div>`;
-            }
-
-            el.innerHTML = html;
-          });
-        };
-
-        // Event listener untuk perubahan input secara langsung (tanpa perlu submit)
-        const bindLiveEvents = () => {
-          b.querySelectorAll('[data-p-input]').forEach(input => {
-            input.oninput = (e) => {
-              const pIdx = parseInt(e.target.dataset.pIdx);
-              const key = e.target.dataset.pInput;
-              currentRecipe.phases[pIdx][key] = e.target.value;
-              updateCalculations();
-            };
-          });
-
-          b.querySelectorAll('[data-i-input]').forEach(input => {
-            input.onchange = (e) => {
-              const pIdx = parseInt(e.target.dataset.pIdx);
-              const iIdx = parseInt(e.target.dataset.iIdx);
-              const key = e.target.dataset.iInput;
-              currentRecipe.phases[pIdx].items[iIdx][key] = e.target.value;
-              updateCalculations();
-            };
-          });
-
-          b.querySelectorAll('[data-add-item]').forEach(btn => {
-            btn.onclick = (e) => {
-              const pIdx = parseInt(e.target.dataset.addItem);
-              currentRecipe.phases[pIdx].items.push({ fertId: '', ratio: 1 });
-              renderForm(); // Re-render form
-            };
-          });
-
-          b.querySelectorAll('[data-del-item]').forEach(btn => {
-            btn.onclick = (e) => {
-              const [pIdx, iIdx] = e.target.dataset.delItem.split('-').map(Number);
-              currentRecipe.phases[pIdx].items.splice(iIdx, 1);
-              renderForm();
-            };
-          });
-
-          b.querySelectorAll('[data-del-phase]').forEach(btn => {
-            btn.onclick = (e) => {
-              const pIdx = parseInt(e.target.dataset.delPhase);
-              currentRecipe.phases.splice(pIdx, 1);
-              renderForm();
-            };
-          });
-        };
-
-        // --- Simpan Data ---
-        b.querySelector('#mf-name').oninput = (e) => currentRecipe.name = e.target.value;
-        b.querySelector('#mf-note').oninput = (e) => currentRecipe.note = e.target.value;
-
-        b.querySelector('#mf-add-phase').onclick = () => {
-          currentRecipe.phases.push({ id: uid('mfp'), name: 'Fase Baru', hstStart: 0, hstEnd: 0, dosePerPlant: 0, waterPerPlant: 0, population: season ? season.population : 0, items: [] });
-          renderForm();
-        };
-
-        b.querySelector('#mf-save').onclick = async () => {
-          if (!currentRecipe.name || !currentRecipe.name.trim()) return toast('Nama resep wajib diisi');
-          if (!Array.isArray(currentRecipe.phases) || !currentRecipe.phases.length) return toast('Resep minimal memiliki satu fase');
-          for (const phase of currentRecipe.phases) {
-            const hs=Number(phase.hstStart), he=Number(phase.hstEnd);
-            if (!phase.name || !Number.isInteger(hs) || !Number.isInteger(he) || hs<0 || he<hs || num(phase.dosePerPlant)<=0 || num(phase.waterPerPlant)<=0 || num(phase.population)<=0) return toast('Setiap fase harus memiliki HST valid, dosis/tanaman, volume air/tanaman, dan populasi lebih dari 0');
-            if (!Array.isArray(phase.items) || !phase.items.length || phase.items.some(i=>!i.fertId || num(i.ratio)<=0)) return toast('Setiap fase harus memiliki pupuk dan rasio lebih dari 0');
+    const updateCalculations = () => {
+      currentRecipe.phases.forEach((phase, pIdx) => {
+        const el = modalBody?.querySelector(`#mf-calc-res-${pIdx}`);
+        if (!el) return;
+        const totalRatio = phase.items.reduce((sum, item) => sum + num(item.ratio), 0);
+        const totalMix = num(phase.dosePerPlant) * num(phase.population);
+        const totalWater = (num(phase.waterPerPlant) * num(phase.population)) / 1000;
+        if (!Number.isFinite(totalMix) || totalMix <= 0) {
+          el.innerHTML = '<span class="muted">Masukkan dosis & populasi untuk melihat kalkulasi.</span>';
+          return;
+        }
+        let html = `<div class="mf-total-highlight"><span>Total Campuran</span><strong>${fmtNum(totalMix, 2)} g</strong><small>Total Air · ${fmtNum(totalWater, 2)} L</small></div><div class="mf-composition-list">`;
+        phase.items.forEach(item => {
+          const fert = fertilizers.find(f => String(f.id) === String(item.fertId));
+          if (fert && totalRatio > 0) {
+            const reqGram = (num(item.ratio) / totalRatio) * totalMix;
+            html += `<div class="mf-composition-item"><span>${esc(fert.name)}</span><strong>${fmtNum(reqGram, 2)} g</strong></div>`;
           }
-          try {
-            await put('mixed_recipes', currentRecipe);
-            close();
-            toast('Resep berhasil disimpan');
-            MixedFertilizer.render(mainContainer, season);
-          } catch(error) { console.error(error); toast('Resep gagal disimpan: '+(error.message||error)); }
-        };
-
-        bindLiveEvents();
-        updateCalculations();
+        });
+        html += '</div>';
+        const warnings = NutritionEngine.checkIncompatibility(phase.items.map(item => fertilizers.find(f => String(f.id) === String(item.fertId))?.name).filter(Boolean));
+        if (warnings.length) html += `<div style="color:var(--red);font-size:10px;margin-top:6px;">⚠ ${warnings.map(esc).join('<br>⚠ ')}</div>`;
+        el.innerHTML = html;
       });
+    };
+
+    const bindFormEvents = () => {
+      modalBody.querySelector('#mf-name').oninput = e => { currentRecipe.name = e.target.value; };
+      modalBody.querySelector('#mf-note').oninput = e => { currentRecipe.note = e.target.value; };
+      modalBody.querySelectorAll('[data-p-input]').forEach(input => {
+        input.oninput = e => {
+          const pIdx = Number(e.target.dataset.pIdx);
+          currentRecipe.phases[pIdx][e.target.dataset.pInput] = e.target.value;
+          updateCalculations();
+        };
+      });
+      modalBody.querySelectorAll('[data-i-input]').forEach(input => {
+        const updateItem = e => {
+          const pIdx = Number(e.target.dataset.pIdx), iIdx = Number(e.target.dataset.iIdx);
+          currentRecipe.phases[pIdx].items[iIdx][e.target.dataset.iInput] = e.target.value;
+          updateCalculations();
+        };
+        input.addEventListener('input', updateItem);
+        input.addEventListener('change', updateItem);
+      });
+      modalBody.querySelector('#mf-add-phase').onclick = () => {
+        currentRecipe.phases.push({ id: uid('mfp'), name: 'Fase Baru', hstStart: 0, hstEnd: 0, dosePerPlant: 0, waterPerPlant: 0, population: season ? num(season.population) : 0, items: [] });
+        renderForm('[data-p-input="name"][data-p-idx="' + (currentRecipe.phases.length - 1) + '"]');
+      };
+      modalBody.querySelectorAll('[data-add-item]').forEach(btn => {
+        btn.onclick = e => {
+          e.preventDefault();
+          const pIdx = Number(btn.dataset.addItem);
+          currentRecipe.phases[pIdx].items.push({ fertId: '', ratio: 1 });
+          renderForm('[data-add-item="' + pIdx + '"]');
+        };
+      });
+      modalBody.querySelectorAll('[data-del-item]').forEach(btn => {
+        btn.onclick = e => {
+          e.preventDefault();
+          const [pIdx, iIdx] = btn.dataset.delItem.split('-').map(Number);
+          currentRecipe.phases[pIdx].items.splice(iIdx, 1);
+          renderForm('[data-add-item="' + pIdx + '"]');
+        };
+      });
+      modalBody.querySelectorAll('[data-del-phase]').forEach(btn => {
+        btn.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const pIdx = Number(btn.dataset.delPhase);
+          currentRecipe.phases.splice(pIdx, 1);
+          renderForm('#mf-add-phase');
+        };
+      });
+      modalBody.querySelector('#mf-save').onclick = async () => {
+        const name = String(currentRecipe.name || '').trim();
+        if (!name) return toast('Nama resep wajib diisi');
+        if (!Array.isArray(currentRecipe.phases) || !currentRecipe.phases.length) return toast('Resep minimal memiliki satu fase');
+        for (const phase of currentRecipe.phases) {
+          const hs = Number(phase.hstStart), he = Number(phase.hstEnd);
+          const dose = Number(phase.dosePerPlant), water = Number(phase.waterPerPlant), population = Number(phase.population);
+          if (!phase.name || !Number.isInteger(hs) || !Number.isInteger(he) || hs < 0 || he < hs ||
+              !Number.isFinite(dose) || dose <= 0 || !Number.isFinite(water) || water <= 0 ||
+              !Number.isFinite(population) || population <= 0) {
+            return toast('Setiap fase harus memiliki HST valid, dosis/tanaman, volume air/tanaman, dan populasi lebih dari 0');
+          }
+          if (!Array.isArray(phase.items) || !phase.items.length) return toast('Setiap fase harus memiliki minimal satu pupuk');
+          for (const item of phase.items) {
+            const ratio = Number(item.ratio);
+            const exists = fertilizers.some(f => String(f.id) === String(item.fertId));
+            if (!item.fertId || !exists || !Number.isFinite(ratio) || ratio <= 0) {
+              return toast('Setiap komposisi harus memilih pupuk yang tersedia dan memiliki rasio lebih dari 0');
+            }
+          }
+        }
+        currentRecipe.name = name;
+        try {
+          await put('mixed_recipes', currentRecipe);
+          closeModal?.();
+          toast('Resep berhasil disimpan');
+          MixedFertilizer.render(mainContainer, season);
+        } catch(error) {
+          console.error(error);
+          toast('Resep gagal disimpan: ' + (error.message || error));
+        }
+      };
+      updateCalculations();
+    };
+
+    const renderForm = (focusSelector = null) => {
+      if (!modalBody) {
+        modal(isEdit ? 'Edit Resep Campuran' : 'Buat Resep Campuran', buildFormHTML(), (body, close) => {
+          modalBody = body;
+          modalDialog = body.closest('[role="dialog"]');
+          closeModal = close;
+          bindFormEvents();
+          if (focusSelector) modalBody.querySelector(focusSelector)?.focus();
+        });
+        return;
+      }
+      const dialogScroll = modalDialog?.scrollTop || 0;
+      const bodyScroll = modalBody.scrollTop || 0;
+      modalBody.innerHTML = buildFormHTML();
+      bindFormEvents();
+      if (modalDialog) modalDialog.scrollTop = dialogScroll;
+      modalBody.scrollTop = bodyScroll;
+      if (focusSelector) {
+        requestAnimationFrame(() => {
+          const target = modalBody?.querySelector(focusSelector);
+          if (target) {
+            target.focus();
+            target.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
     };
 
     renderForm();
