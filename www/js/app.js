@@ -78,6 +78,66 @@ function observeFertilizerPickers(){
 }
 observeFertilizerPickers();
 
+
+/* Shared ZPT picker with concentration status badge. */
+function enhanceZptPicker(select){
+  if(!select||select.dataset.zptPickerEnhanced==='1')return;
+  select.dataset.zptPickerEnhanced='1';
+  const wrap=document.createElement('div');wrap.className='zpt-picker';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='zpt-picker-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+  const updateLabel=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.querySelector('span').textContent=option?.textContent||'Pilih ZPT';
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  updateLabel();select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
+  const close=()=>{
+    const layer=document.getElementById('zpt-picker-layer');
+    if(layer){if(layer._escapeHandler)document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}
+    trigger.setAttribute('aria-expanded','false');
+  };
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');layer.id='zpt-picker-layer';layer.className='zpt-picker-overlay';
+    layer.innerHTML='<section class="zpt-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="zpt-picker-title"><header class="zpt-picker-header"><div><small>MASTER DATA ZPT</small><h3 id="zpt-picker-title">Pilih ZPT</h3></div><button type="button" class="zpt-picker-close" aria-label="Tutup">×</button></header><div class="zpt-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama ZPT..." aria-label="Cari ZPT"></div><div class="zpt-picker-options" role="radiogroup" aria-label="Daftar ZPT"></div></section>';
+    const list=layer.querySelector('.zpt-picker-options'),search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length)list.innerHTML='<p class="zpt-picker-empty">Belum ada produk ZPT di Master Data.</p>';
+    options.forEach(option=>{
+      const match=option.textContent.match(/^(.*?)\s*\((.*)\)\s*$/);
+      const name=(match?match[1]:option.textContent).trim();
+      const concentration=(match?match[2]:'').trim();
+      const missing=!concentration||/konsentrasi belum dicatat/i.test(concentration);
+      const row=document.createElement('label');row.className='zpt-picker-option';
+      const info=document.createElement('span');info.className='zpt-picker-info';
+      const title=document.createElement('strong');title.textContent=name;info.appendChild(title);
+      if(missing){const badge=document.createElement('small');badge.className='zpt-picker-missing';badge.textContent='Konsentrasi belum dicatat';info.appendChild(badge);}
+      else{const meta=document.createElement('small');meta.className='zpt-picker-concentration';meta.textContent=concentration;info.appendChild(meta);}
+      const radio=document.createElement('input');radio.type='radio';radio.name='zpt-picker-choice';radio.value=option.value;radio.checked=String(option.value)===String(select.value);
+      row.append(info,radio);list.appendChild(row);
+      row.dataset.search=(name+' '+concentration).toLocaleLowerCase('id-ID');
+      radio.addEventListener('change',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));updateLabel();close();trigger.focus();});
+    });
+    layer.querySelector('.zpt-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('id-ID');list.querySelectorAll('.zpt-picker-option').forEach(row=>row.hidden=!row.dataset.search.includes(q));});
+    document.body.appendChild(layer);trigger.setAttribute('aria-expanded','true');search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};
+    document.addEventListener('keydown',layer._escapeHandler);
+  });
+}
+function observeZptPickers(){
+  const scan=root=>{
+    if(root.nodeType!==1&&root!==document)return;
+    if(root.matches?.('select[data-zpt-picker]'))enhanceZptPicker(root);
+    root.querySelectorAll?.('select[data-zpt-picker]').forEach(enhanceZptPicker);
+  };
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeZptPickers();
+
 /* Foto komoditas realistis — satu file WebP per komoditas. */
 function cropPhoto(name, sizeClass=''){
   const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -821,7 +881,7 @@ const App = {
       row.className='field-row ppm-zpt-product-row';
       row.style.cssText='margin-bottom:8px';
       row.innerHTML=`
-        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product><option value="">— Pilih ZPT —</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
+        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product data-zpt-picker><option value="">Pilih ZPT</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Target</label><div class="nutrition-input-unit"><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"><span>ppm</span></div></div>
         <button type="button" class="btn small nutrition-trash" data-zpt-remove aria-label="Hapus ZPT" title="Hapus ZPT">▤</button>`;
       row.querySelector('[data-zpt-product]').value=defaults.zptId?String(defaults.zptId):'';
