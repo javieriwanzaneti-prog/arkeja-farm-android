@@ -14,7 +14,8 @@
 }
 @media(min-width:900px){
   .app{max-width:1000px;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
-}\n
+}
+
 @media(max-width:380px){
   .home-season-foot{flex-direction:column;gap:3px}
   .home-season h3{max-width:65%;font-size:18px}
@@ -620,5 +621,57 @@ body:has(#view #nut-content) #todayLine {
   #view:has(#rep-save-pdf) .btn-row,
   #view:has(#set-backup) .btn-row {
     gap: 12px;
+  }
+}
+
+
+/* R6.2 — pastikan konten mengikuti lebar viewport ponsel */
+html, body {
+  width: 100%;
+  max-width: 100%;
+}
+body {
+  overflow-x: hidden;
+}
+#app.app {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+#view.content {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-left: clamp(10px, 3.6vw, 16px);
+  padding-right: clamp(10px, 3.6vw, 16px);
+}
+#view.content > *,
+#view.content .card,
+#view.content .grid,
+#view.content .grid-2,
+#view.content .grid-3,
+#view.content .list-row {
+  min-width: 0;
+  max-width: 100%;
+}
+#view.content .table-wrap,
+#view.content .nutrition-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#view.content table {
+  max-width: 100%;
+}
+@media (max-width: 380px) {
+  #view.content {
+    padding-left: 10px;
+    padding-right: 10px;
   }
 }
