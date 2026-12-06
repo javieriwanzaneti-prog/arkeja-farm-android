@@ -61,6 +61,7 @@ const MixedFertilizer = {
     const fertilizers = await getAll('fertilizers');
     let modalBody = null;
     let modalDialog = null;
+    let closeModal = null;
 
     const buildFormHTML = () => `
       <div class="field">
