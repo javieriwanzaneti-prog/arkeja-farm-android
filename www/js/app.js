@@ -151,7 +151,7 @@ function enhanceInventoryPicker(select){
     trigger.querySelector('span').textContent=option?.textContent||(isMaster?'Pilih master produk':'Pilih jenis barang');
     trigger.classList.toggle('is-empty',!select.value);
   };
-  update();select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
+  update();select.addEventListener('change',update);select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
   const layerId='inventory-'+kind+'-picker-layer';
   const close=()=>{const layer=document.getElementById(layerId);if(layer){if(layer._escapeHandler)document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}trigger.setAttribute('aria-expanded','false');};
   trigger.addEventListener('click',()=>{
