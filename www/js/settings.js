@@ -84,9 +84,11 @@ const Settings = {
         let data;
         try { data=JSON.parse(fileText); }
         catch(parseError){ throw new Error('Isi file backup bukan JSON yang valid atau file terpotong.'); }
+        data=migrateBackupPayload(data);
         validateBackupPayload(data);
         const verification=await verifyBackupIntegrity(data), summary=verification.summary;
-        const detail=`${summary.totalRecords} baris data dari ${summary.storeCount} kelompok penyimpanan. `+
+        const migrationNotice=data.migrationInfo?.message ? data.migrationInfo.message+' ' : '';
+        const detail=migrationNotice+`${summary.totalRecords} baris data dari ${summary.storeCount} kelompok penyimpanan. `+
           (verification.legacy?'Backup format lama (tanpa checksum SHA-256). ':'Checksum SHA-256 valid. ')+
           'Restore akan mengganti seluruh data lokal. Lanjutkan?';
         confirmDialog(detail, async ()=>{
