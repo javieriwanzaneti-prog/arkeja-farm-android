@@ -537,26 +537,26 @@ const Settings = {
     const commodity = sop.commodityId ? (await getAll('commodities')).find(row=>String(row.id)===String(sop.commodityId)) : null;
     const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
-    const guidanceText=String(sop.description||'').replace(/\\r\\n?/g,'\\n').trim();
-    const guidanceParts=guidanceText ? guidanceText.split(/(?=Fase\\s+(?:Persemaian|Vegetatif(?:\\s+\\d+)?|Generatif)\\b)/i).map(x=>x.trim()).filter(Boolean) : [];
+    const guidanceText=String(sop.description||'').replace(/\r\n?/g,'\n').trim();
+    const guidanceParts=guidanceText ? guidanceText.split(/(?=Fase\s+(?:Persemaian|Vegetatif(?:\s+\d+)?|Generatif)\b)/i).map(x=>x.trim()).filter(Boolean) : [];
     const guidanceHtml=guidanceParts.length ? guidanceParts.map((part,index)=>{
-      const heading=part.match(/^(Fase\\s+(?:Persemaian|Vegetatif(?:\\s+\\d+)?|Generatif)[^\\n:]*)(?::?\\s*)/i);
+      const heading=part.match(/^(Fase\s+(?:Persemaian|Vegetatif(?:\s+\d+)?|Generatif)[^\n:]*)(?::?\s*)/i);
       const title=heading?.[1]||'Panduan Umum';
       const body=heading?part.slice(heading[0].length).trim():part;
-      const chunks=body.split(/\\n+/).map(x=>x.trim()).filter(Boolean);
+      const chunks=body.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       const numbered=[],bullets=[],paragraphs=[];
       chunks.forEach(line=>{
-        const numberedParts=line.split(/(?=\\s+\\d+[.)]\\s+)/).map(x=>x.trim()).filter(Boolean);
+        const numberedParts=line.split(/(?=\s+\d+[.)]\s+)/).map(x=>x.trim()).filter(Boolean);
         numberedParts.forEach(piece=>{
-          const n=piece.match(/^\\d+[.)]\\s*(.*)$/);
-          const b=piece.match(/^[•·▪-]\\s*(.*)$/);
-          const clean=(n?n[1]:b?b[1]:piece).replace(/(?:\\s*[·•-]\\s*){2,}$/g,'').trim();
+          const n=piece.match(/^\d+[.)]\s*(.*)$/);
+          const b=piece.match(/^[•·▪-]\s*(.*)$/);
+          const clean=(n?n[1]:b?b[1]:piece).replace(/(?:\s*[·•-]\s*){2,}$/g,'').trim();
           if(!clean)return;
           if(n) numbered.push(clean); else if(b) bullets.push(clean); else paragraphs.push(clean);
         });
       });
       return `<details class="sop-guidance-section" ${index===0?'open':''}><summary>${esc(title)}</summary><div class="sop-guidance-body">${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${numbered.length?`<ol>${numbered.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${bullets.length?`<ul>${bullets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></details>`;
-    }).join('') : (guidanceText?`<details class="sop-guidance-section" open><summary>Panduan SOP</summary><div class="sop-guidance-body">${guidanceText.split(/\\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div></details>`:'<p class="tiny muted">Belum ada deskripsi SOP.</p>');
+    }).join('') : (guidanceText?`<details class="sop-guidance-section" open><summary>Panduan SOP</summary><div class="sop-guidance-body">${guidanceText.split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div></details>`:'<p class="tiny muted">Belum ada deskripsi SOP.</p>');
     const itemCards=items.length ? items.map(it=>{
       const materials=Array.isArray(it.products)&&it.products.length?it.products.map(p=>[p.name,p.dose?String(p.dose):''].filter(Boolean).join(' ')).filter(Boolean):[it.productName,it.dose].filter(Boolean).join(' ');
       const detailParts=[materials, it.frequency, it.waterVolume].map(v=>String(v||'').trim()).filter(v=>v&&v!=='-');
