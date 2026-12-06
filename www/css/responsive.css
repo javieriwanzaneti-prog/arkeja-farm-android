@@ -1551,3 +1551,133 @@ body {
   .modal{padding:12px}
   .modal .card{max-height:92dvh;border-radius:20px!important}
 }
+
+
+/* R10.2 — Premium global modal system: typography, mobile viewport and touch comfort */
+:root {
+  --af-modal-font: Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --af-modal-ink: #26372b;
+  --af-modal-muted: #68766d;
+  --af-modal-green: #174d32;
+}
+.modal,
+.fert-picker-overlay,
+.zpt-picker-overlay {
+  font-family: var(--af-modal-font) !important;
+  font-style: normal !important;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(12, 27, 17, .58);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.modal .card {
+  width: min(100%, 480px);
+  max-height: min(92dvh, var(--af-modal-viewport-height, 92dvh));
+  margin: auto;
+  padding: 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5ece5 !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  color: var(--af-modal-ink) !important;
+  box-shadow: 0 18px 54px rgba(9, 31, 17, .24) !important;
+  font-family: var(--af-modal-font) !important;
+  font-style: normal !important;
+  -webkit-overflow-scrolling: touch;
+}
+.modal .card * {
+  font-family: var(--af-modal-font) !important;
+  font-style: normal !important;
+  text-align-last: auto;
+}
+.modal .card h2,
+.modal .card h3,
+.modal .card h4 {
+  color: var(--af-modal-green) !important;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -.25px;
+}
+.modal .card h2 { font-size: 19px; }
+.modal .card p,
+.modal .card label,
+.modal .card li { color: var(--af-modal-ink); line-height: 1.55; }
+.modal .card small { color: var(--af-modal-muted); line-height: 1.45; }
+.modal .card .field { margin: 13px 0; }
+.modal .card .field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
+.modal .card .field input,
+.modal .card .field select,
+.modal .card .field textarea {
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #d8e2d9;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--af-modal-ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.modal .card .field textarea { min-height: 88px; }
+.modal .card .btn-row { gap: 10px; margin-top: 14px; }
+.modal .card .btn-row .btn { min-width: 0; min-height: 44px; border-radius: 11px; font-weight: 700; }
+.modal .card [data-close] { flex: 0 0 38px; width: 38px; min-height: 38px; padding: 0; border-radius: 11px; }
+.modal :is(button, a, input, select, textarea):focus-visible,
+.fert-picker-overlay :is(button, input):focus-visible,
+.zpt-picker-overlay :is(button, input):focus-visible {
+  outline: 2px solid #287a3c;
+  outline-offset: 2px;
+}
+.fert-picker-dialog,
+.zpt-picker-dialog {
+  max-height: min(88dvh, var(--af-modal-viewport-height, 88dvh));
+  font-family: var(--af-modal-font) !important;
+  font-style: normal !important;
+}
+.fert-picker-dialog *,
+.zpt-picker-dialog * { font-family: var(--af-modal-font) !important; font-style: normal !important; }
+.fert-picker-overlay,
+.zpt-picker-overlay {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+}
+@media (max-width: 480px) {
+  .modal { align-items: center; }
+  .modal .card {
+    width: 100%;
+    max-height: min(92dvh, var(--af-modal-viewport-height, 92dvh));
+    padding: 17px;
+    border-radius: 18px !important;
+  }
+  .modal .card .btn-row { flex-wrap: wrap; }
+  .modal .card .btn-row .btn { flex: 1 1 120px; }
+  .fert-picker-overlay,
+  .zpt-picker-overlay { align-items: flex-end; padding: 0; }
+  .fert-picker-dialog,
+  .zpt-picker-dialog {
+    width: 100%;
+    max-height: min(88dvh, var(--af-modal-viewport-height, 88dvh));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 22px 22px 0 0;
+  }
+}
+@media (max-width: 360px) {
+  .modal .card { padding: 14px; }
+  .modal .card .btn-row { flex-direction: column; }
+  .modal .card .btn-row .btn { width: 100%; flex-basis: auto; }
+}
