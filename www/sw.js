@@ -1,5 +1,5 @@
 /* ARKEJA FARM — cache ketat, timeout jaringan, fallback offline */
-const CACHE = 'arkeja-v25';
+const CACHE = 'arkeja-v26';
 const NETWORK_TIMEOUT_MS = 3500;
 const ASSETS = [
   './', './index.html', './manifest.json', './offline.html', './icon-192.png', './icon-512.png',
@@ -24,7 +24,7 @@ const ASSETS = [
   './js/nutrition-engine.js','./js/advanced-nutrition.js','./js/calculator.js','./js/monitoring.js',
   './js/irrigation.js','./js/pest-disease.js','./js/financial.js',
   './js/inventory.js','./js/harvest.js','./js/analytics.js',
-  './js/pdf-export.js','./js/filesystem-bridge.bundle.js','./js/reports.js','./js/settings.js','./js/mixed-fertilizer.js','./js/router.js','./js/app.js'
+  './js/pdf-export.js','./js/filesystem-bridge.bundle.js','./js/local-notification-bridge.bundle.js','./js/activity-notifications.js','./js/reports.js','./js/settings.js','./js/mixed-fertilizer.js','./js/router.js','./js/app.js'
 ];
 
 // Instalasi baru hanya boleh aktif setelah seluruh aset inti berhasil masuk cache.
