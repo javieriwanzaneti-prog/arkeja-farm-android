@@ -20,7 +20,14 @@ const App = {
       await openDB();
       await seedIfEmpty();
       await migrateLegacyLocalStorage();
-      if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+      // Sinkronisasi notifikasi bersifat tambahan; kegagalannya tidak boleh
+      // menghentikan inisialisasi modul utama atau membuat data tidak dapat diakses.
+      if(window.ActivityNotifications){
+        try { await ActivityNotifications.reconcile(); }
+        catch(notificationError){
+          console.warn('Sinkronisasi pengingat gagal; aplikasi tetap dijalankan:',notificationError);
+        }
+      }
       // Pilih musim aktif
       let active = Prefs.get('activeSeasonId', null);
       if(!active){
