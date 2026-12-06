@@ -634,7 +634,6 @@ body {
   overflow-x: hidden;
 }
 #app.app {
-  display: block;
   width: 100%;
   max-width: 560px;
   min-width: 0;
@@ -668,6 +667,9 @@ body {
 }
 #view.content table {
   max-width: 100%;
+}
+@media (max-width: 639px) {
+  #app.app { display: block; }
 }
 @media (max-width: 380px) {
   #view.content {
