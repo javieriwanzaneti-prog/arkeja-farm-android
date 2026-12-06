@@ -1361,3 +1361,92 @@ body {
 @media(max-width:330px){
   #view .settings-master-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* R9.5 — shared premium fertilizer selection modal */
+.fert-picker{position:relative;width:100%;min-width:0}
+.fert-picker-native{display:none!important}
+.fert-picker-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-width:0;min-height:44px;padding:10px 12px;
+  border:1px solid #dce7de;border-radius:11px;background:#fff;
+  color:#263c2d;text-align:left;font:500 13px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-shadow:0 1px 3px #183c2010;
+}
+.fert-picker-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fert-picker-trigger.is-empty{color:#78857b;font-weight:450}
+.fert-picker-trigger svg{
+  display:block;flex:0 0 17px;width:17px;height:17px;fill:none;stroke:#43805a;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+.fert-picker-trigger:focus-visible{outline:2px solid #78a986;outline-offset:2px}
+.fert-picker-overlay{
+  position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:#10231980;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.fert-picker-dialog{
+  display:flex;flex-direction:column;width:min(100%,460px);max-height:min(82dvh,680px);
+  overflow:hidden;border:1px solid #e7eee8;border-radius:22px;background:#fff;
+  box-shadow:0 22px 65px #071b1040;color:#24352a;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-style:normal;
+}
+.fert-picker-header{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:20px 20px 15px;border-bottom:1px solid #f0f3f0;
+}
+.fert-picker-header small{
+  display:block;margin-bottom:5px;color:#6b8a72;font-size:9px;
+  font-weight:800;letter-spacing:1px;font-style:normal;
+}
+.fert-picker-header h3{
+  margin:0;color:#174d32;font-size:17px;line-height:1.3;
+  font-weight:750;font-style:normal;letter-spacing:-.2px;
+}
+.fert-picker-close{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  padding:0;border:1px solid #e9eeea;border-radius:50%;background:#f7f9f7;
+  color:#64736a;font:400 24px/1 Inter,ui-sans-serif,system-ui,sans-serif;
+}
+.fert-picker-search{
+  display:flex;align-items:center;gap:9px;margin:14px 16px 8px;padding:0 12px;
+  min-height:42px;border:1px solid #e3ebe4;border-radius:11px;background:#f8faf8;
+}
+.fert-picker-search svg{
+  display:block;flex:0 0 17px;width:17px;height:17px;fill:none;stroke:#789080;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+.fert-picker-search input{
+  width:100%;min-width:0;padding:9px 0;border:0;outline:0;background:transparent;
+  color:#263c2d;font:400 13px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;
+}
+.fert-picker-search input::placeholder{color:#9aa69d}
+.fert-picker-options{overflow:auto;overscroll-behavior:contain;padding:4px 16px 14px}
+.fert-picker-option{
+  display:flex;align-items:center;gap:13px;min-height:52px;padding:10px 8px;
+  border-bottom:1px solid #f0f3f0;color:#34483a;
+  font:600 13px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;
+  font-style:normal;cursor:pointer;
+}
+.fert-picker-option:last-child{border-bottom:0}
+.fert-picker-option[hidden]{display:none}
+.fert-picker-option input[type="radio"]{
+  appearance:none;-webkit-appearance:none;display:grid;place-content:center;
+  flex:0 0 18px;width:18px;height:18px;margin:0;
+  border:1.5px solid #aab9ad;border-radius:50%;background:#fff;
+  accent-color:#287a3c;
+}
+.fert-picker-option input[type="radio"]::before{
+  content:"";width:8px;height:8px;border-radius:50%;background:#287a3c;
+  transform:scale(0);transition:transform .12s ease;
+}
+.fert-picker-option input[type="radio"]:checked{border-color:#287a3c;border-width:1.5px}
+.fert-picker-option input[type="radio"]:checked::before{transform:scale(1)}
+.fert-picker-option:has(input:checked){color:#185b37;background:#f8fbf8}
+.fert-picker-empty{margin:0;padding:22px 8px;color:#829087;text-align:center;font-size:12px}
+@media(max-width:420px){
+  .fert-picker-overlay{align-items:flex-end;padding:0}
+  .fert-picker-dialog{width:100%;max-height:86dvh;border-radius:22px 22px 0 0}
+  .fert-picker-header{padding:18px 18px 14px}
+  .fert-picker-options{padding-right:14px;padding-left:14px}
+}
