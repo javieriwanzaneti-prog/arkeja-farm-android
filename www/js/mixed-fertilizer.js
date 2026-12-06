@@ -106,7 +106,7 @@ const MixedFertilizer = {
                 
                 ${phase.items.map((item, iIdx) => `
                   <div class="mf-product-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
-                    <select data-i-input="fertId" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:2; padding:6px; font-size:12px;">
+                    <select data-i-input="fertId" data-fertilizer-picker data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:2; padding:6px; font-size:12px;">
                       <option value="">— Pilih Pupuk —</option>
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
