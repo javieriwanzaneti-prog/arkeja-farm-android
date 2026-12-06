@@ -625,6 +625,113 @@ body:has(#view #nut-content) #todayLine {
 }
 
 
+/* ARKEJA FARM — Nutrisi Clean Smart Farming UI */
+#view:has(#nut-content) .nutrition-trash{width:34px;min-width:34px;height:36px;padding:0;display:grid;place-items:center;border:1px solid #e7ebe7;background:#f6f8f6;color:#7b857b;border-radius:9px}
+#view:has(#nut-content) .nutrition-trash:active,#view:has(#nut-content) .nutrition-trash:focus-visible{color:#b42318;background:#fff1f0;border-color:#f2c7c4}
+#view:has(#nut-content) .nutrition-add{background:#fff;color:#246b37;border:1px dashed #287a3c;border-radius:999px;min-height:38px;padding:7px 14px;font-weight:700}
+#view:has(#nut-content) .nutrition-cta{background:linear-gradient(135deg,#ff8a24 0%,#ed5b00 100%);color:#fff;border:0;border-radius:12px;box-shadow:0 5px 12px #e86a1833;font-weight:800;min-height:44px}
+#view:has(#nut-content) .nutrition-save{background:#fff;color:#216b36;border:1.5px solid #216b36;border-radius:11px;font-weight:700}
+#view:has(#nut-content) .nutrition-summary{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:#e8f7ed;border:1px solid #d2edda;color:#64756a}
+#view:has(#nut-content) .nutrition-summary strong{font-size:25px;line-height:1.2;color:#145b35;font-weight:850}
+#view:has(#nut-content) .nutrition-summary small{font-size:11px;color:#718176}
+#view:has(#nut-content) .nutrition-target-field label{font-size:10px;color:#7b857b;font-weight:700}
+#view:has(#nut-content) .nutrition-input-unit{position:relative}
+#view:has(#nut-content) .nutrition-input-unit input{padding-right:42px;background:#fff;border:1px solid #e1e7e1;font-weight:750;color:#20251f}
+#view:has(#nut-content) .nutrition-input-unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;color:#9aa39a;pointer-events:none}
+#view:has(#nut-content) .nutrition-product-row{padding:10px 38px 3px 9px;border:1px solid #edf0ed;border-radius:11px;background:#fff;position:relative}
+#view:has(#nut-content) .nutrition-product-row.stock-a{border-left:4px solid #3182ce}
+#view:has(#nut-content) .nutrition-product-row.stock-b{border-left:4px solid #ed922e}
+#view:has(#nut-content) .nutrition-product-row [data-remove]{position:absolute;right:5px;top:8px}
+#view:has(#nut-content) .nutrition-product-row [data-stock]{border-radius:8px}
+
+
+/* Mixed fertilizer recipe cards and editor */
+#view:has(#nut-content) .mf-recipe-card{display:flex;align-items:center;gap:8px;margin:9px 0;padding:10px;background:#fff;border:1px solid #edf1ed;border-radius:13px;box-shadow:0 3px 12px #1b35200b}
+#view:has(#nut-content) .mf-recipe-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left}
+#view:has(#nut-content) .mf-recipe-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#eaf5ed;font-size:20px}
+#view:has(#nut-content) .mf-recipe-copy{display:grid;gap:3px;min-width:0}
+#view:has(#nut-content) .mf-recipe-copy strong{font-size:13px}
+#view:has(#nut-content) .mf-recipe-copy small{font-size:10px;color:#879187}
+#view:has(#nut-content) .mf-recipe-chevron{font-size:23px;color:#879187}
+#view:has(#nut-content) .mf-recipe-actions{display:flex;align-items:center;gap:5px}
+#view:has(#nut-content) .mf-schedule{background:#fff8ee;color:#a85b13;border:1px solid #f2d7b5}
+#modal-root .mf-phase-card{padding:0!important;margin:10px 0!important;border:1px solid #e4ebe4!important;border-radius:13px!important;background:#fff!important;overflow:hidden}
+#modal-root .mf-phase-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;cursor:pointer;list-style:none;background:#f7faf7}
+#modal-root .mf-phase-summary::-webkit-details-marker{display:none}
+#modal-root .mf-phase-summary>span{display:grid;gap:3px}
+#modal-root .mf-phase-summary small{font-size:10px;color:#879187}
+#modal-root .mf-phase-delete{font-size:10px;color:#bd7772;padding:5px 7px}
+#modal-root .mf-phase-body{padding:12px}
+#modal-root .mf-hst-range{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:5px}
+#modal-root .mf-hst-range span{text-align:center;color:#9aa39a}
+#modal-root .mf-total-highlight{display:grid;gap:2px;margin:8px 0;padding:12px;background:#e8f7ed;border-radius:11px;color:#64756a}
+#modal-root .mf-total-highlight strong{font-size:23px;color:#145b35;font-weight:850}
+#modal-root .mf-total-highlight small{font-size:11px;color:#718176}
+#modal-root .mf-composition-list{display:grid;gap:5px;margin:8px 0}
+#modal-root .mf-composition-item{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#f7f9f7;border-radius:8px;font-size:11px}
+#modal-root .mf-composition-item strong{white-space:nowrap}
+#modal-root .mf-save-sticky{position:sticky;bottom:0;width:100%;z-index:5;margin-top:12px!important}
+
+
+/* Multi-product and AB Mix Pro result hierarchy */
+#view:has(#nut-content) .nutrition-table-wrap{overflow-x:auto;border-radius:11px;border:1px solid #edf1ed}
+#view:has(#nut-content) .nutrition-result-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+#view:has(#nut-content) .nutrition-result-table th{padding:9px 7px;background:#f5f8f5;color:#68766c;text-align:right;border:0}
+#view:has(#nut-content) .nutrition-result-table th:first-child,#view:has(#nut-content) .nutrition-result-table td:first-child{text-align:left}
+#view:has(#nut-content) .nutrition-result-table td{padding:8px 7px;text-align:right;border:0;font-variant-numeric:tabular-nums}
+#view:has(#nut-content) .nutrition-result-table tbody tr:nth-child(even){background:#f7f9f7}
+#view:has(#nut-content) .difference-badge{display:inline-block;padding:3px 7px;border-radius:99px;font-weight:800}
+#view:has(#nut-content) .difference-badge.is-negative{background:#fff0ef;color:#b42318}
+#view:has(#nut-content) .difference-badge.is-positive{background:#fff3e4;color:#a85b13}
+#view:has(#nut-content) .difference-badge.is-balanced{background:#e8f7ed;color:#176b37}
+#view:has(#nut-content) .nutrition-dose-list{display:grid;gap:7px}
+#view:has(#nut-content) .nutrition-dose-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:10px;background:#f7f9f7;border:1px solid #edf1ed;border-radius:10px}
+#view:has(#nut-content) .nutrition-dose-card strong{font-size:12px}
+#view:has(#nut-content) .nutrition-dose-card span{grid-column:1;color:#778278;font-size:10px}
+#view:has(#nut-content) .nutrition-dose-card b{grid-column:2;grid-row:1/3;align-self:center;font-size:13px;color:#145b35}
+#view:has(#nut-content) .nutrition-sop-card{background:#fff;border:1px solid #edf1ed;border-radius:13px;box-shadow:0 4px 14px #1b35200b}
+#view:has(#nut-content) .nutrition-hst-row>.field{flex:1;min-width:0}
+#view:has(#nut-content) .nutrition-dual-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#view:has(#nut-content) .nutrition-dual-actions>*{width:100%;min-width:0}
+#view:has(#nut-content) .abmix-formula-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+#view:has(#nut-content) .abmix-formula-card{display:grid;gap:5px;padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #dbeafe}
+#view:has(#nut-content) .abmix-formula-card.stock-b{background:#fff5e9;border-color:#f9dfbd}
+#view:has(#nut-content) .abmix-formula-card span{font-size:11px;font-weight:800;color:#276aa2}
+#view:has(#nut-content) .abmix-formula-card.stock-b span{color:#a85b13}
+#view:has(#nut-content) .abmix-formula-card strong{font-size:20px;color:#173c60;overflow-wrap:anywhere}
+#view:has(#nut-content) .abmix-formula-card.stock-b strong{color:#7e4b18}
+#view:has(#nut-content) .abmix-safety{background:#fff4d6;border:1px solid #f3d27b;color:#694b12;font-weight:600;border-radius:12px}
+@media(max-width:380px){#view:has(#nut-content) .nutrition-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+
+/* Nutrition history cards */
+#view:has(#nut-content) .history-row{position:relative;display:flex;align-items:center;gap:7px;margin:9px 0;padding:9px 8px 9px 12px;background:#fff;border:1px solid #edf1ed;border-radius:12px;box-shadow:0 3px 12px #1b35200b;overflow:hidden}
+#view:has(#nut-content) .history-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#3b82b8}
+#view:has(#nut-content) .history-row[data-history-type="abmix-multi-product"]:before{background:#ed922e}
+#view:has(#nut-content) .history-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;padding:2px}
+#view:has(#nut-content) .history-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:11px;background:#eaf3fc;color:#276aa2;font-size:20px}
+#view:has(#nut-content) .history-icon.is-orange{background:#fff1df;color:#bd6815}
+#view:has(#nut-content) .history-copy{display:grid;gap:3px;min-width:0}
+#view:has(#nut-content) .history-copy strong{font-size:13px;font-weight:800}
+#view:has(#nut-content) .history-copy small{font-size:10px;color:#9ca3af}
+#view:has(#nut-content) .history-copy .history-summary{color:#68766c}
+#view:has(#nut-content) .history-chevron{font-size:23px;color:#9aa49a}
+#view:has(#nut-content) .history-delete{width:31px;height:33px;flex:0 0 31px;border-radius:8px;background:#f7f9f7;color:#899389;font-size:15px}
+#view:has(#nut-content) .history-delete:active{background:#fff0ef;color:#b42318}
+#view:has(#nut-content) .history-empty{text-align:center;padding:26px 14px;background:#fff;border:1px dashed #dce6dc;border-radius:14px}
+#view:has(#nut-content) .history-empty-icon{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 12px;border-radius:19px;background:#eaf5ed;color:#287a3c;font-size:32px}
+#view:has(#nut-content) .history-empty p{font-size:12px;color:#7b857b;margin:5px 0 14px}
+
+
+/* PPM and ZPT detailed result cards */
+#view:has(#nut-content) .zpt-result-list{display:grid;gap:8px}
+#view:has(#nut-content) .zpt-result-card{display:grid;gap:4px;padding:11px 12px;background:#f8faf8;border:1px solid #e9efe9;border-radius:11px}
+#view:has(#nut-content) .zpt-result-card strong{font-size:13px;color:#263326}
+#view:has(#nut-content) .zpt-result-card small{font-size:10px;color:#879187}
+#view:has(#nut-content) .zpt-result-card b{justify-self:start;padding:4px 9px;background:#e4f5e8;color:#176b37;border-radius:99px;font-size:13px}
+#view:has(#nut-content) .nutrition-example{margin:9px 0;padding:9px 11px;background:#f5f7f5;border:1px solid #edf0ed;border-radius:9px;color:#7a847a;font-size:11px}
+
+
 /* R6.2 — pastikan konten mengikuti lebar viewport ponsel */
 html, body {
   width: 100%;
