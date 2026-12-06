@@ -33,3 +33,78 @@ h3{font-size:15px}
 .center{text-align:center}
 .hidden{display:none !important}
 footer{text-align:center;color:#9aa39a;font-size:10px;padding:16px 0}
+
+/* Global ARKEJA FARM header — organic leaf texture and soft wave */
+.top{
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(118deg,#174b2a 0%,#23783c 56%,#20a05a 100%);
+  padding:17px 18px 30px;
+  border-radius:0 0 34px 18px;
+  clip-path:ellipse(125% 100% at 48% 0%);
+}
+.top:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.085;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140' viewBox='0 0 180 140'%3E%3Cg fill='none' stroke='%23e3ffe6' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-12 112C18 86 35 58 65 17M16 93C4 69 10 48 36 37C40 62 33 81 16 93ZM24 82C45 78 60 60 62 37C42 39 27 55 24 82ZM83 143C105 108 121 76 153 32M101 111C82 89 87 66 111 53C119 76 114 96 101 111ZM112 94C136 91 151 73 153 49C132 51 116 68 112 94ZM126 140C143 121 157 104 190 86'/%3E%3Cpath d='M16 93L36 37M24 82L62 37M101 111L111 53M112 94L153 49M-5 22C25 39 45 45 72 42M80 8C108 26 130 27 164 12' opacity='.65'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:180px 140px;
+  background-repeat:repeat;
+}
+.top:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:190px;
+  height:130px;
+  right:-50px;
+  top:18px;
+  border-radius:50%;
+  background:#a5f36a;
+  filter:blur(58px);
+  opacity:.22;
+  pointer-events:none;
+}
+.brand{position:relative;z-index:1;gap:11px}
+.brand-name{letter-spacing:.25px;font-size:14px}
+.season-picker{position:relative;z-index:1;max-width:44%;min-width:0}
+.season-picker select{
+  width:100%;
+  max-width:160px;
+  appearance:none;
+  padding:8px 27px 8px 10px;
+  border-radius:12px;
+  background-color:#ffffff2e;
+  color:#fff;
+  border:1px solid #ffffff55;
+  font-size:11px;
+  font-weight:700;
+}
+.season-picker option{color:#203326;background:#fff}
+#greeting-wrap{position:relative;z-index:1;margin-top:17px}
+#greeting{
+  font-size:23px;
+  font-weight:850;
+  letter-spacing:-.55px;
+  line-height:1.12;
+  text-shadow:0 2px 14px #092d1730;
+}
+#todayLine{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:7px;
+  color:#e1ffb7;
+  font-size:12px;
+  font-weight:650;
+}
+@media(max-width:380px){
+  .top{padding:15px 14px 27px}
+  .brand{gap:8px}
+  .brand small{font-size:9px}
+  .season-picker select{max-width:130px;font-size:10px}
+  #greeting{font-size:21px}
+}
