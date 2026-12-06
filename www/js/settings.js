@@ -96,10 +96,10 @@ const Settings = {
             const saved=await saveBackupFile(safety,`arkeja-pre-restore-${todayISO()}.json`);
             safetyMessage=` Backup pengaman: ${saved.location||'Download'}.`;
           } catch(saveError) {
-            // Gagal menyimpan backup pengaman tidak boleh membatalkan restore.
-            // Restore IndexedDB tetap dijalankan dalam satu transaksi atomik.
-            console.warn('Backup pengaman sebelum restore gagal:',saveError);
-            safetyMessage=' Peringatan: backup pengaman otomatis tidak berhasil disimpan.';
+            // Jangan mengganti data aktif jika backup pengaman gagal dibuat/disimpan.
+            console.error('Backup pengaman sebelum restore gagal; restore dibatalkan:',saveError);
+            toast('Restore dibatalkan. Backup pengaman gagal disimpan, sehingga data saat ini tetap dipertahankan. '+(saveError.message||''));
+            return;
           }
           try {
             await restoreAll(data);
