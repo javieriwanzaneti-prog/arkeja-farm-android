@@ -252,53 +252,53 @@ const App = {
   async renderCultivation(container, season){
     const lands = await getAll('lands');
     const seasons = await getAll('seasons');
-    container.innerHTML = \`
+    container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Lahan</h3><button class="btn small cultivation-add" id="land-add">+ Lahan</button></div>
-        \${lands.length ? \`
+        ${lands.length ? `
           <div class="land-list-compact" id="land-list-compact">
-            \${lands.map((l,index)=>\`
-              <div class="list-row cultivation-row land-compact-row \${index>=2?'land-row-hidden':''}">
+            ${lands.map((l,index)=>`
+              <div class="list-row cultivation-row land-compact-row ${index>=2?'land-row-hidden':''}">
                 <div class="land-info">
-                  <strong>\${esc(l.name)}</strong>
+                  <strong>${esc(l.name)}</strong>
                   <div class="land-meta">
-                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 8h16M20 5v14M8 5v6m8-6v6"/></svg>\${fmtNum(l.area)} m²</span>
-                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-4 5 7H3Z"/><path d="M5 20h14"/></svg>\${esc(l.soilType||'—')}</span>
-                    <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>\${esc(l.ph||'—')}</b></span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 8h16M20 5v14M8 5v6m8-6v6"/></svg>${fmtNum(l.area)} m²</span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-4 5 7H3Z"/><path d="M5 20h14"/></svg>${esc(l.soilType||'—')}</span>
+                    <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>${esc(l.ph||'—')}</b></span>
                   </div>
                 </div>
                 <div class="land-actions">
-                  <button class="btn small cultivation-start" data-land-season="\${l.id}">Mulai Musim</button>
-                  <details class="land-action-menu"><summary aria-label="Aksi lahan" title="Aksi lahan">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-land="\${l.id}" aria-label="Hapus lahan \${esc(l.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus lahan</button></div></details>
+                  <button class="btn small cultivation-start" data-land-season="${l.id}">Mulai Musim</button>
+                  <details class="land-action-menu"><summary aria-label="Aksi lahan" title="Aksi lahan">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus lahan</button></div></details>
                 </div>
-              </div>\`).join('')}
+              </div>`).join('')}
           </div>
-          \${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
-        \` : '<div class="empty">Belum ada lahan.</div>'}
+          ${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
+        ` : '<div class="empty">Belum ada lahan.</div>'}
       </div>
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Musim Tanam</h3><button class="btn small cultivation-add" id="season-add">+ Musim</button></div>
-        \${seasons.length ? seasons.map(s=>\`
+        ${seasons.length ? seasons.map(s=>`
           <div class="list-row cultivation-row season-cultivation-row">
             <div class="season-cultivation-main">
-              <span class="season-thumb">\${cropPhoto(s.commodityName,'cultivation-crop-photo')}</span>
+              <span class="season-thumb">${cropPhoto(s.commodityName,'cultivation-crop-photo')}</span>
               <div class="season-card-info">
-                <strong>\${esc(s.commodityName)}</strong>
+                <strong>${esc(s.commodityName)}</strong>
                 <div class="season-meta">
-                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>\${esc(s.landName)}</span>
-                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam \${fmtDate(s.plantingDate)}</span>
-                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>\${esc(s.varietyName||'Varietas belum diatur')}</span>
-                  <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>\${fmtNum(s.population||0)}</b></span>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
+                  <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
                 </div>
               </div>
             </div>
             <div class="season-card-actions">
-              \${String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':\`<button class="btn small outline" data-activate="\${s.id}">Pilih</button>\`}
-              <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-season="\${s.id}" aria-label="Hapus musim \${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
+              ${String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`}
+              <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
             </div>
-          </div>\`).join('') : '<div class="empty">Belum ada musim.</div>'}
+          </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
       </div>
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
@@ -313,16 +313,16 @@ const App = {
           <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v17H7zM10 8h4M10 12h4M10 16h4"/><path d="m4 7 1 1 2-2"/></svg></span><strong>SOP</strong></button>
         </div>
       </div>
-      \${season ? \`<div class="card cultivation-active-summary">
-        <div class="cultivation-summary-head"><div><small>MUSIM TANAM AKTIF</small><h3>\${esc(season.commodityName)}</h3><span>\${esc(season.varietyName||'Varietas belum diatur')}</span></div><strong class="cultivation-hst-badge">\${esc(CropEngine.ageLabel(season))}<b>\${CropEngine.hstOf(season)}</b></strong></div>
+      ${season ? `<div class="card cultivation-active-summary">
+        <div class="cultivation-summary-head"><div><small>MUSIM TANAM AKTIF</small><h3>${esc(season.commodityName)}</h3><span>${esc(season.varietyName||'Varietas belum diatur')}</span></div><strong class="cultivation-hst-badge">${esc(CropEngine.ageLabel(season))}<b>${CropEngine.hstOf(season)}</b></strong></div>
         <div class="cultivation-summary-grid">
-          <div><small>Komoditas</small><strong>\${esc(season.commodityName)}</strong></div>
-          <div><small>Varietas</small><strong>\${esc(season.varietyName||'—')}</strong></div>
-          <div><small>Luas lahan</small><strong>\${fmtNum(season.area)} m²</strong></div>
-          <div><small>Populasi</small><strong>\${fmtNum(season.population||0)} tanaman</strong></div>
+          <div><small>Komoditas</small><strong>${esc(season.commodityName)}</strong></div>
+          <div><small>Varietas</small><strong>${esc(season.varietyName||'—')}</strong></div>
+          <div><small>Luas lahan</small><strong>${fmtNum(season.area)} m²</strong></div>
+          <div><small>Populasi</small><strong>${fmtNum(season.population||0)} tanaman</strong></div>
         </div>
-      </div>\` : ''}
-      <footer>Pilih musim aktif untuk modul analisis yang akurat.</footer>\`;
+      </div>` : ''}
+      <footer>Pilih musim aktif untuk modul analisis yang akurat.</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
     container.querySelectorAll('[data-activate]').forEach(b=>b.onclick = ()=> {
       Prefs.set('activeSeasonId', b.dataset.activate); App.updateHeader(); Router.render(); toast('Musim aktif diganti');
