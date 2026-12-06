@@ -32,10 +32,10 @@ const Inventory = {
     $('#inv-add').onclick = async () => {
       const catalog=await ProductMapping.catalog();
       modal('Tambah Barang', `
-      <div class="field"><label>Nama</label><input id="iv-name"></div>
-      <div class="field"><label>Jenis</label><select id="iv-type">
-        <option>Pupuk</option><option>Pestisida</option><option>ZPT</option><option>Benih</option><option>Peralatan</option><option>Bahan pendukung</option></select></div>
-      <div class="field"><label>Hubungkan ke Master Produk (opsional)</label><select id="iv-product"><option value="">— Belum dipetakan —</option>${catalog.map(p=>`<option value="${esc(p.productId)}" data-type="${ProductMapping.inventoryType(p.masterType)}">${esc(p.name)} · ${p.masterType==='fertilizer'?'Pupuk':p.masterType==='pesticide'?'Pestisida':'ZPT'}</option>`).join('')}</select><small class="muted">Pemetaan berdasarkan ID lebih aman daripada kesamaan nama.</small></div>
+      <div class="field"><label>Nama barang</label><input id="iv-name" placeholder="Masukkan nama barang"></div>
+      <div class="field"><label>Jenis barang</label><select id="iv-type" data-inventory-picker="type">
+        <option value="Pupuk">Pupuk</option><option value="Pestisida">Pestisida</option><option value="ZPT">ZPT</option><option value="Benih">Benih</option><option value="Peralatan">Peralatan</option><option value="Bahan pendukung">Bahan pendukung</option></select></div>
+      <div class="field"><label>Master produk <small class="muted">(opsional)</small></label><select id="iv-product" data-inventory-picker="master"><option value="">Belum dipetakan</option>${catalog.map(p=>{const type=ProductMapping.inventoryType(p.masterType);const label=p.masterType==='fertilizer'?'Pupuk':p.masterType==='pesticide'?'Pestisida':'ZPT';return `<option value="${esc(p.productId)}" data-name="${esc(p.name)}" data-type="${type}" data-type-label="${label}">${esc(p.name)} · ${label}</option>`;}).join('')}</select><small class="muted">Pemetaan berdasarkan ID produk agar identitas tetap akurat.</small></div>
       <div class="field-row">
         <div class="field"><label>Stok awal</label><input id="iv-stock" type="number" step="0.01" value="0"></div>
         <div class="field"><label>Satuan</label><select id="iv-unit"><option value="g">Gram</option><option value="kg" selected>Kg</option><option value="ml">Ml</option></select></div>
@@ -45,7 +45,7 @@ const Inventory = {
         <div class="field"><label>Stok min</label><input id="iv-min" type="number" value="0"></div>
       </div>
       <button class="btn" id="iv-save">Simpan</button>`, (b,close)=>{
-        b.querySelector('#iv-product').onchange=()=>{const opt=b.querySelector('#iv-product').selectedOptions[0];if(opt?.dataset.type)b.querySelector('#iv-type').value=opt.dataset.type;};
+        b.querySelector('#iv-product').onchange=()=>{const opt=b.querySelector('#iv-product').selectedOptions[0];if(opt?.dataset.type){b.querySelector('#iv-type').value=opt.dataset.type;b.querySelector('#iv-type').dispatchEvent(new Event('change',{bubbles:true}));}if(opt?.dataset.name)b.querySelector('#iv-name').value=opt.dataset.name;};
         bindOnce(b.querySelector('#iv-save'), async ()=>{
           const save=b.querySelector('#iv-save');
           try { const initialStock=num(b.querySelector('#iv-stock').value), initialPurchase=num(b.querySelector('#iv-price').value); if(initialStock<0||initialPurchase<0)return toast('Stok dan total pembelian tidak boleh negatif'); if(initialPurchase>0&&initialStock<=0)return toast('Stok awal harus lebih dari 0 jika total harga pembelian diisi'); const productId=b.querySelector('#iv-product').value||''; await ProductMapping.assertAvailable(productId); await put('inventory', { id:uid('inv'), name:b.querySelector('#iv-name').value||'Item',
