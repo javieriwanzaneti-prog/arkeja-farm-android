@@ -1,3 +1,83 @@
+/* Shared modern fertilizer picker — custom UI over the existing select value. */
+function enhanceFertilizerPicker(select){
+  if(!select || select.dataset.fertilizerPickerEnhanced==='1') return;
+  select.dataset.fertilizerPickerEnhanced='1';
+  const wrap=document.createElement('div');
+  wrap.className='fert-picker';
+  const trigger=document.createElement('button');
+  trigger.type='button';
+  trigger.className='fert-picker-trigger';
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.setAttribute('aria-expanded','false');
+  const updateLabel=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span>'+esc(option?.textContent||'Pilih produk pupuk')+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  updateLabel();
+  select.insertAdjacentElement('afterend',wrap);
+  wrap.appendChild(trigger);
+  wrap.appendChild(select);
+  select.classList.add('fert-picker-native');
+  const close=()=>{
+    const layer=document.getElementById('fertilizer-picker-layer');
+    if(layer) layer.remove();
+    trigger.setAttribute('aria-expanded','false');
+  };
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');
+    layer.id='fertilizer-picker-layer';
+    layer.className='fert-picker-overlay';
+    layer.innerHTML='<section class="fert-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="fert-picker-title"><header class="fert-picker-header"><div><small>PILIHAN MASTER DATA</small><h3 id="fert-picker-title">Pilih produk pupuk</h3></div><button type="button" class="fert-picker-close" aria-label="Tutup">×</button></header><div class="fert-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama pupuk..." aria-label="Cari produk pupuk"></div><div class="fert-picker-options" role="radiogroup" aria-label="Daftar produk pupuk"></div></section>';
+    const dialog=layer.querySelector('.fert-picker-dialog');
+    const list=layer.querySelector('.fert-picker-options');
+    const search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length){
+      list.innerHTML='<p class="fert-picker-empty">Belum ada produk pupuk di Master Data.</p>';
+    }else{
+      options.forEach((option,index)=>{
+        const label=document.createElement('label');
+        label.className='fert-picker-option';
+        const radio=document.createElement('input');
+        radio.type='radio';radio.name='fert-picker-choice';radio.value=option.value;
+        radio.checked=String(option.value)===String(select.value);
+        const text=document.createElement('span');text.textContent=option.textContent;
+        label.append(radio,text);list.appendChild(label);
+        radio.addEventListener('change',()=>{
+          select.value=option.value;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+          updateLabel();close();trigger.focus();
+        });
+      });
+    }
+    layer.querySelector('.fert-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    search.addEventListener('input',()=>{
+      const query=search.value.trim().toLocaleLowerCase('id-ID');
+      list.querySelectorAll('.fert-picker-option').forEach(item=>{
+        item.hidden=!item.textContent.toLocaleLowerCase('id-ID').includes(query);
+      });
+    });
+    document.body.appendChild(layer);
+    trigger.setAttribute('aria-expanded','true');
+    search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};
+    document.addEventListener('keydown',layer._escapeHandler,{once:true});
+  });
+}
+function observeFertilizerPickers(){
+  const scan=root=>{
+    if(root.nodeType!==1 && root!==document) return;
+    if(root.matches?.('select[data-fertilizer-picker]')) enhanceFertilizerPicker(root);
+    root.querySelectorAll?.('select[data-fertilizer-picker]').forEach(enhanceFertilizerPicker);
+  };
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeFertilizerPickers();
+
 /* Foto komoditas realistis — satu file WebP per komoditas. */
 function cropPhoto(name, sizeClass=''){
   const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -656,7 +736,7 @@ const App = {
       row.dataset.ppmRow = String(id);
       row.style.cssText = 'align-items:end; gap:8px; margin-bottom:8px';
       row.innerHTML = `
-        <div class="field" style="flex:2"><label>Produk pupuk</label><select data-ppm-product>${productOptions()}</select></div>
+        <div class="field" style="flex:2"><label>Produk pupuk</label><select data-ppm-product data-fertilizer-picker>${productOptions()}</select></div>
         <div class="field" style="flex:1"><label>Berat</label><div class="nutrition-input-unit"><input data-ppm-grams type="number" min="0.01" step="0.01" value="${values.grams ?? 5}"><span>g</span></div></div>
         <button type="button" class="btn small nutrition-trash" data-ppm-remove aria-label="Hapus produk" title="Hapus produk">▤</button>`;
       row.querySelector('[data-ppm-product]').value = values.fertilizerId ? String(values.fertilizerId) : '';
