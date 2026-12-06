@@ -139,7 +139,7 @@ const App = {
       const rows=activityFertilizerRows(a,s?.population||0);
       const list=rows.length
         ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:6px 0 4px;font-size:12px;line-height:1.4">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
-        : (a.dose && !/:\\s*[\\d.,]+\\s*g(?:\\s|$)/i.test(a.dose) ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+        : (a.dose && !/:\s*[\d.,]+\s*g(?:\s|$)/i.test(a.dose) ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
       const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:3px">${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
@@ -897,7 +897,7 @@ const App = {
       const rows=activityFertilizerRows(a,season?.population||0);
       const list=rows.length
         ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
-        : (a.dose && !/:\\s*[\\d.,]+\\s*g(?:\\s|$)/i.test(a.dose) ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+        : (a.dose && !/:\s*[\d.,]+\s*g(?:\s|$)/i.test(a.dose) ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
       const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
