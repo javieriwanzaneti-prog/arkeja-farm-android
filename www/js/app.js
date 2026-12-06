@@ -105,9 +105,8 @@ function enhanceZptPicker(select){
     const options=[...select.options].filter(option=>option.value!=='');
     if(!options.length)list.innerHTML='<p class="zpt-picker-empty">Belum ada produk ZPT di Master Data.</p>';
     options.forEach(option=>{
-      const match=option.textContent.match(/^(.*?)\s*\((.*)\)\s*$/);
-      const name=(match?match[1]:option.textContent).trim();
-      const concentration=(match?match[2]:'').trim();
+      const name=(option.dataset.zptName||option.textContent).trim();
+      const concentration=(option.dataset.zptConcentration||'').trim();
       const missing=!concentration||/konsentrasi belum dicatat/i.test(concentration);
       const row=document.createElement('label');row.className='zpt-picker-option';
       const info=document.createElement('span');info.className='zpt-picker-info';
@@ -881,7 +880,7 @@ const App = {
       row.className='field-row ppm-zpt-product-row';
       row.style.cssText='margin-bottom:8px';
       row.innerHTML=`
-        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product data-zpt-picker><option value="">Pilih ZPT</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
+        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product data-zpt-picker><option value="">Pilih ZPT</option>${zpts.map(z=>`<option value="${esc(z.id)}" data-zpt-name="${esc(z.name)}" data-zpt-concentration="${esc(z.concentration||'')}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Target</label><div class="nutrition-input-unit"><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"><span>ppm</span></div></div>
         <button type="button" class="btn small nutrition-trash" data-zpt-remove aria-label="Hapus ZPT" title="Hapus ZPT">▤</button>`;
       row.querySelector('[data-zpt-product]').value=defaults.zptId?String(defaults.zptId):'';
