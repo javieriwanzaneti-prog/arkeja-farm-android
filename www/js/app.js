@@ -21,7 +21,7 @@ function enhanceFertilizerPicker(select){
   select.classList.add('fert-picker-native');
   const close=()=>{
     const layer=document.getElementById('fertilizer-picker-layer');
-    if(layer) layer.remove();
+    if(layer){if(layer._escapeHandler) document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}
     trigger.setAttribute('aria-expanded','false');
   };
   trigger.addEventListener('click',()=>{
