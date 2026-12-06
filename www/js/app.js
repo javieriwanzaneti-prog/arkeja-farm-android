@@ -137,6 +137,54 @@ function observeZptPickers(){
 }
 observeZptPickers();
 
+/* R9.6.2 — Inventory type and master-product pickers, styled consistently with R9.5/R9.6. */
+function enhanceInventoryPicker(select){
+  if(!select||select.dataset.inventoryPickerEnhanced==='1')return;
+  select.dataset.inventoryPickerEnhanced='1';
+  const kind=select.dataset.inventoryPicker;
+  const isMaster=kind==='master';
+  const wrap=document.createElement('div');wrap.className='zpt-picker';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='zpt-picker-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+  const update=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.querySelector('span').textContent=option?.textContent||(isMaster?'Pilih master produk':'Pilih jenis barang');
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  update();select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
+  const layerId='inventory-'+kind+'-picker-layer';
+  const close=()=>{const layer=document.getElementById(layerId);if(layer){if(layer._escapeHandler)document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}trigger.setAttribute('aria-expanded','false');};
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');layer.id=layerId;layer.className='zpt-picker-overlay';
+    const title=isMaster?'Pilih master produk':'Pilih jenis barang';
+    const searchMarkup=isMaster?'<div class="zpt-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama produk..." aria-label="Cari master produk"></div>':'';
+    layer.innerHTML='<section class="zpt-picker-dialog" role="dialog" aria-modal="true"><header class="zpt-picker-header"><div><small>'+(isMaster?'MASTER DATA PRODUK':'KATEGORI INVENTORY')+'</small><h3>'+title+'</h3></div><button type="button" class="zpt-picker-close" aria-label="Tutup">×</button></header>'+searchMarkup+'<div class="zpt-picker-options" role="radiogroup"></div></section>';
+    const list=layer.querySelector('.zpt-picker-options'),search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length)list.innerHTML='<p class="zpt-picker-empty">'+(isMaster?'Belum ada produk di Master Data.':'Pilihan belum tersedia.')+'</p>';
+    options.forEach(option=>{
+      const row=document.createElement('label');row.className='zpt-picker-option';
+      const info=document.createElement('span');info.className='zpt-picker-info';
+      const name=document.createElement('strong');name.textContent=option.dataset.name||option.textContent;info.appendChild(name);
+      if(isMaster){const meta=document.createElement('small');meta.className='zpt-picker-concentration';meta.textContent=option.dataset.typeLabel||'Master Produk';info.appendChild(meta);}
+      const radio=document.createElement('input');radio.type='radio';radio.name='inventory-'+kind+'-choice';radio.value=option.value;radio.checked=String(option.value)===String(select.value);
+      row.append(info,radio);list.appendChild(row);row.dataset.search=(option.textContent+' '+(option.dataset.name||'')+' '+(option.dataset.typeLabel||'')).toLocaleLowerCase('id-ID');
+      radio.addEventListener('change',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();trigger.focus();});
+    });
+    layer.querySelector('.zpt-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    if(search){search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('id-ID');list.querySelectorAll('.zpt-picker-option').forEach(row=>row.hidden=!row.dataset.search.includes(q));});}
+    document.body.appendChild(layer);trigger.setAttribute('aria-expanded','true');if(search)search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};document.addEventListener('keydown',layer._escapeHandler);
+  });
+}
+function observeInventoryPickers(){
+  const scan=root=>{if(root.nodeType!==1&&root!==document)return;if(root.matches?.('select[data-inventory-picker]'))enhanceInventoryPicker(root);root.querySelectorAll?.('select[data-inventory-picker]').forEach(enhanceInventoryPicker);};
+  scan(document);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeInventoryPickers();
+
 /* Foto komoditas realistis — satu file WebP per komoditas. */
 function cropPhoto(name, sizeClass=''){
   const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
