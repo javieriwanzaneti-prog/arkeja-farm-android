@@ -131,11 +131,8 @@ const Settings = {
       <p class="subtitle">Master database komoditas.</p>
       <button class="btn" id="com-add" style="margin-bottom:10px">+ Tambah Komoditas</button>
       ${list.map(c=>`<div class="card">
-        <div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(c.name)}</strong><small>${esc(c.category)} · ${esc(c.scientific||'')} · ${c.lifespanDays} hari</small></div>
-          <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${c.id}">Edit</button><button class="btn small danger" data-del="${c.id}">✕</button></div>
-        </div>
-        ${c.phases ? `<div class="tiny muted" style="margin-top:4px">${c.phases.map(p=>esc(p.name)+' ('+p.startDay+'-'+p.endDay+'d)').join(' · ')}</div>`:''}
+        <div class="settings-card-head"><div class="settings-card-title"><strong>${esc(c.name)}</strong><small>${esc(c.category)} · ${esc(c.scientific||'')} · ${c.lifespanDays} hari</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${c.id}">Edit</button><button class="settings-trash" type="button" data-del="${c.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div>
+        ${c.phases ? `<div class="tiny muted settings-card-description">${c.phases.map(p=>esc(p.name)+' ('+p.startDay+'-'+p.endDay+'d)').join(' · ')}</div>`:''}
       </div>`).join('') || '<div class="empty">Belum ada komoditas.</div>'}`;
     $('#com-add').onclick = ()=> Settings._formCommodity(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
@@ -197,10 +194,7 @@ const Settings = {
       <button class="btn" id="var-add" style="margin-bottom:10px">+ Tambah Varietas</button>
       ${list.map(v=>{
         const c = coms.find(x=>x.id===v.commodityId);
-        return `<div class="card"><div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(v.name)}</strong><small>${esc(c?.name||'—')} · ${v.harvestAgeDays} hari · Target ${v.targetProductionKg||'—'} kg</small></div>
-          <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${v.id}">Edit</button><button class="btn small danger" data-del="${v.id}">✕</button></div>
-        </div></div>`; }).join('') || '<div class="empty">Belum ada varietas.</div>'}`;
+        return `<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(v.name)}</strong><small>${esc(c?.name||'—')} · ${v.harvestAgeDays} hari · Target ${v.targetProductionKg||'—'} kg</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${v.id}">Edit</button><button class="settings-trash" type="button" data-del="${v.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div></div>`; }).join('') || '<div class="empty">Belum ada varietas.</div>'}`;
     $('#var-add').onclick = ()=> Settings._formVariety(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const v = await getOne('varieties', b.dataset.edit); Settings._formVariety(v, container);
@@ -238,12 +232,7 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pupuk</h2>
       <button class="btn" id="fer-add" style="margin-bottom:10px">+ Tambah Pupuk</button>
-      ${list.map(f=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(f.name)}</strong><small>N:${f.N} P₂O₅:${f.P2O5} K₂O:${f.K2O} CaO:${f.CaO??'—'} MgO:${f.MgO??'—'} S:${f.S}</small>
-          <div class="tiny muted">${esc(f.producer||'')} · ${rupiah(f.price)} / ${f.packageWeightKg||1} kg</div>
-        </div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${f.id}">Edit</button><button class="btn small danger" data-del="${f.id}">✕</button></div>
-      </div></div>`).join('') || '<div class="empty">Belum ada pupuk.</div>'}`;
+      ${list.map(f=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(f.name)}</strong></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${f.id}">Edit</button><button class="settings-trash" type="button" data-del="${f.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div><small class="settings-card-description">N:${f.N} P₂O₅:${f.P2O5} K₂O:${f.K2O} CaO:${f.CaO??'—'} MgO:${f.MgO??'—'} S:${f.S}</small><div class="tiny muted settings-card-description">${esc(f.producer||'')} · ${rupiah(f.price)} / ${f.packageWeightKg||1} kg</div></div>`).join('') || '<div class="empty">Belum ada pupuk.</div>'}`;
     $('#fer-add').onclick = ()=> Settings._formFertilizer(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const f = await getOne('fertilizers', b.dataset.edit); Settings._formFertilizer(f, container);
@@ -285,11 +274,7 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pestisida</h2>
       <button class="btn" id="pes-add" style="margin-bottom:10px">+ Tambah Pestisida</button>
-      ${list.map(p=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(p.name)}</strong><small>${esc(p.activeIngredient)} · ${esc(p.formulation)} · Target: ${esc(p.target)}</small>
-        <div class="tiny muted">Dosis: ${esc(p.labelDose)} · PHI: ${p.phiDays||'—'} hari</div></div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${p.id}">Edit</button><button class="btn small danger" data-del="${p.id}">✕</button></div>
-      </div></div>`).join('') || '<div class="empty">Belum ada pestisida.</div>'}`;
+      ${list.map(p=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(p.name)}</strong></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${p.id}">Edit</button><button class="settings-trash" type="button" data-del="${p.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div><small class="settings-card-description">${esc(p.activeIngredient)} · ${esc(p.formulation)} · Target: ${esc(p.target)}</small><div class="tiny muted settings-card-description">Dosis: ${esc(p.labelDose)} · PHI: ${p.phiDays||'—'} hari</div></div>`).join('') || '<div class="empty">Belum ada pestisida.</div>'}`;
     $('#pes-add').onclick = ()=> Settings._formPesticide(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const p = await getOne('pesticides', b.dataset.edit); Settings._formPesticide(p, container);
@@ -332,15 +317,22 @@ const Settings = {
     const list = await getAll('zpts');
     container.innerHTML = `
       <h2 class="page-title">ZPT</h2>
-      <button class="btn" id="zpt-add" style="margin-bottom:10px">+ Tambah ZPT</button>
-      ${list.map(z=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(z.name)}</strong><small>${esc(z.activeIngredient||'')} · ${esc(z.function||'')}</small>
-          <div class="tiny muted">Konsentrasi: ${esc(z.concentration||'—')} · Dosis referensi: ${esc(z.referenceDose||'—')}</div></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button class="btn small secondary" data-edit-zpt="${esc(z.id)}">Edit</button>
-          <button class="btn small danger" data-del-zpt="${esc(z.id)}">✕</button>
-        </div>
-      </div></div>`).join('') || '<div class="empty">Belum ada ZPT.</div>'}`;
+      <button class="btn settings-add-primary" id="zpt-add" style="margin-bottom:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah ZPT</span></button>
+      ${list.map(z=>{
+        const concentration=z.concentration||[z.concentrationValue,z.concentrationUnit].filter(Boolean).join(' ')||'Belum dicantumkan';
+        return `<article class="card settings-zpt-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title"><strong>${esc(z.name)}</strong></div>
+            <div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit-zpt="${esc(z.id)}">Edit</button><button class="settings-trash" type="button" data-del-zpt="${esc(z.id)}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div>
+          </div>
+          ${z.activeIngredient?`<div class="settings-zpt-active">${esc(z.activeIngredient)}</div>`:''}
+          ${z.function?`<p class="settings-zpt-description">${esc(z.function)}</p>`:''}
+          <div class="settings-zpt-metrics">
+            <div class="settings-zpt-metric"><span class="settings-zpt-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-4 8a3 3 0 0 0 2.7 4h6.6a3 3 0 0 0 2.7-4l-4-8V3M8 15h8"/></svg></span><span>Konsentrasi</span><strong>${esc(concentration)}</strong></div>
+            <div class="settings-zpt-metric"><span class="settings-zpt-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg></span><span>Dosis referensi</span><strong>${esc(z.referenceDose||'Belum dicantumkan')}</strong></div>
+          </div>
+        </article>`;
+      }).join('') || '<div class="empty">Belum ada ZPT.</div>'}`;
 
     $('#zpt-add').onclick = ()=> Settings._formZpt(null, container);
     container.querySelectorAll('[data-edit-zpt]').forEach(b=>b.onclick=async()=>{
