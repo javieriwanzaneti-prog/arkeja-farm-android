@@ -1176,6 +1176,61 @@ function backupSummary(payload){
   return {exportedAt:payload?.exportedAt||null,storeCount:Object.keys(STORES).length,totalRecords,counts,formatVersion:payload?.formatVersion||1};
 }
 
+/* Migrasi backup lama ke skema database aktif.
+ * Riwayat skema yang terverifikasi:
+ * v1: seluruh store saat itu, belum memiliki mixed_recipes.
+ * v2: store sama dengan v3; perubahan v3 menambah metadata populasi awal.
+ */
+function migrateBackupPayload(payload){
+  if(!payload || typeof payload!=='object' || !payload.data || typeof payload.data!=='object' || Array.isArray(payload.data))
+    throw new Error('Format backup tidak valid');
+  if(payload.formatVersion!==undefined && ![1,2].includes(payload.formatVersion))
+    throw new Error('Versi format backup tidak didukung');
+
+  const sourceVersion=payload.schemaVersion??payload.version;
+  if(!Number.isInteger(sourceVersion) || ![1,2,DB_VERSION].includes(sourceVersion))
+    throw new Error('Versi database backup tidak didukung: '+String(sourceVersion));
+  // Format 2 memakai checksum atas isi asli. Jangan mengubah payload yang checksum-nya
+  // dibuat untuk skema lama karena perubahan akan membatalkan verifikasi integritas.
+  if(payload.formatVersion===2 && sourceVersion!==DB_VERSION)
+    throw new Error('Backup ber-checksum dari skema lama belum dapat dimigrasikan. Gunakan backup format lama yang belum memiliki checksum atau pulihkan dengan versi aplikasi asal.');
+
+  const migrated=JSON.parse(JSON.stringify(payload));
+  const expected=Object.keys(STORES);
+  const required=sourceVersion===1?expected.filter(name=>name!=='mixed_recipes'):expected;
+  const actual=Object.keys(migrated.data);
+  const unknown=actual.filter(name=>!Object.prototype.hasOwnProperty.call(STORES,name));
+  const missing=required.filter(name=>!Object.prototype.hasOwnProperty.call(migrated.data,name));
+  if(unknown.length) throw new Error('Backup memiliki store yang tidak dikenal: '+unknown.join(', '));
+  if(missing.length) throw new Error('Backup versi '+sourceVersion+' tidak lengkap. Store yang hilang: '+missing.join(', '));
+  if(sourceVersion===1 && !Array.isArray(migrated.data.mixed_recipes)) migrated.data.mixed_recipes=[];
+
+  if(sourceVersion<DB_VERSION){
+    // v1 dan v2 tidak menyimpan initialPopulation. Perkiraan paling aman dari
+    // data historis adalah populasi aktif saat backup + total kematian tercatat.
+    const deathsBySeason=new Map();
+    for(const record of Array.isArray(migrated.data.monitorings)?migrated.data.monitorings:[]){
+      const key=String(record?.seasonId??'');
+      const deaths=Number(record?.deaths||0);
+      if(key && Number.isFinite(deaths) && deaths>0)
+        deathsBySeason.set(key,(deathsBySeason.get(key)||0)+deaths);
+    }
+    for(const season of Array.isArray(migrated.data.seasons)?migrated.data.seasons:[]){
+      if(season.initialPopulation!==undefined && season.initialPopulation!==null && season.initialPopulation!=='') continue;
+      const active=Number(season.population);
+      if(Number.isFinite(active) && active>=0)
+        season.initialPopulation=active+(deathsBySeason.get(String(season.id))||0);
+    }
+    migrated.version=DB_VERSION;
+    migrated.schemaVersion=DB_VERSION;
+    migrated.migrationInfo={
+      fromVersion:sourceVersion,
+      message:'Backup skema v'+sourceVersion+' berhasil disesuaikan ke skema v'+DB_VERSION+'. Populasi awal yang belum tersimpan dihitung dari populasi aktif + total kematian monitoring.'
+    };
+  }
+  return migrated;
+}
+
 async function verifyBackupIntegrity(payload){
   if(!payload || payload.formatVersion!==2) return {verified:false,legacy:true,summary:backupSummary(payload)};
   if(!payload.manifest || !payload.integrity || payload.integrity.algorithm!=='SHA-256' || typeof payload.integrity.digest!=='string')
@@ -1228,6 +1283,8 @@ function validateBackupPayload(payload){
 }
 
 async function restoreAll(payload){
+  // Migrasikan skema backup yang dikenal sebelum validasi dan transaksi database.
+  payload=migrateBackupPayload(payload);
   // Validasi struktur dan checksum penuh dilakukan sebelum transaksi database dimulai.
   validateBackupPayload(payload);
   await verifyBackupIntegrity(payload);
