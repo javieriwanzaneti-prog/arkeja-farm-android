@@ -13,6 +13,47 @@ function cropPhoto(name, sizeClass=''){
   return '<img class="commodity-photo '+sizeClass+'" src="assets/commodities/'+slug+'.webp?v=1.0.213" alt="Foto tanaman '+esc(name)+'" loading="lazy" decoding="async">';
 }
 
+/* Normalisasi berat rencana agar data lama dan snapshot baru terbaca konsisten. */
+function plannedFertilizerGrams(item, population=0){
+  if(!item) return 0;
+  const total=Number(item.gramsTotal);
+  if(Number.isFinite(total)&&total>0) return total;
+  const planned=Number(item.plannedGrams);
+  if(Number.isFinite(planned)&&planned>0) return planned;
+  const perPlant=Number(item.gramsPerPlant);
+  const plants=Number(population);
+  return Number.isFinite(perPlant)&&perPlant>0&&Number.isFinite(plants)&&plants>0 ? perPlant*plants : 0;
+}
+
+function activityFertilizerRows(activity, fallbackPopulation=0){
+  const rows=[];
+  const addItems=(items,population)=>{
+    (Array.isArray(items)?items:[]).forEach(item=>{
+      const grams=plannedFertilizerGrams(item,population);
+      if(grams>0) rows.push({name:item.name||item.productName||'Pupuk',grams});
+    });
+  };
+  (Array.isArray(activity?.products)?activity.products:[]).forEach(product=>{
+    const snapshot=product.recipeSnapshot;
+    if(Array.isArray(snapshot?.items)&&snapshot.items.length){
+      addItems(snapshot.items,Number(snapshot.population)>0?snapshot.population:fallbackPopulation);
+      return;
+    }
+    const grams=plannedFertilizerGrams(product,fallbackPopulation);
+    if(product.name&&grams>0) rows.push({name:product.name,grams});
+  });
+  if(!rows.length&&activity?.mixedRecipeSnapshot?.items?.length){
+    addItems(activity.mixedRecipeSnapshot.items,Number(activity.mixedRecipeSnapshot.population)>0?activity.mixedRecipeSnapshot.population:fallbackPopulation);
+  }
+  if(!rows.length&&activity?.dose){
+    String(activity.dose).split(/\s*[|;,]\s*/).forEach(part=>{
+      const match=part.match(/^(.+?):\s*([\d.,]+)\s*g(?:\s|$)/i);
+      if(match&&Number(match[2].replace(',','.'))>0) rows.push({name:match[1].trim(),grams:Number(match[2].replace(',','.'))});
+    });
+  }
+  return rows;
+}
+
 /* ============ App Main ============ */
 const App = {
   async init(){
@@ -95,26 +136,7 @@ const App = {
     const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
     const formatHomeActivityDetail = (a) => {
       if(a.type !== 'Pemupukan') return '';
-      const rows=[];
-      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
-        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
-          const ingredients=product.recipeSnapshot?.items;
-          if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-          }else if(product.name && Number(product.gramsTotal)>0){
-            rows.push({name:product.name,grams:product.gramsTotal});
-          }
-        });
-        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-        }
-        if(!rows.length && a.dose){
-          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
-            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
-            if(match) rows.push({name:match[1].trim(),grams:match[2]});
-          });
-        }
-      }
+      const rows=activityFertilizerRows(a,s?.population||0);
       const list=rows.length
         ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:6px 0 4px;font-size:12px;line-height:1.4">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
         : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
@@ -872,35 +894,10 @@ const App = {
       <div id="act-list"></div>`;
     const formatFertilizerDetail = (a) => {
       if(!a.dose && !a.waterVolume) return '';
-      const rows=[];
-      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
-        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
-          const ingredients=product.recipeSnapshot?.items;
-          if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>{
-              const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
-              rows.push({name:item.name,grams});
-            });
-          }else if(product.name){
-            const grams=Number(product.gramsTotal)>0?product.gramsTotal:product.plannedGrams;
-            if(Number(grams)>0) rows.push({name:product.name,grams});
-          }
-        });
-        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>{
-            const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
-            rows.push({name:item.name,grams});
-          });
-        }
-        if(!rows.length && a.dose){
-          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
-            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
-            if(match) rows.push({name:match[1].trim(),grams:match[2]});
-          });
-        }
-      }
-      const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
-      const list=validRows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${validRows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
+      const rows=activityFertilizerRows(a,season?.population||0);
+      const list=rows.length
+        ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
+        : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
       const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
       return list+water;
     };
@@ -1080,14 +1077,14 @@ checkTypeVisibility();
     const addRecipeItems=(recipeSnapshot, recipeLabel='Resep campuran')=>{
       (recipeSnapshot?.items||[]).forEach(item=>planned.push({
         name:item.name||'Bahan resep', productName:item.name||recipeLabel,
-        fertId:item.fertId??null, productId:item.productId||(item.fertId!==null&&item.fertId!==undefined?ProductMapping.key('fertilizer',item.fertId):''), plannedGrams:num(item.gramsTotal),
+        fertId:item.fertId??null, productId:item.productId||(item.fertId!==null&&item.fertId!==undefined?ProductMapping.key('fertilizer',item.fertId):''), plannedGrams:plannedFertilizerGrams(item,Number(recipeSnapshot.population)>0?recipeSnapshot.population:season?.population||0),
         dose:item.gramsPerPlant?`${fmtNum(item.gramsPerPlant,3)} g/tanaman`:''
       }));
     };
     if(Array.isArray(act.products) && act.products.length){
       act.products.forEach(product=>{
         if(product.recipeSnapshot?.items?.length) addRecipeItems(product.recipeSnapshot,product.name);
-        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:num(product.gramsTotal)>0?num(product.gramsTotal):null,dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
+        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:plannedFertilizerGrams(product,season?.population||0)>0?plannedFertilizerGrams(product,season?.population||0):null,dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
       });
     }else if(act.mixedRecipeSnapshot?.items?.length){
       addRecipeItems(act.mixedRecipeSnapshot,act.mixedRecipeSnapshot.recipeName||'Resep campuran');
