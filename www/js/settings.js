@@ -5,34 +5,44 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pengaturan</h2>
       <p class="subtitle">Master data, identitas, dan preferensi.</p>
-      <div class="card">
+      <div class="card settings-panel-card">
         <h3>Master Data</h3>
-        <div class="btn-row"><button class="btn outline" data-goto="master-commodities">Komoditas</button><button class="btn outline" data-goto="master-varieties">Varietas</button></div>
-        <div class="btn-row"><button class="btn outline" data-goto="master-fertilizers">Pupuk</button><button class="btn outline" data-goto="master-pesticides">Pestisida</button></div>
-        <div class="btn-row"><button class="btn outline" data-goto="master-zpts">ZPT</button><button class="btn outline" data-goto="sop">SOP</button></div>
+        <div class="settings-master-grid">
+          <button class="settings-master-tile" data-goto="master-commodities"><span class="settings-master-icon tone-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.5-2.2-7-5.3-7-9.1 0-2.2 1.7-3.9 3.8-3.9 1.4 0 2.6.8 3.2 2 .7-1.2 1.9-2 3.3-2 2.1 0 3.7 1.7 3.7 3.9 0 3.8-2.5 6.9-7 9.1Z"/><path d="M12 20c-.2-4.8 1.1-8.3 4.5-11"/></svg></span><span class="settings-master-label">Komoditas</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-varieties"><span class="settings-master-icon tone-lime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4-3-6-6.1-6-9.5A6 6 0 0 1 18 11.5C18 15 16 18 12 21Z"/><path d="M12 20v-8m0 3 3-3m-3 5-3-3"/></svg></span><span class="settings-master-label">Varietas</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-fertilizers"><span class="settings-master-icon tone-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1 13H6L5 7Z"/><path d="M8 7V4h8v3m-4 3v6m-3-3h6"/></svg></span><span class="settings-master-label">Pupuk</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-pesticides"><span class="settings-master-icon tone-sage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3l2 2v12H7V8l2-2V3Z"/><path d="M9 11h6m-3-5v5m-2 4h4"/></svg></span><span class="settings-master-label">Pestisida</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-zpts"><span class="settings-master-icon tone-olive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-4.5 0-7-2.2-7-6 4.4 0 7 2.1 7 6Zm0-3c0-3.7 2.3-6 6.5-6 0 3.8-2.3 6-6.5 6Z"/></svg></span><span class="settings-master-label">ZPT</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="sop"><span class="settings-master-icon tone-forest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 8h7m-7 4h7m-7 4h4M5 18a2 2 0 0 0 2 2"/></svg></span><span class="settings-master-label">SOP</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-notification-card">
         <h3>Notifikasi Kegiatan</h3>
-        <p class="tiny muted">Pengingat otomatis 24 jam sebelum jadwal kegiatan. Notifikasi akan diperbarui saat jadwal berubah dan dibatalkan saat kegiatan dihapus atau direalisasikan.</p>
-        <p class="tiny muted">Notifikasi berjalan di perangkat Android dan memerlukan izin notifikasi dari ponsel.</p>
-        <button class="btn" id="set-notifications">Aktifkan Notifikasi</button>
+        <ul class="settings-feature-list">
+          <li>Pengingat 24 jam sebelum jadwal kegiatan.</li>
+          <li>Diperbarui otomatis jika jadwal berubah.</li>
+          <li>Dibatalkan saat kegiatan dihapus atau direalisasikan.</li>
+          <li>Memerlukan izin notifikasi dari perangkat Android.</li>
+        </ul>
+        <button class="btn settings-notification-toggle" id="set-notifications" type="button">Aktifkan Notifikasi</button>
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-backup-card">
         <h3>Backup & Restore</h3>
-        <p class="tiny muted">Backup JSON dilengkapi manifest jumlah data dan checksum SHA-256. Pada APK, file disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download.</p>
-        <div class="btn-row"><button class="btn" id="set-backup">Backup</button><button class="btn secondary" id="set-restore">Restore</button></div>
+        <p class="tiny muted">Simpan salinan data dalam format JSON atau pulihkan data dari file backup.</p>
+        <div class="btn-row settings-backup-actions"><button class="btn settings-backup-primary" id="set-backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 16v4h14v-4"/></svg><span>Backup</span></button><button class="btn settings-restore-secondary" id="set-restore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 14v6h14v-6"/></svg><span>Restore</span></button></div>
+        <p class="tiny muted settings-backup-note">File APK disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download. Backup dilengkapi manifest dan checksum SHA-256.</p>
         <input type="file" id="set-restore-file" accept="application/json" style="display:none">
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-reset-card">
         <h3>Reset Data</h3>
-        <p class="tiny muted">Menghapus seluruh data dari IndexedDB. Tidak dapat dibatalkan.</p>
-        <button class="btn danger" id="set-reset">Hapus Semua Data</button>
+        <p class="tiny muted">Menghapus seluruh data dari perangkat. Tindakan ini tidak dapat dibatalkan.</p>
+        <button class="btn settings-reset-button" id="set-reset" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span>Hapus Semua Data</span></button>
       </div>
       <div class="card">
         <h3>Tentang</h3>
         <p class="tiny muted"><strong>ARKEJA FARM</strong><br>
         Sistem Manajemen Pertanian Terpadu</p>
-        <p class="tiny muted">Aplikasi untuk mengelola budidaya, nutrisi, SOP, inventaris, monitoring, panen, dan keuangan dalam satu sistem.</p>
+        <p class="tiny muted settings-about-description">Aplikasi untuk mengelola budidaya, nutrisi, SOP, inventaris, monitoring, panen, dan keuangan dalam satu sistem.</p>
         <p class="tiny muted">Data tersimpan secara lokal di perangkat Anda.</p>
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
@@ -40,8 +50,11 @@ const Settings = {
     const notificationButton=$('#set-notifications');
     if(notificationButton){
       const enabled=Prefs.get('activityNotificationsEnabled',false)===true;
-      notificationButton.textContent=enabled?'Matikan Notifikasi':'Aktifkan Notifikasi';
-      notificationButton.classList.toggle('secondary',enabled);
+      notificationButton.innerHTML=enabled
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Notifikasi Aktif · Matikan</span>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12h4"/></svg><span>Aktifkan Notifikasi</span>';
+      notificationButton.classList.toggle('is-active',enabled);
+      notificationButton.classList.toggle('is-enabled',enabled);
       notificationButton.onclick=async()=>{
         notificationButton.disabled=true;
         try{
@@ -113,13 +126,15 @@ const Settings = {
       } catch(err){ console.error(err); toast('Backup ditolak: '+(err.message||'file JSON tidak valid')); }
       e.target.value = '';
     };
-    $('#set-reset').onclick = ()=> confirmDialog('Yakin hapus SEMUA data? Disarankan membuat backup terlebih dahulu. Penghapusan tidak dapat dibatalkan.', async ()=>{
-      try{
-        if(window.ActivityNotifications) await ActivityNotifications.cancelAllOwned();
-        await clearAllData();
-        toast('Seluruh data ARKEJA FARM berhasil dihapus');
-        setTimeout(()=>location.reload(),600);
-      }catch(error){console.error('Reset data gagal:',error);toast('Reset gagal: '+(error.message||error));}
+    $('#set-reset').onclick = ()=> confirmDialog('Konfirmasi pertama: seluruh data ARKEJA FARM akan dihapus. Pastikan Anda sudah membuat backup jika masih diperlukan.', ()=>{
+      confirmDialog('Konfirmasi terakhir: apakah Anda benar-benar yakin menghapus SEMUA data? Tindakan ini tidak dapat dibatalkan.', async ()=>{
+        try{
+          if(window.ActivityNotifications) await ActivityNotifications.cancelAllOwned();
+          await clearAllData();
+          toast('Seluruh data ARKEJA FARM berhasil dihapus');
+          setTimeout(()=>location.reload(),600);
+        }catch(error){console.error('Reset data gagal:',error);toast('Reset gagal: '+(error.message||error));}
+      });
     });
   },
 
