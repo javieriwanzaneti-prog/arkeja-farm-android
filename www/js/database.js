@@ -1033,18 +1033,21 @@ async function migrateLegacyLocalStorage(){
   if(!raw){ Prefs.set('migrated_legacy', true); return; }
   try {
     const old = JSON.parse(raw);
+    // ID deterministik membuat migrasi tanpa ID sumber aman diulang setelah proses terhenti.
+    // Prefix khusus menghindari benturan dengan ID yang dibuat oleh aplikasi.
+    const legacyId=(type,row,index)=>row?.id || `legacy_migration_v1_${type}_${index}`;
     // Migrasi lands
     if(Array.isArray(old.lands)){
-      for(const l of old.lands){
-        const landId = l.id || uid('land');
+      for(const [index,l] of old.lands.entries()){
+        const landId = legacyId('land',l,index);
         if(!(await getOne('lands', landId))){
           await put('lands', { id: landId, name: l.name || 'Lahan lama', area: num(l.area), soilType: l.type || '', ph:null, ec:null, drainage:'', waterSource:'', waterTds:null, irrigationSystem:'', photo:'' });
         }
       }
     }
     if(Array.isArray(old.seasons)){
-      for(const s of old.seasons){
-        const seasonId = s.id || uid('season');
+      for(const [index,s] of old.seasons.entries()){
+        const seasonId = legacyId('season',s,index);
         if(!(await getOne('seasons', seasonId))){
           await put('seasons', {
             id: seasonId, name: s.crop || 'Musim lama', landId: s.landId, landName: s.landName || '',
@@ -1058,24 +1061,24 @@ async function migrateLegacyLocalStorage(){
       }
     }
     if(Array.isArray(old.costs)){
-      for(const c of old.costs){
-        const cid = c.id || uid('cost');
+      for(const [index,c] of old.costs.entries()){
+        const cid = legacyId('cost',c,index);
         if(!(await getOne('costs', cid))){
           await put('costs', { id: cid, seasonId: c.seasonId, name:c.name, category:c.category||'Lainnya', amount:num(c.amount), date:c.date||todayISO(), note:'' });
         }
       }
     }
     if(Array.isArray(old.harvests)){
-      for(const h of old.harvests){
-        const hid = h.id || uid('h');
+      for(const [index,h] of old.harvests.entries()){
+        const hid = legacyId('harvest',h,index);
         if(!(await getOne('harvests', hid))){
           await put('harvests', { id: hid, seasonId:h.seasonId, date: h.date||todayISO(), fruitCount:0, weightKg:num(h.kg), gradeA:0, gradeB:0, gradeC:0, afkir:0, pricePerKg:num(h.price), revenue:num(h.kg)*num(h.price), note:h.note||'' });
         }
       }
     }
     if(Array.isArray(old.revenues)){
-      for(const r of old.revenues){
-        const rid=r.id||uid('rev');
+      for(const [index,r] of old.revenues.entries()){
+        const rid=legacyId('revenue',r,index);
         if(await getOne('revenues',rid)) continue;
         const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
         if(!(amount>0)) continue;
@@ -1088,8 +1091,8 @@ async function migrateLegacyLocalStorage(){
       }
     }
     if(Array.isArray(old.tasks)){
-      for(const t of old.tasks){
-        const tid = t.id || uid('act');
+      for(const [index,t] of old.tasks.entries()){
+        const tid = legacyId('activity',t,index);
         if(!(await getOne('activities', tid))){
           await put('activities', {
             id: tid, seasonId:t.seasonId, title:t.title, type:'Lainnya',
