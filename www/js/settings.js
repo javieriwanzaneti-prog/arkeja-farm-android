@@ -420,10 +420,7 @@ const Settings = {
       </div>
       <section data-sop-panel="owned">
         <div class="btn-row"><button class="btn" id="sop-add">+ Buat SOP Manual</button></div>
-        ${owned.map(s=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(s.name)}</strong><small>${s.origin==='recommendation'?'Salinan dari rekomendasi':'Dibuat manual'} · ${esc(String(s.id).slice(0,10))}</small></div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn small secondary" data-open="${esc(s.id)}">Buka</button><button class="btn small outline" data-edit-sop="${esc(s.id)}">Edit</button><button class="btn small danger" data-del-sop="${esc(s.id)}">✕</button></div>
-        </div></div>`).join('') || '<div class="empty">Belum ada SOP milik Anda. Buat SOP manual atau salin rekomendasi sistem.</div>'}
+        ${owned.map(s=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(s.name)}</strong><small>${s.origin==='recommendation'?'Salinan dari rekomendasi':'Dibuat manual'} · ${esc(String(s.id).slice(0,10))}</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-open="${esc(s.id)}">Buka</button><button class="btn small outline settings-edit" data-edit-sop="${esc(s.id)}">Edit</button><button class="settings-trash" type="button" data-del-sop="${esc(s.id)}" aria-label="Hapus SOP" title="Hapus SOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div></div>`).join('') || '<div class="empty">Belum ada SOP milik Anda. Buat SOP manual atau salin rekomendasi sistem.</div>'}
       </section>
       <section data-sop-panel="recommended" hidden>
         <div class="notice">Sumber rekomendasi saat ini adalah SOP template yang tersedia di aplikasi. Sistem tidak membuat dosis atau resep agronomi baru tanpa data tervalidasi.</div>
