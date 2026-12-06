@@ -677,3 +677,57 @@ body {
     padding-right: 10px;
   }
 }
+
+
+/* R6.3 — cegah overflow horizontal global pada halaman ponsel */
+@media (max-width: 639px) {
+  html {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  #app.app {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  #topbar,
+  #view.content,
+  #main-nav {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #view.content {
+    overflow-wrap: anywhere;
+  }
+  #view.content .grid,
+  #view.content .grid-2,
+  #view.content .grid-3,
+  #view.content .field-row,
+  #view.content .btn-row,
+  #view.content .tabs,
+  #view.content .list-row,
+  #view.content .card,
+  #view.content section,
+  #view.content article {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #view.content img,
+  #view.content video,
+  #view.content canvas,
+  #view.content iframe {
+    max-width: 100%;
+  }
+  #view.content input,
+  #view.content select,
+  #view.content textarea,
+  #view.content button {
+    max-width: 100%;
+  }
+}
