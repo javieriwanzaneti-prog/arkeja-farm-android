@@ -16,7 +16,7 @@ const SopEngine = {
       const reasons=[];
       const compatible=(!s.commodityId||String(s.commodityId)===String(season.commodityId))&&(!s.varietyId||String(s.varietyId)===String(season.varietyId));
       if(!compatible) reasons.push('Komoditas atau varietas tidak cocok dengan musim aktif.');
-      const hasHstRange=i=>Number.isFinite(Number(i.hstStart))&&Number.isFinite(Number(i.hstEnd))&&Number(i.hstEnd)>=Number(i.hstStart);
+      const hasHstRange=i=>i.hstStart!==null&&i.hstStart!==undefined&&i.hstStart!==''&&i.hstEnd!==null&&i.hstEnd!==undefined&&i.hstEnd!==''&&Number.isFinite(Number(i.hstStart))&&Number.isFinite(Number(i.hstEnd))&&Number(i.hstEnd)>=Number(i.hstStart);
       const rangedItems=items.filter(hasHstRange);
       const current=items.filter(i=>hasHstRange(i)&&age>=Number(i.hstStart)&&age<=Number(i.hstEnd));
       const phaseItems=items.filter(i=>String(i.phase||'').toLowerCase()===String(phase?.name||'').toLowerCase());
