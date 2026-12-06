@@ -1551,3 +1551,56 @@ body {
   .modal{padding:12px}
   .modal .card{max-height:92dvh;border-radius:20px!important}
 }
+
+
+/* R9.6.1 — Nutrisi > Campuran > Buat Resep form usability */
+#modal-body{
+  max-height:calc(90dvh - 76px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.mf-product-row{display:flex;align-items:center;gap:8px;min-width:0}
+.mf-product-row>.fert-picker{
+  flex:2 1 0!important;
+  width:auto!important;
+  min-width:0!important;
+}
+.mf-product-row>[data-i-input="ratio"]{
+  flex:1 1 76px!important;
+  width:76px;
+  min-width:64px;
+}
+.mf-product-row>[data-del-item]{
+  flex:0 0 38px;
+  min-width:38px;
+  min-height:40px;
+  padding:6px;
+}
+.mf-phase-card{overflow:hidden}
+.mf-phase-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:58px;padding:12px 14px;cursor:pointer;list-style:none;
+}
+.mf-phase-summary::-webkit-details-marker{display:none}
+.mf-phase-summary>span:first-child{display:grid;gap:4px;min-width:0}
+.mf-phase-summary strong{font-size:13px;font-weight:700;color:#244b32}
+.mf-phase-summary small{font-size:11px;color:#75847a}
+.mf-phase-chevron{flex:0 0 auto;color:#63816b;font-size:19px;transition:transform .15s ease}
+.mf-phase-card[open] .mf-phase-chevron{transform:rotate(180deg)}
+.mf-phase-actions{
+  display:flex;justify-content:flex-end;padding:0 14px 10px;
+  border-bottom:1px solid #edf1ed;
+}
+.mf-phase-delete{
+  min-height:32px;padding:5px 10px;border:1px solid #f0d6d3;border-radius:8px;
+  background:#fff8f7;color:#b34b43;font-size:11px;font-weight:650;
+}
+.mf-phase-body{padding:12px 14px 14px}
+@media(max-width:360px){
+  .mf-product-row{gap:5px}
+  .mf-product-row>[data-i-input="ratio"]{flex-basis:58px;min-width:54px;padding-left:5px!important;padding-right:5px!important}
+  .mf-product-row>[data-del-item]{flex-basis:34px;min-width:34px}
+  .mf-phase-summary{padding:11px 10px}
+  .mf-phase-body{padding:10px}
+}
