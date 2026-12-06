@@ -39,70 +39,17 @@ function toast(msg, ms=2400){
 
 function modal(title, bodyHTML, onMount){
   const root = $('#modal-root');
-  if(!root) return () => {};
-  const previousFocus = document.activeElement;
-  const previousOverflow = document.body.style.overflow;
-  const titleId = 'af-modal-title';
-  root.innerHTML = `<div class="modal" role="presentation">
-    <section class="card" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1">
-      <div class="modal-heading" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
-        <h2 id="${titleId}">${esc(title)}</h2>
-        <button type="button" class="btn small outline" data-close aria-label="Tutup dialog">✕</button>
-      </div>
-      <div id="modal-body">${bodyHTML}</div>
-    </section>
-  </div>`;
-  const overlay = root.querySelector('.modal');
-  const dialog = root.querySelector('[role="dialog"]');
-  let closed = false;
-  document.body.style.overflow = 'hidden';
-  const updateViewport = () => {
-    const viewport = window.visualViewport;
-    const height = viewport ? viewport.height : window.innerHeight;
-    dialog.style.setProperty('--af-modal-viewport-height', Math.max(180, height - 24) + 'px');
-  };
-  const focusable = () => [...dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
-    .filter(el => el.getClientRects().length && el.getAttribute('aria-hidden') !== 'true');
-  const onKeyDown = event => {
-    if(event.key === 'Escape') { event.preventDefault(); close(); return; }
-    if(event.key !== 'Tab') return;
-    const items = focusable();
-    if(!items.length) { event.preventDefault(); dialog.focus(); return; }
-    const first = items[0], last = items[items.length - 1];
-    if(event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
-      event.preventDefault(); last.focus();
-    } else if(!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
-      event.preventDefault(); first.focus();
-    }
-  };
-  const close = () => {
-    if(closed) return;
-    closed = true;
-    document.removeEventListener('keydown', onKeyDown);
-    if(window.visualViewport) {
-      window.visualViewport.removeEventListener('resize', updateViewport);
-      window.visualViewport.removeEventListener('scroll', updateViewport);
-    }
-    window.removeEventListener('resize', updateViewport);
-    document.body.style.overflow = previousOverflow;
-    root.innerHTML = '';
-    if(previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') previousFocus.focus();
-  };
-  overlay.addEventListener('click', event => { if(event.target === overlay) close(); });
-  root.querySelector('[data-close]').addEventListener('click', close);
-  document.addEventListener('keydown', onKeyDown);
-  if(window.visualViewport) {
-    window.visualViewport.addEventListener('resize', updateViewport);
-    window.visualViewport.addEventListener('scroll', updateViewport);
-  }
-  window.addEventListener('resize', updateViewport);
-  updateViewport();
+  root.innerHTML = `<div class="modal"><div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2>${esc(title)}</h2>
+      <button class="btn small outline" data-close>✕</button>
+    </div>
+    <div id="modal-body">${bodyHTML}</div>
+  </div></div>`;
+  const close = () => { root.innerHTML = ''; };
+  root.querySelector('[data-close]').onclick = close;
+  root.querySelector('.modal').onclick = e => { if(e.target.classList.contains('modal')) close(); };
   if(onMount) onMount(root.querySelector('#modal-body'), close);
-  requestAnimationFrame(() => {
-    if(closed) return;
-    const initial = dialog.querySelector('[autofocus], input:not([type="hidden"]), select, textarea, [data-no], button:not([data-close])');
-    (initial || dialog).focus();
-  });
   return close;
 }
 
