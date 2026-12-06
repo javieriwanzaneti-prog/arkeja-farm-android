@@ -1027,3 +1027,139 @@ body {
   .home-card .activity-material-row{gap:7px;font-size:10.5px;}
   .home-card .activity-material-row strong{font-size:10.5px;}
 }
+
+/* R9.2 — SOP detail: structured guidance and balanced item controls */
+#view:has(.sop-guidance-section) .sop-guidance-section{
+  margin:0 0 11px;
+  border:1px solid #e2ebe3;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px #17351d08;
+  overflow:hidden;
+}
+#view:has(.sop-guidance-section) .sop-guidance-section summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 15px;
+  color:#174d32;
+  font-weight:750;
+  line-height:1.35;
+  cursor:pointer;
+  list-style:none;
+}
+#view:has(.sop-guidance-section) .sop-guidance-section summary::-webkit-details-marker{display:none}
+#view:has(.sop-guidance-section) .sop-guidance-section summary::after{
+  content:"+";
+  flex:0 0 25px;
+  width:25px;height:25px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:#edf5ee;
+  color:#287447;
+  font-size:18px;
+  line-height:1;
+}
+#view:has(.sop-guidance-section) .sop-guidance-section[open] summary::after{content:"−"}
+.sop-guidance-body{
+  padding:0 16px 15px;
+  color:#405248;
+  font-size:13px;
+  line-height:1.65;
+}
+.sop-guidance-body p{margin:8px 0 11px}
+.sop-guidance-body ol,.sop-guidance-body ul{padding-left:22px;margin:9px 0 5px}
+.sop-guidance-body li{padding-left:3px;margin:0 0 9px}
+.sop-guidance-body li:last-child{margin-bottom:2px}
+.sop-context{margin:10px 2px 13px;line-height:1.5}
+.sop-detail-actions{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:10px;
+  margin:14px 0 15px;
+}
+.sop-detail-actions .btn{
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  padding:10px 8px;
+  white-space:nowrap;
+  text-align:center;
+  justify-content:center;
+}
+.sop-detail-actions #sop-edit{
+  color:#17623b;
+  border:1.5px solid #27834e;
+  background:#fff;
+}
+.sop-detail-actions .sop-add-item{
+  color:#fff;
+  border:0;
+  background:linear-gradient(135deg,#f7a928 0%,#f07819 100%);
+  box-shadow:0 4px 11px #e8792038;
+}
+.sop-detail-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.sop-detail-item-main{flex:1 1 auto;min-width:0}
+.sop-detail-item-main>strong{display:block;line-height:1.35;margin-bottom:4px}
+.sop-detail-item-main>small{
+  display:block;
+  color:#718078;
+  font-size:11px;
+  line-height:1.5;
+  margin-bottom:7px;
+}
+.sop-item-detail{line-height:1.55;overflow-wrap:anywhere}
+.sop-detail-separator{color:#9aa69e;padding:0 3px}
+.sop-item-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex:0 0 auto;
+  gap:7px;
+}
+.sop-item-actions .btn{
+  min-width:66px;
+  min-height:38px;
+  padding:7px 12px;
+  white-space:nowrap;
+  flex:0 0 auto;
+  justify-content:center;
+}
+.sop-delete-icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  padding:0;
+  border:1px solid #e7ebe8;
+  border-radius:10px;
+  background:#f3f5f3;
+  color:#77827b;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.sop-delete-icon svg{
+  width:18px;height:18px;
+  fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.sop-delete-icon:active,.sop-delete-icon:focus-visible{
+  background:#fee9e7;
+  border-color:#efb0aa;
+  color:#c63d35;
+}
+@media(max-width:380px){
+  .sop-detail-item{gap:8px;padding:12px}
+  .sop-item-actions{gap:5px}
+  .sop-item-actions .btn{min-width:60px;padding:7px 9px}
+  .sop-delete-icon{width:36px;height:38px;flex-basis:36px}
+  .sop-detail-actions{gap:8px}
+  .sop-detail-actions .btn{font-size:11px;padding-left:5px;padding-right:5px}
+}
