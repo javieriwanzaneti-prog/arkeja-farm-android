@@ -414,6 +414,9 @@ const App = {
               <span class="badge ${showingUpcoming?'hariini':(a.status==='terlambat'?'terlambat':'hariini')}">${showingUpcoming?'Akan datang':(a.status==='terlambat'?'Terlambat':'Hari ini')}</span>
             </div>
             ${formatHomeActivityDetail(a)}
+            <div class="home-task-actions" style="display:flex;justify-content:flex-end;margin-top:10px">
+              <button type="button" class="btn small" data-home-realize="${esc(a.id)}">Realisasi</button>
+            </div>
           </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan berikutnya yang belum direalisasi akan muncul di sini.</small></div></div>'}
       </section>
       <section class="home-section">
@@ -456,6 +459,9 @@ const App = {
       </section>
       <footer>ARKEJA FARM · Open, Telaten, Titen, Bakale Panen</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
+    container.querySelectorAll('[data-home-realize]').forEach(button=>{
+      button.onclick = async()=>{ await this.realizeActivity(button.dataset.homeRealize,s); };
+    });
   },
 
   /* ============== CULTIVATION ============== */
@@ -497,8 +503,7 @@ const App = {
               <div class="season-card-info">
                 <strong>${esc(s.commodityName)}</strong>
                 <div class="season-meta">
-                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>
-                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
                   <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
                   <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
                 </div>
@@ -997,8 +1002,7 @@ const App = {
     $('#ab-go').onclick = async ()=>{
       const volA = num($('#ab-vol-a').value), volB = num($('#ab-vol-b').value), dilution = num($('#ab-dilution').value);
       const tN = num($('#ab-n').value), tP = num($('#ab-p').value), tK = num($('#ab-k').value);
-      const nA = num($('#ab-na').value), pA = num($('#ab-pa').value), kA = num($('#ab-ka').value);
-      const nB = num($('#ab-nb').value), pB = num($('#ab-pb').value), kB = num($('#ab-kb').value);
+      const nA = num($('#ab-na').value), pA = num($('#ab-pa').value), kA = num($('#ab-ka').value);      const nB = num($('#ab-nb').value), pB = num($('#ab-pb').value), kB = num($('#ab-kb').value);
       if(volA<=0 || volB<=0 || dilution<=0 || [tN,tP,tK,nA,pA,kA,nB,pB,kB].some(x=>x<0)) return toast('Volume stok dan faktor pengenceran harus > 0; nilai lain tidak boleh negatif');
       try {
         const r = NutritionEngine.abMix({stockVolumeA_L:volA,stockVolumeB_L:volB,dilutionFactor:dilution,targetPpmN:tN,targetPpmP:tP,targetPpmK:tK,
