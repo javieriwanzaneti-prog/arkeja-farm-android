@@ -6,7 +6,7 @@
 const SprayRecipeEngine = {
   productTypes:['fertilizer','zpt','pesticide'],
   normalizeUnit(unit){
-    const value=String(unit||'').trim().toLowerCase().replace(/\\s+/g,'');
+    const value=String(unit||'').trim().toLowerCase().replace(/\s+/g,'');
     const aliases={gram:'g',grams:'g',gr:'g',kilogram:'kg',kilograms:'kg',mililiter:'ml',milliliter:'ml',milliliters:'ml',liter:'l',litre:'l',litres:'l'};
     return aliases[value]||value;
   },
