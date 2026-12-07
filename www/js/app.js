@@ -1349,10 +1349,12 @@ checkTypeVisibility();
     if(Array.isArray(act.products) && act.products.length){
       act.products.forEach(product=>{
         if(product.recipeSnapshot?.items?.length) addRecipeItems(product.recipeSnapshot,product.name);
-        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:plannedFertilizerGrams(product,season?.population||0)>0?plannedFertilizerGrams(product,season?.population||0):null,dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
-      });
+        else if(product.sprayRecipeSnapshot?.items?.length) addSprayRecipeItems(product.sprayRecipeSnapshot,product.name);
+        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:plannedFertilizerGrams(product,season?.population||0)>0?plannedFertilizerGrams(product,season?.population||0):null,plannedQuantity:num(product.requiredQuantity)>0?num(product.requiredQuantity):null,plannedUnit:product.requiredUnit||'',dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
     }else if(act.mixedRecipeSnapshot?.items?.length){
       addRecipeItems(act.mixedRecipeSnapshot,act.mixedRecipeSnapshot.recipeName||'Resep campuran');
+    }else if(act.sprayRecipeSnapshot?.items?.length){
+      addSprayRecipeItems(act.sprayRecipeSnapshot,act.sprayRecipeSnapshot.recipeName||'Resep penyemprotan');
     }else if(act.productName){
       planned.push({name:act.productName,productName:act.productName,plannedGrams:null,dose:act.dose||''});
     }
@@ -1361,6 +1363,7 @@ checkTypeVisibility();
       const u=String(unit||'').trim().toLowerCase();
       try{return UnitConversion.convert(grams,'g',u);}catch(_){return '';}
     };
+    const unitForAmount=(amount,fromUnit,toUnit)=>{\n      try{return UnitConversion.convert(amount,fromUnit,toUnit);}catch(_){return '';}\n    };
     const matchInventory=product=>{
       const key=product.productId||(product.fertId!==null&&product.fertId!==undefined?ProductMapping.key('fertilizer',product.fertId):'');
       if(key){const exact=invItems.find(item=>String(item.productId||'')===String(key));if(exact)return exact;}
