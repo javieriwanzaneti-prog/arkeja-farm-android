@@ -591,17 +591,30 @@ const Settings = {
     const sopContext=await getOne('sops',sopId);
     const sopCommodity=sopContext?.commodityId?await getOne('commodities',sopContext.commodityId):null;
     const sopAgeLabel=sopCommodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
-    const [fertilizers,pesticides,zpts,mixedRecipes] = await Promise.all([getAll('fertilizers'),getAll('pesticides'),getAll('zpts'),getAll('mixed_recipes')]);
+    const [fertilizers,pesticides,zpts,mixedRecipes,sprayCatalog] = await Promise.all([getAll('fertilizers'),getAll('pesticides'),getAll('zpts'),getAll('mixed_recipes'),SprayRecipeEngine.catalog()]);
     const catalog = [
       ...fertilizers.map(x=>({name:x.name, category:'Pupuk', productId:ProductMapping.key('fertilizer',x.id)})),
       ...pesticides.map(x=>({name:x.name, category:'Pestisida', productId:ProductMapping.key('pesticide',x.id), suggestedDose:x.labelDose||''})),
       ...zpts.map(x=>({name:x.name, category:'ZPT', productId:ProductMapping.key('zpt',x.id), suggestedDose:x.referenceDose||''})),
-      ...mixedRecipes.flatMap(recipe=>(Array.isArray(recipe.phases)?recipe.phases:[]).map(phase=>({
-        name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`, category:'Pupuk Campuran', recipeId:recipe.id, recipePhaseId:phase.id||'',
-        recipeSnapshot:MixedFertilizer.phaseSnapshot(recipe,phase,fertilizers),
-        detail:`Komposisi: ${phase.items.map(item=>`${fertilizers.find(f=>String(f.id)===String(item.fertId))?.name||'Pupuk'} rasio ${num(item.ratio)}`).join(' + ')} · HST fase ${num(phase.hstStart)}-${num(phase.hstEnd)}`,
-        suggestedDose:`${num(phase.dosePerPlant)} g/tanaman; ${num(phase.waterPerPlant)} ml/tanaman`
-      })))
+      ...mixedRecipes.flatMap(recipe=>(Array.isArray(recipe.phases)?recipe.phases:[]).map(phase=>{
+        if(recipe.applicationType==='spray'){
+          const snapshot=SprayRecipeEngine.snapshot(recipe,phase,sprayCatalog);
+          return {
+            name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`,
+            category:'Resep Penyemprotan',recipeId:recipe.id,recipePhaseId:phase.id||'',
+            sprayRecipeSnapshot:snapshot,
+            detail:`Komposisi: ${snapshot.items.map(item=>SprayRecipeEngine.formatDose(item)).join(' + ')} · Air ${fmtNum(snapshot.waterVolumeL,2)} L`,
+            suggestedDose:snapshot.items.map(item=>SprayRecipeEngine.formatDose(item)).join('; '),
+            suggestedWater:`${fmtNum(snapshot.waterVolumeL,2)} L`
+          };
+        }
+        return {
+          name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`,category:'Pupuk Campuran',recipeId:recipe.id,recipePhaseId:phase.id||'',
+          recipeSnapshot:MixedFertilizer.phaseSnapshot(recipe,phase,fertilizers),
+          detail:`Komposisi: ${phase.items.map(item=>`${fertilizers.find(f=>String(f.id)===String(item.fertId))?.name||'Pupuk'} rasio ${num(item.ratio)}`).join(' + ')} · HST fase ${num(phase.hstStart)}-${num(phase.hstEnd)}`,
+          suggestedDose:`${num(phase.dosePerPlant)} g/tanaman; ${num(phase.waterPerPlant)} ml/tanaman`
+        };
+      }))
     ].filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.category===x.category && y.name===x.name)===i)
       .sort((a,b)=>a.category.localeCompare(b.category,'id') || a.name.localeCompare(b.name,'id'));
     // Kompatibilitas: data SOP lama yang hanya menyimpan productName/dose
@@ -648,7 +661,7 @@ const Settings = {
           catalog.forEach((product,i)=>{
             const check=b.querySelector(`[data-product-check="${i}"]`);
             if(check?.checked){
-              selectedProducts.push({name:product.name,category:product.category,dose:b.querySelector(`[data-product-dose="${i}"]`)?.value.trim()||'', ...(product.productId?{productId:product.productId}:{}), ...(product.recipeId?{recipeId:product.recipeId,recipePhaseId:product.recipePhaseId,recipeSnapshot:clone(product.recipeSnapshot)}:{})});
+              selectedProducts.push({name:product.name,category:product.category,dose:b.querySelector(`[data-product-dose="${i}"]`)?.value.trim()||'', ...(product.productId?{productId:product.productId}:{}), ...(product.recipeId?{recipeId:product.recipeId,recipePhaseId:product.recipePhaseId,...(product.recipeSnapshot?{recipeSnapshot:clone(product.recipeSnapshot)}:{}),...(product.sprayRecipeSnapshot?{sprayRecipeSnapshot:clone(product.sprayRecipeSnapshot)}:{})}:{})});
             }
           });
           missingProducts.forEach((product,i)=>{
@@ -662,11 +675,11 @@ const Settings = {
           try{
             await put('sop_items', { id:it?.id||uid('si'), sopId,
               name, hstStart, hstEnd, phase:b.querySelector('#si-phase').value.trim(),
-              appType:b.querySelector('#si-app').value, products:selectedProducts,
+              appType:selectedProducts.some(p=>p.sprayRecipeSnapshot)?'Semprot':b.querySelector('#si-app').value, products:selectedProducts,
               // Field lama tetap disimpan agar kompatibel dengan modul/riwayat versi sebelumnya.
               productName:productNames.join(', '), dose:selectedProducts.length===1?selectedProducts[0].dose:productDoseSummary,
               frequency:b.querySelector('#si-freq').value.trim(),
-              waterVolume:b.querySelector('#si-water').value.trim(), note:b.querySelector('#si-note').value.trim() });
+              waterVolume:b.querySelector('#si-water').value.trim() || selectedProducts.find(p=>p.sprayRecipeSnapshot)?.sprayRecipeSnapshot?.waterVolumeL ? (b.querySelector('#si-water').value.trim() || `${selectedProducts.find(p=>p.sprayRecipeSnapshot).sprayRecipeSnapshot.waterVolumeL} L`) : '', note:b.querySelector('#si-note').value.trim() });
             close(); toast('Item SOP tersimpan'); await Settings.renderSOPDetail(container,sopId);
           }catch(error){ console.error(error); toast('Item SOP gagal disimpan: '+(error.message||error)); save.disabled=false; }
         };
