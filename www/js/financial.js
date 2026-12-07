@@ -69,7 +69,7 @@ const Financial = {
     const fertilizerUsage=[...fertilizerUsageMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'id'));
     const displayCostNote=note=>{
       const text=String(note||'');
-      const match=text.match(/^(Biaya bahan dari inventory)\\s+(-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)$/i);
+      const match=text.match(/^(Biaya bahan dari inventory)\s+(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i);
       return match?match[1]+' '+rupiah(Math.round(Number(match[2]))):text;
     };
     const categoryTone=category=>{
