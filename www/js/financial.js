@@ -70,7 +70,7 @@ const Financial = {
     const displayCostNote=note=>{
       const text=String(note||'');
       // Format nominal biaya inventory di dalam catatan, meskipun ada teks tambahan.
-      return text.replace(/(Biaya bahan dari inventory)\\s*(-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)/ig,(match,label,raw)=>{
+      return text.replace(/(Biaya bahan dari inventory)\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/ig,(match,label,raw)=>{
         const amount=Number(raw);
         return Number.isFinite(amount)?label+' '+rupiah(Math.round(amount)):match;
       });
