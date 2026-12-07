@@ -33,7 +33,7 @@ const SprayRecipeEngine = {
       if(!this.productTypes.includes(item.productType)) throw new Error('Kategori produk penyemprotan tidak valid.');
       if(!Number.isFinite(dose)||dose<=0) throw new Error('Dosis setiap produk harus lebih dari 0 per liter.');
       const unit=this.normalizeUnit(item.doseUnit);
-      const expected=unit==='g/L'?'g/L':unit==='ml/L'?'ml/L':'';
+      const expected=unit==='g/l'?'g/l':unit==='ml/l'?'ml/l':'';
       if(!expected) throw new Error('Satuan dosis harus g/L atau ml/L.');
       const product=catalog.find(row=>String(row.productId)===String(item.productId));
       if(!product||product.masterType!==item.productType) throw new Error('Produk master tidak ditemukan atau kategorinya tidak sesuai.');
@@ -51,7 +51,7 @@ const SprayRecipeEngine = {
         name:product?.name||item.name||'Produk tidak ditemukan',
         dosePerLiter:dose, doseUnit:unit,
         waterVolumeL:water, requiredQuantity:dose*water,
-        requiredUnit:unit==='g/L'?'g':'ml'
+        requiredUnit:unit==='g/l'?'g':'ml'
       };
     });
   },
