@@ -113,7 +113,7 @@ const SopEngine = {
     const ageLabel=typeof CropEngine!=='undefined'?CropEngine.ageLabel(season):(season.ageBasis==='cycleStartDate'?'HSP':(season.ageBasis==='transplantDate'?'HSTP':'HST'));
     if(!ageStartDate) throw new Error('Tanggal dasar umur musim belum tersedia');
     const items = await this.items(sopId);
-    if(!items.length) return [];
+    if(!items.length) throw new Error('SOP ini belum memiliki item kegiatan. Tambahkan minimal satu item SOP sebelum membuat jadwal.');
     const existing = typeof getByIndex==='function'
       ? await getByIndex('activities','seasonId',seasonId)
       : (await getAll('activities')).filter(a=>String(a.seasonId)===String(seasonId));
