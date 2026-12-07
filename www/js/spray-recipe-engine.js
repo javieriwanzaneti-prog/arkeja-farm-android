@@ -8,7 +8,8 @@ const SprayRecipeEngine = {
   normalizeUnit(unit){
     const value=String(unit||'').trim().toLowerCase().replace(/\s+/g,'');
     const aliases={gram:'g',grams:'g',gr:'g',kilogram:'kg',kilograms:'kg',mililiter:'ml',milliliter:'ml',milliliters:'ml',liter:'l',litre:'l',litres:'l'};
-    const normalized=aliases[value]||value;\n    return normalized==='g/l'?'g/L':normalized==='ml/l'?'ml/L':normalized;
+    const normalized=aliases[value]||value;
+    return normalized==='g/l'?'g/L':normalized==='ml/l'?'ml/L':normalized;
   },
   async catalog(){
     const rows=await ProductMapping.catalog();
