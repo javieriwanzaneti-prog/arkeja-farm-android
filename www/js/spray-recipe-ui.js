@@ -142,6 +142,7 @@
   MixedFertilizer.scheduleRecipe=async function(recipe,container,season){
     if(recipe?.applicationType!=='spray')return legacySchedule(recipe,container,season);
     if(!season)return toast('Pilih musim tanam terlebih dahulu');
+    const catalog=await SprayRecipeEngine.catalog();
     const bodyHTML=`
       <p>Buat jadwal penyemprotan dari resep <strong>${esc(recipe.name)}</strong>.</p>
       <div class="field"><label>Pilih Fase</label><select id="spr-phase">${recipe.phases.map((p,i)=>`<option value="${i}">${esc(p.name)} (HST ${p.hstStart}–${p.hstEnd})</option>`).join('')}</select></div>
@@ -154,7 +155,7 @@
         const date=body.querySelector('#spr-date').value;
         if(!date)return toast('Tanggal pelaksanaan wajib diisi');
         let snapshot;
-        try{snapshot=SprayRecipeEngine.snapshot(recipe,phase,catalogForPhase);}
+        try{snapshot=SprayRecipeEngine.snapshot(recipe,phase,catalog);}
         catch(error){return toast(error.message);}
         const products=snapshot.items.map(item=>({
           name:item.name,productId:item.productId,category:ProductMapping.inventoryType(item.productType),
@@ -177,6 +178,5 @@
         close();toast('Jadwal penyemprotan berhasil dibuat');Router.go('activity');
       };
     });
-    async function catalogForPhase(){return SprayRecipeEngine.catalog();}
   };
 })();
