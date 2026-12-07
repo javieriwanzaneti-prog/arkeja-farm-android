@@ -64,24 +64,22 @@
               <div class="field"><label>Volume Air (Liter)</label><input type="number" min="0.01" step="0.01" data-spr-field="waterVolumeL" data-p="${pIdx}" value="${num(phase.waterVolumeL)}"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><strong class="tiny">Produk Campuran</strong><button class="btn small nutrition-add" data-spr-add-item="${pIdx}">+ Produk</button></div>
               ${(phase.items||[]).map((item,iIdx)=>`
-                <div class="mf-product-row" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-                  <select data-spr-item="productId" data-p="${pIdx}" data-i="${iIdx}" style="flex:2;min-width:140px;padding:7px">
+                <div class="mf-product-row spr-product-row">
+                  <select data-spr-item="productId" data-p="${pIdx}" data-i="${iIdx}">
                     <option value="">Pilih produk master</option>
                     ${catalog.map(product=>`<option value="${esc(product.productId)}" ${String(item.productId)===String(product.productId)?'selected':''}>${esc(product.name)} — ${esc(ProductMapping.inventoryType(product.masterType))}</option>`).join('')}
                   </select>
-                  <input type="number" min="0.001" step="0.001" placeholder="Dosis/L" data-spr-item="dosePerLiter" data-p="${pIdx}" data-i="${iIdx}" value="${esc(item.dosePerLiter)}" style="width:82px;padding:7px">
-                  <select data-spr-item="doseUnit" data-p="${pIdx}" data-i="${iIdx}" style="width:75px;padding:7px">
-                    <option value="g/L" ${item.doseUnit==='g/L'?'selected':''}>g/L</option>
-                    <option value="ml/L" ${item.doseUnit==='ml/L'?'selected':''}>ml/L</option>
-                  </select>
-                  <button type="button" class="btn small nutrition-trash" data-spr-del-item="${pIdx}-${iIdx}">▤</button>
-                </div>`).join('')}
+                  <div class="spr-dose-field"><input type="number" min="0.001" step="0.001" placeholder="Dosis/L" data-spr-item="dosePerLiter" data-p="${pIdx}" data-i="${iIdx}" value="${esc(item.dosePerLiter)}"><select data-spr-item="doseUnit" data-p="${pIdx}" data-i="${iIdx}"><option value="g/L" ${item.doseUnit==='g/L'?'selected':''}>g/L</option><option value="ml/L" ${item.doseUnit==='ml/L'?'selected':''}>ml/L</option></select></div>
+                  <button type="button" class="btn small nutrition-trash" data-spr-del-item="${pIdx}-${iIdx}" aria-label="Hapus produk">▤</button>
+                </div>``).join('')}
               <div id="spr-result-${pIdx}" class="notice tiny"></div>
               ${current.phases.length>1?`<button type="button" class="btn small secondary" data-spr-del-phase="${pIdx}">Hapus fase</button>`:''}
             </div>
           </details>`).join('')}</div>
         <button class="btn nutrition-cta" id="spr-save" style="margin-top:16px">Simpan Resep Penyemprotan</button>`;
       modal(recipe?'Edit Resep Penyemprotan':'Buat Resep Penyemprotan',bodyHTML,(body,close)=>{
+        body.scrollTop=previousScrollTop;
+        body.querySelectorAll('.mf-phase-card').forEach((el,i)=>{el.open=previousOpenPhases.includes(i)||(previousOpenPhases.length===0&&i===0);});
         body.querySelector('#spr-name').oninput=e=>current.name=e.target.value;
         body.querySelector('#spr-note').oninput=e=>current.note=e.target.value;
         body.querySelectorAll('[data-spr-field]').forEach(input=>input.oninput=e=>{
@@ -132,7 +130,7 @@
         const target=body.querySelector('#spr-result-'+pIdx);if(!target)return;
         try{
           const rows=SprayRecipeEngine.calculate(phase,catalog);
-          target.innerHTML='<strong>Perkiraan kebutuhan produk</strong>'+rows.map(row=>`<div>${esc(row.name)}: ${fmtNum(row.requiredQuantity,3)} ${esc(row.requiredUnit)}</div>`).join('');
+          target.innerHTML='<strong>Perkiraan kebutuhan produk</strong><div class="spray-calculation-list">'+rows.map(row=>`<div class="spray-calculation-row"><span>${esc(row.name)}</span><strong>${fmtNum(row.requiredQuantity,3)} ${esc(row.requiredUnit)}</strong></div>`).join('')+'</div><div class="spray-calculation-water"><span>Volume air</span><strong>💧 '+fmtNum(phase.waterVolumeL,2)+' L</strong></div>';
         }catch(error){target.textContent=error.message;}
       });
     };
@@ -170,7 +168,7 @@
             hst:CropEngine.hstOf(season,date),ageBasis:season.ageBasis||'plantingDate',
             ageLabel:CropEngine.ageLabel(season),productName:products.map(x=>x.name).join(', '),
             products,dose:products.map(x=>`${x.name}: ${x.dose} (total ${fmtNum(x.requiredQuantity,3)} ${x.requiredUnit})`).join('; '),
-            doseActual:'',waterVolume:`${fmtNum(snapshot.waterVolumeL,2)} L air`,
+            doseActual:'',waterVolume:`Volume air: ${fmtNum(snapshot.waterVolumeL,2)} L`,
             sprayRecipeSnapshot:snapshot,note:`Resep: ${recipe.name} | Fase: ${phase.name}`,
             cost:0,status:date<todayISO()?'terlambat':(date===todayISO()?'hariini':'terjadwal'),source:'recipe'
           });
