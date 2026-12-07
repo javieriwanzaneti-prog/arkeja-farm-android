@@ -212,6 +212,19 @@ function plannedFertilizerGrams(item, population=0){
   return Number.isFinite(perPlant)&&perPlant>0&&Number.isFinite(plants)&&plants>0 ? perPlant*plants : 0;
 }
 
+function activitySprayRows(activity){
+  const snapshotItems=activity?.sprayRecipeSnapshot?.items;
+  const source=Array.isArray(snapshotItems)&&snapshotItems.length?snapshotItems:(Array.isArray(activity?.products)?activity.products:[]);
+  return source.map(item=>{
+    const quantity=Number(item.requiredQuantity),unit=String(item.requiredUnit||'').trim();
+    if(Number.isFinite(quantity)&&quantity>0&&unit)return {name:item.name||item.productName||'Produk',quantity,unit};
+    const dose=Number(item.dosePerLiter),water=Number(activity?.sprayRecipeSnapshot?.waterVolumeL),doseUnit=String(item.doseUnit||'');
+    if(Number.isFinite(dose)&&dose>0&&Number.isFinite(water)&&water>0&&(doseUnit==='g/L'||doseUnit==='ml/L'))
+      return {name:item.name||item.productName||'Produk',quantity:dose*water,unit:doseUnit==='g/L'?'g':'ml'};
+    return null;
+  }).filter(Boolean);
+}
+
 function activityFertilizerRows(activity, fallbackPopulation=0){
   const rows=[];
   const addItems=(items,population)=>{
@@ -1125,11 +1138,13 @@ const App = {
       <div id="act-list"></div>`;
     const formatFertilizerDetail = (a) => {
       if(!a.dose && !a.waterVolume) return '';
-      const rows=activityFertilizerRows(a,season?.population||0);
+      const isSpray=a.type==='Penyemprotan'||a.appType==='Semprot'||a.sprayRecipeSnapshot;
+      const rows=isSpray?activitySprayRows(a):activityFertilizerRows(a,season?.population||0);
       const list=rows.length
-        ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
-        : (a.dose && !/:\s*[\d.,]+\s*g(?:\s|$)/i.test(a.dose) ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
-      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
+        ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${isSpray?`${fmtNum(item.quantity,3)} ${esc(item.unit)}`:`${fmtNum(item.grams,2)} g`}</strong></li>`).join('')}</ul>`
+        : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : '');
+      const rawWater=String(a.waterVolume||'').replace(/^volume air\\s*:?\\s*/i,'').replace(/\\s+air$/i,'').trim();
+      const water=rawWater ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Volume air: ${esc(rawWater)}</span></div>` : '';
       return list+water;
     };
     const renderList = (f='all')=>{
