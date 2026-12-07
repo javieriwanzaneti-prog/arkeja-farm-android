@@ -69,8 +69,11 @@ const Financial = {
     const fertilizerUsage=[...fertilizerUsageMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'id'));
     const displayCostNote=note=>{
       const text=String(note||'');
-      const match=text.match(/^(Biaya bahan dari inventory)\s+(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i);
-      return match?match[1]+' '+rupiah(Math.round(Number(match[2]))):text;
+      // Format nominal biaya inventory di dalam catatan, meskipun ada teks tambahan.
+      return text.replace(/(Biaya bahan dari inventory)\\s*(-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)/ig,(match,label,raw)=>{
+        const amount=Number(raw);
+        return Number.isFinite(amount)?label+' '+rupiah(Math.round(amount)):match;
+      });
     };
     const categoryTone=category=>{
       const key=String(category||'').toLocaleLowerCase('id-ID');
