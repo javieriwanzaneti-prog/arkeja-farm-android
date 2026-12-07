@@ -671,6 +671,9 @@ const Settings = {
           });
           const productNames=selectedProducts.map(p=>p.name);
           const productDoseSummary=selectedProducts.map(p=>p.dose?`${p.name}: ${p.dose}`:p.name).join('; ');
+          const selectedSprayRecipe=selectedProducts.find(p=>p.sprayRecipeSnapshot);
+          const enteredWaterVolume=b.querySelector('#si-water').value.trim();
+          const waterVolume=enteredWaterVolume || (selectedSprayRecipe ? `${selectedSprayRecipe.sprayRecipeSnapshot.waterVolumeL} L` : '');
           const save=b.querySelector('#si-save'); if(save.disabled) return; save.disabled=true;
           try{
             await put('sop_items', { id:it?.id||uid('si'), sopId,
@@ -679,7 +682,7 @@ const Settings = {
               // Field lama tetap disimpan agar kompatibel dengan modul/riwayat versi sebelumnya.
               productName:productNames.join(', '), dose:selectedProducts.length===1?selectedProducts[0].dose:productDoseSummary,
               frequency:b.querySelector('#si-freq').value.trim(),
-              waterVolume:b.querySelector('#si-water').value.trim() || selectedProducts.find(p=>p.sprayRecipeSnapshot)?.sprayRecipeSnapshot?.waterVolumeL ? (b.querySelector('#si-water').value.trim() || `${selectedProducts.find(p=>p.sprayRecipeSnapshot).sprayRecipeSnapshot.waterVolumeL} L`) : '', note:b.querySelector('#si-note').value.trim() });
+              waterVolume, note:b.querySelector('#si-note').value.trim() });
             close(); toast('Item SOP tersimpan'); await Settings.renderSOPDetail(container,sopId);
           }catch(error){ console.error(error); toast('Item SOP gagal disimpan: '+(error.message||error)); save.disabled=false; }
         };
