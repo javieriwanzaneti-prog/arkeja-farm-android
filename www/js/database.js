@@ -188,21 +188,21 @@ function deleteMasterIfUnreferenced(storeName, id){
     ]},
     fertilizers:{stores:['fertilizers','mixed_recipes','sop_items','activities','inventory','nutrition_hist'], checks:[
       ['mixed_recipes', rows=>rows.some(recipe=>(recipe.phases||[]).some(phase=>(phase.items||[]).some(item=>String(item.fertId)===String(id)||String(item.productId||'')===`fertilizer:${id}`))), 'Pupuk masih digunakan dalam resep campuran.'],
-      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`fertilizer:${id}` || (product.recipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id)))), 'Pupuk masih digunakan dalam item SOP.'],
+      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`fertilizer:${id}` || ((product.recipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id)) || (product.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`fertilizer:${id}`)))), 'Pupuk masih digunakan dalam item SOP.'],
       ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`fertilizer:${id}` || (product.recipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id))) || (row.mixedRecipes||[]).some(recipe=>(recipe.items||[]).some(item=>String(item.fertId)===String(id))) || (row.mixedRecipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id))), 'Pupuk masih digunakan dalam jadwal atau riwayat aktivitas.'],
       ['inventory', rows=>rows.some(row=>String(row.productId||'')===`fertilizer:${id}` || String(row.fertilizerId||'')===String(id)), 'Pupuk masih terhubung dengan barang Inventory.'],
       ['nutrition_hist', rows=>rows.some(row=>JSON.stringify(row).includes(`fertilizer:${id}`)), 'Pupuk masih tercatat dalam riwayat nutrisi.']
     ]},
     pesticides:{stores:['pesticides','mixed_recipes','sop_items','activities','inventory'], checks:[
       ['mixed_recipes', rows=>rows.some(recipe=>(recipe.phases||[]).some(phase=>(phase.items||[]).some(item=>String(item.productId||'')===`pesticide:${id}`))), 'Pestisida masih digunakan dalam resep penyemprotan.'],
-      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`pesticide:${id}`)), 'Pestisida masih digunakan dalam item SOP.'],
-      ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`pesticide:${id}`)), 'Pestisida masih digunakan dalam jadwal atau riwayat aktivitas.'],
+      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`pesticide:${id}` || (product.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`pesticide:${id}`))), 'Pestisida masih digunakan dalam item SOP.'],
+      ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`pesticide:${id}` || (product.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`pesticide:${id}`)) || (row.sprayRecipes||[]).some(recipe=>(recipe.items||[]).some(item=>String(item.productId||'')===`pesticide:${id}`)) || (row.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`pesticide:${id}`)), 'Pestisida masih digunakan dalam jadwal atau riwayat aktivitas.'],
       ['inventory', rows=>rows.some(row=>String(row.productId||'')===`pesticide:${id}`), 'Pestisida masih terhubung dengan barang Inventory.']
     ]},
     zpts:{stores:['zpts','mixed_recipes','sop_items','activities','inventory'], checks:[
       ['mixed_recipes', rows=>rows.some(recipe=>(recipe.phases||[]).some(phase=>(phase.items||[]).some(item=>String(item.productId||'')===`zpt:${id}`))), 'ZPT masih digunakan dalam resep penyemprotan.'],
-      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`zpt:${id}`)), 'ZPT masih digunakan dalam item SOP.'],
-      ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`zpt:${id}`)), 'ZPT masih digunakan dalam jadwal atau riwayat aktivitas.'],
+      ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`zpt:${id}` || (product.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`zpt:${id}`))), 'ZPT masih digunakan dalam item SOP.'],
+      ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`zpt:${id}` || (product.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`zpt:${id}`)) || (row.sprayRecipes||[]).some(recipe=>(recipe.items||[]).some(item=>String(item.productId||'')===`zpt:${id}`)) || (row.sprayRecipeSnapshot?.items||[]).some(item=>String(item.productId||'')===`zpt:${id}`)), 'ZPT masih digunakan dalam jadwal atau riwayat aktivitas.'],
       ['inventory', rows=>rows.some(row=>String(row.productId||'')===`zpt:${id}`), 'ZPT masih terhubung dengan barang Inventory.']
     ]}
   };
