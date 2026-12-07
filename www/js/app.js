@@ -316,8 +316,15 @@ const App = {
       ? (targetYieldValue >= 1000 ? fmtNum(targetYieldValue/1000,1)+' ton' : fmtNum(targetYieldValue,1)+' kg')
       : '';
     const acts = s ? await getByIndex('activities','seasonId', s.id) : [];
-    const todayActs = acts.filter(a=>a.date === todayISO() && a.status !== 'selesai');
-    const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < todayISO() && a.status !== 'selesai'));
+    const today = todayISO();
+    const todayActs = acts.filter(a=>a.date === today && a.status !== 'selesai');
+    // Setelah agenda hari ini selesai, tampilkan satu jadwal mendatang terdekat yang belum direalisasi.
+    const nextUpcomingAct = todayActs.length ? null : acts
+      .filter(a=>a.date > today && a.status !== 'selesai')
+      .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || num(a.id)-num(b.id))[0] || null;
+    const homeActs = todayActs.length ? todayActs : (nextUpcomingAct ? [nextUpcomingAct] : []);
+    const showingUpcoming = !todayActs.length && !!nextUpcomingAct;
+    const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < today && a.status !== 'selesai'));
     const fin = s ? await Financial.summary(s.id) : null;
     const harvests = s ? await getByIndex('harvests','seasonId', s.id) : [];
     const totalKg = harvests.reduce((a,h)=>a+num(h.weightKg),0);
@@ -396,18 +403,18 @@ const App = {
         </div>
       </section>
       <section class="card home-card">
-        <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">Agenda yang perlu ditindaklanjuti</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
-        ${todayActs.length ? todayActs.slice(0,5).map(a=>`
+        <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">${showingUpcoming?'Agenda hari ini selesai · jadwal berikutnya':'Agenda yang perlu ditindaklanjuti hari ini'}</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
+        ${homeActs.length ? homeActs.slice(0,5).map(a=>`
           <div class="task home-task">
             <div class="home-task-head">
               <div class="task-main">
                 <strong>${esc(a.title)}</strong>
-                <small class="home-task-subtitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 8 5 14a6 6 0 0 0 6 6c6 0 9-6 9-16Z"/><path d="M4 21c3-5 7-8 12-11"/></svg>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}</small>
+                <small class="home-task-subtitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 8 5 14a6 6 0 0 0 6 6c6 0 9-6 9-16Z"/><path d="M4 21c3-5 7-8 12-11"/></svg>${esc(a.type)} · ${showingUpcoming?fmtDate(a.date):ageLabel+' '+fmtNum(a.hst)}</small>
               </div>
-              <span class="badge ${a.status==='terlambat'?'terlambat':'hariini'}">${a.status==='terlambat'?'Terlambat':'Hari ini'}</span>
+              <span class="badge ${showingUpcoming?'hariini':(a.status==='terlambat'?'terlambat':'hariini')}">${showingUpcoming?'Akan datang':(a.status==='terlambat'?'Terlambat':'Hari ini')}</span>
             </div>
             ${formatHomeActivityDetail(a)}
-          </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan yang perlu dilakukan akan muncul di sini.</small></div></div>'}
+          </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan berikutnya yang belum direalisasi akan muncul di sini.</small></div></div>'}
       </section>
       <section class="home-section">
         <div class="section-head"><h3>Progres Pemupukan</h3><button class="text-link" data-go="activity">Lihat jadwal</button></div>
