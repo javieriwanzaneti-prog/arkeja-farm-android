@@ -1290,9 +1290,24 @@ checkTypeVisibility();
         b.querySelector('#gen-go').onclick = async ()=>{
           const sopId = b.querySelector('#gen-sop').value;
           if(!sopId) return toast('Pilih SOP');
-          const added = await SopEngine.generateSchedule(season.id, sopId);
-          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
-          close(); toast(`${added.length} jadwal dibuat`); Router.render();
+          const button=b.querySelector('#gen-go');
+          if(button.disabled) return;
+          button.disabled=true;
+          try{
+            const added = await SopEngine.generateSchedule(season.id, sopId);
+            if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+            close();
+            if(added.length){
+              toast(`${added.length} jadwal berhasil dibuat`);
+            }else{
+              toast('Tidak ada jadwal baru. Semua kegiatan dari SOP ini mungkin sudah pernah dibuat.');
+            }
+            Router.render();
+          }catch(error){
+            console.error('Generate jadwal dari SOP gagal:',error);
+            toast('Generate gagal: '+(error?.message||'Terjadi kesalahan saat membuat jadwal.'));
+            button.disabled=false;
+          }
         };
       });
   },
