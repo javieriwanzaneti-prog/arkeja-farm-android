@@ -48,6 +48,9 @@
     current.applicationType='spray';
     if(!Array.isArray(current.phases)||!current.phases.length) current.phases=[SprayRecipeEngine.createPhase()];
     const render=()=>{
+      const previousBody=document.querySelector('#modal-body');
+      const previousScrollTop=previousBody?previousBody.scrollTop:0;
+      const previousOpenPhases=previousBody?Array.from(previousBody.querySelectorAll('.mf-phase-card')).map((el,i)=>el.open?i:-1).filter(i=>i>=0):[0];
       const bodyHTML=`
         <div class="field"><label>Nama Resep</label><input id="spr-name" value="${esc(current.name)}" placeholder="Contoh: Nutrisi dan proteksi vegetatif"></div>
         <div class="field"><label>Catatan (Opsional)</label><input id="spr-note" value="${esc(current.note)}"></div>
