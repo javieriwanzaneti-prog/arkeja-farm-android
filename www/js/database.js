@@ -187,7 +187,7 @@ function deleteMasterIfUnreferenced(storeName, id){
       ['sops', rows=>rows.some(r=>String(r.varietyId)===String(id)), 'Varietas masih digunakan oleh SOP.']
     ]},
     fertilizers:{stores:['fertilizers','mixed_recipes','sop_items','activities','inventory','nutrition_hist'], checks:[
-      ['mixed_recipes', rows=>rows.some(recipe=>(recipe.phases||[]).some(phase=>(phase.items||[]).some(item=>String(item.fertId)===String(id)))), 'Pupuk masih digunakan dalam resep campuran.'],
+      ['mixed_recipes', rows=>rows.some(recipe=>(recipe.phases||[]).some(phase=>(phase.items||[]).some(item=>String(item.fertId)===String(id)||String(item.productId||'')===`fertilizer:${id}`)))), 'Pupuk masih digunakan dalam resep campuran.'],
       ['sop_items', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`fertilizer:${id}` || (product.recipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id)))), 'Pupuk masih digunakan dalam item SOP.'],
       ['activities', rows=>rows.some(row=>(row.products||[]).some(product=>String(product.productId||'')===`fertilizer:${id}` || (product.recipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id))) || (row.mixedRecipes||[]).some(recipe=>(recipe.items||[]).some(item=>String(item.fertId)===String(id))) || (row.mixedRecipeSnapshot?.items||[]).some(item=>String(item.fertId)===String(id))), 'Pupuk masih digunakan dalam jadwal atau riwayat aktivitas.'],
       ['inventory', rows=>rows.some(row=>String(row.productId||'')===`fertilizer:${id}` || String(row.fertilizerId||'')===String(id)), 'Pupuk masih terhubung dengan barang Inventory.'],
