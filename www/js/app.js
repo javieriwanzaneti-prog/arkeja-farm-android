@@ -1338,6 +1338,14 @@ checkTypeVisibility();
         dose:item.gramsPerPlant?`${fmtNum(item.gramsPerPlant,3)} g/tanaman`:''
       }));
     };
+    const addSprayRecipeItems=(snapshot,recipeLabel='Resep penyemprotan')=>{
+      (snapshot?.items||[]).forEach(item=>planned.push({
+        name:item.name||recipeLabel,productName:item.name||recipeLabel,
+        productId:item.productId||'',plannedQuantity:num(item.requiredQuantity),
+        plannedUnit:item.requiredUnit||'',plannedGrams:null,
+        dose:`${fmtNum(item.dosePerLiter,3)} ${item.doseUnit} · total ${fmtNum(item.requiredQuantity,3)} ${item.requiredUnit}`
+      }));
+    };
     if(Array.isArray(act.products) && act.products.length){
       act.products.forEach(product=>{
         if(product.recipeSnapshot?.items?.length) addRecipeItems(product.recipeSnapshot,product.name);
@@ -1364,13 +1372,13 @@ checkTypeVisibility();
     const rowHTML=(product,index)=>{
       const matched=matchInventory(product);
       const selected=matched?String(matched.id):'';
-      const suggested=matched && num(product.plannedGrams)>0 ? unitForGrams(num(product.plannedGrams),matched.unit) : '';
+      const suggested=matched && num(product.plannedQuantity)>0 ? unitForAmount(num(product.plannedQuantity),product.plannedUnit,matched.unit) : (matched && num(product.plannedGrams)>0 ? unitForGrams(num(product.plannedGrams),matched.unit) : '');
       return `<div class="card" data-real-row style="padding:10px;margin:8px 0;border:1px solid var(--border,#ddd)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
           <strong>${esc(product.name||'Pemakaian bahan')}</strong>
           <button type="button" class="btn small danger" data-remove-usage>Hapus</button>
         </div>
-        ${product.dose?`<small class="muted">Rencana: ${esc(product.dose)}${num(product.plannedGrams)>0?` · Total resep ${fmtNum(product.plannedGrams,2)} g`:''}</small>`:''}
+        ${product.dose?`<small class="muted">Rencana: ${esc(product.dose)}${num(product.plannedQuantity)>0?` · Total resep ${fmtNum(product.plannedQuantity,3)} ${esc(product.plannedUnit)}`:(num(product.plannedGrams)>0?` · Total resep ${fmtNum(product.plannedGrams,2)} g`: '')}</small>`:''}
         ${!matched?'<div class="tiny muted" style="margin:4px 0;color:#a65b00">Belum ada pemetaan ID otomatis. Pilih barang Inventory secara manual.</div>':''}
         <div class="field"><label>Hubungkan dengan barang inventory</label>
           <select data-usage-inv><option value="">— Tidak mengurangi stok —</option>
