@@ -1379,7 +1379,7 @@ checkTypeVisibility();
       const matched=matchInventory(product);
       const selected=matched?String(matched.id):'';
       const suggested=matched && num(product.plannedQuantity)>0 ? unitForAmount(num(product.plannedQuantity),product.plannedUnit,matched.unit) : (matched && num(product.plannedGrams)>0 ? unitForGrams(num(product.plannedGrams),matched.unit) : '');
-      return `<div class="card" data-real-row style="padding:10px;margin:8px 0;border:1px solid var(--border,#ddd)">
+      return `<div class="card" data-real-row data-planned-index="${index}" style="padding:10px;margin:8px 0;border:1px solid var(--border,#ddd)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
           <strong>${esc(product.name||'Pemakaian bahan')}</strong>
           <button type="button" class="btn small danger" data-remove-usage>Hapus</button>
@@ -1395,6 +1395,7 @@ checkTypeVisibility();
           <div class="field"><label>Jumlah aktual dipakai</label><input data-usage-qty type="number" min="0" step="0.0001" value="${suggested!==''?esc(suggested):''}" placeholder="0"></div>
           <div class="field"><label>Satuan stok (otomatis)</label><input data-usage-unit value="${matched?esc(matched.unit):''}" readonly placeholder="Pilih inventory"></div>
         </div>
+        <small class="tiny" data-usage-unit-warning style="display:block;color:#b45309"></small>
         <small class="muted" data-usage-cost>Estimasi biaya: Rp0</small>
       </div>`;
     };
@@ -1439,10 +1440,17 @@ checkTypeVisibility();
             select.onchange=()=>{
               const item=invItems.find(x=>String(x.id)===String(select.value));
               unitInput.value=item?.unit||'';
-              if(item){
-                const label=row.querySelector('strong')?.textContent||'';
-                const source=planned.find(x=>x.name===label);
-                if(source && num(source.plannedGrams)>0){ const converted=unitForGrams(num(source.plannedGrams),item.unit); if(converted!=='') qtyInput.value=converted; }
+              const source=planned[Number(row.dataset.plannedIndex)];
+              const warning=row.querySelector('[data-usage-unit-warning]');
+              if(warning) warning.textContent='';
+              if(item && source){
+                let converted='';
+                if(num(source.plannedQuantity)>0) converted=unitForAmount(num(source.plannedQuantity),source.plannedUnit,item.unit);
+                else if(num(source.plannedGrams)>0) converted=unitForGrams(num(source.plannedGrams),item.unit);
+                if(converted===''){
+                  qtyInput.value='';
+                  if(warning) warning.textContent=`Satuan rencana (${source.plannedUnit||'g'}) tidak kompatibel dengan satuan stok (${item.unit}). Pilih inventory dengan satuan yang sesuai.`;
+                }else qtyInput.value=converted;
               }
               updateCostPreview();
             };
@@ -1467,6 +1475,9 @@ checkTypeVisibility();
             if(qty<=0) return toast('Jumlah aktual untuk inventory yang dipilih harus lebih dari nol');
             const item=invItems.find(x=>String(x.id)===String(invId));
             if(!item) return toast('Barang inventory tidak ditemukan');
+            const source=planned[Number(row.dataset.plannedIndex)];
+            if(source && num(source.plannedQuantity)>0 && unitForAmount(num(source.plannedQuantity),source.plannedUnit,item.unit)==='') return toast(`Satuan resep ${source.plannedUnit} tidak kompatibel dengan stok ${item.unit} untuk ${source.name}. Pilih barang Inventory dengan satuan yang sesuai.`);
+            if(source && num(source.plannedGrams)>0 && unitForGrams(num(source.plannedGrams),item.unit)==='') return toast(`Satuan rencana gram tidak kompatibel dengan stok ${item.unit} untuk ${source.name}.`);
             usages.push({inventoryId:item.id,productId:item.productId||'',qty,unit:item.unit,name:item.name,productName:row.querySelector('strong')?.textContent||item.name});
           }
           const saveButton=b.querySelector('#r-save'); if(saveButton.disabled) return; saveButton.disabled=true;
