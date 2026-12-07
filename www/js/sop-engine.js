@@ -133,21 +133,25 @@ const SopEngine = {
         const date = addDays(ageStartDate, hst);
         const rawProductSnapshots=Array.isArray(it.products)?it.products:[];
         const productSnapshots=rawProductSnapshots.map(p=>{
-          if(p.recipeId && !p.recipeSnapshot) throw new Error(`Snapshot resep campuran pada item SOP "${it.name}" tidak tersedia. Buka dan simpan ulang item SOP tersebut.`);
+          if(p.recipeId && !p.recipeSnapshot && !p.sprayRecipeSnapshot) throw new Error(`Snapshot resep campuran pada item SOP "${it.name}" tidak tersedia. Buka dan simpan ulang item SOP tersebut.`);
           return p.recipeSnapshot ? {...p, recipeSnapshot:this._snapshotForSeason(p.recipeSnapshot,season)} : clone(p);
         });
         const mixedRecipes=productSnapshots.filter(p=>p.recipeId&&p.recipeSnapshot).map(p=>clone(p.recipeSnapshot));
+        const sprayRecipes=productSnapshots.filter(p=>p.recipeId&&p.sprayRecipeSnapshot).map(p=>clone(p.sprayRecipeSnapshot));
         const productDoseDetails=productSnapshots.map(p=>{
           if(p.recipeSnapshot && Array.isArray(p.recipeSnapshot.items)){
             return p.recipeSnapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsTotal,2)} g`).join(', ');
           }
+          if(p.sprayRecipeSnapshot && Array.isArray(p.sprayRecipeSnapshot.items)){
+            return p.sprayRecipeSnapshot.items.map(x=>SprayRecipeEngine.formatDose(x)).join(', ');
+          }
           return p.dose ? `${p.name}: ${p.dose}` : p.name;
         });
-        const recipeWater=mixedRecipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).join('; ');
+        const recipeWater=mixedRecipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).concat(sprayRecipes.map(r=>`Air semprot: ${fmtNum(r.waterVolumeL,2)} L`)).join('; ');
         out.push({
           id:uid('act'), seasonId:season.id, sopId:sop.id, sopItemId:it.id, source:'sop',
           title:it.name, type:this._typeFromAppType(it.appType), date, time:'07:00', hst, ageBasis:season.ageBasis||'plantingDate', ageLabel,
-          products:productSnapshots.length ? productSnapshots.map(p=>({name:p.name,category:p.category||'',dose:p.dose||'', ...(p.productId?{productId:p.productId}:{}), ...(p.recipeId?{recipeId:p.recipeId,recipePhaseId:p.recipePhaseId||'',recipeSnapshot:clone(p.recipeSnapshot)}:{})})) :
+          products:productSnapshots.length ? productSnapshots.map(p=>({name:p.name,category:p.category||'',dose:p.dose||'', ...(p.productId?{productId:p.productId}:{}), ...(p.recipeId?{recipeId:p.recipeId,recipePhaseId:p.recipePhaseId||'',...(p.recipeSnapshot?{recipeSnapshot:clone(p.recipeSnapshot)}:{}),...(p.sprayRecipeSnapshot?{sprayRecipeSnapshot:clone(p.sprayRecipeSnapshot)}:{})}:{})})) :
             (it.productName ? [{name:it.productName,category:'',dose:it.dose||''}] : []),
           mixedRecipes,
           productName:productSnapshots.length ? productSnapshots.map(p=>p.name).join(', ') : (it.productName || ''),
