@@ -153,7 +153,7 @@ const SopEngine = {
           title:it.name, type:this._typeFromAppType(it.appType), date, time:'07:00', hst, ageBasis:season.ageBasis||'plantingDate', ageLabel,
           products:productSnapshots.length ? productSnapshots.map(p=>({name:p.name,category:p.category||'',dose:p.dose||'', ...(p.productId?{productId:p.productId}:{}), ...(p.recipeId?{recipeId:p.recipeId,recipePhaseId:p.recipePhaseId||'',...(p.recipeSnapshot?{recipeSnapshot:clone(p.recipeSnapshot)}:{}),...(p.sprayRecipeSnapshot?{sprayRecipeSnapshot:clone(p.sprayRecipeSnapshot)}:{})}:{})})) :
             (it.productName ? [{name:it.productName,category:'',dose:it.dose||''}] : []),
-          mixedRecipes,
+          mixedRecipes, sprayRecipes,
           productName:productSnapshots.length ? productSnapshots.map(p=>p.name).join(', ') : (it.productName || ''),
           dose:productDoseDetails.length ? productDoseDetails.join('; ') : (it.dose || ''), doseActual:'',
           waterVolume:it.waterVolume || recipeWater, note:it.note || '', phase:it.phase || '',
