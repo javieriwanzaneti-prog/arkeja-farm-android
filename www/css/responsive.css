@@ -1660,3 +1660,19 @@ body {
   #view .fin-amount{font-size:11px}
   #view .fin-source-badge{padding:4px 5px;font-size:9px}
 }
+
+
+/* Mixed spray recipe — compact product rows and readable totals */
+.spr-product-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(112px,auto) 38px;align-items:center;gap:7px;min-width:0;margin:0 0 9px;padding:8px;border:1px solid #e7eee8;border-radius:11px;background:#fbfcfb}
+.spr-product-row>select{width:100%;min-width:0;max-width:100%;padding:9px 7px;border:1px solid #dce3da;border-radius:9px;background:#fff;font-size:11px}
+.spr-dose-field{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:4px;min-width:0}
+.spr-dose-field input,.spr-dose-field select{width:100%;min-width:0;padding:9px 5px;border:1px solid #dce3da;border-radius:9px;background:#fff;font-size:11px}
+.spr-product-row>[data-spr-del-item]{width:38px;min-width:38px;min-height:38px;padding:5px}
+.spray-calculation-list{display:grid;gap:6px;margin-top:8px}
+.spray-calculation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e7ece7;font-size:12px}
+.spray-calculation-row span{min-width:0;overflow-wrap:anywhere;color:#465149}
+.spray-calculation-row strong{white-space:nowrap;text-align:right;color:var(--blue,#2476b8);font-variant-numeric:tabular-nums}
+.spray-calculation-water{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px dashed #cfd9d0;font-size:12px;color:#657268}
+.spray-calculation-water strong{white-space:nowrap;color:#315f3d}
+@media(max-width:380px){.spr-product-row{grid-template-columns:minmax(0,1fr) 38px;gap:6px}.spr-product-row>select{grid-column:1/-1}.spr-dose-field{grid-column:1;grid-row:2}.spr-product-row>[data-spr-del-item]{grid-column:2;grid-row:2}}
+@media(max-width:320px){.spr-dose-field{grid-template-columns:minmax(0,1fr) 58px}.spr-product-row{padding:6px}}
