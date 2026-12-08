@@ -333,6 +333,7 @@ function saveMonitoringRecord(record){
     sr.onerror=()=>abort('Gagal membaca musim tanam.');
     sr.onsuccess=()=>{
       const season=sr.result;if(!season){abort('Musim tanam tidak ditemukan.');return;}
+      if(season.status==='diarsipkan'||season.archivedAt){abort('Musim sudah diarsipkan dan datanya hanya dapat dibaca.');return;}
       const q=ms.getAll();q.onerror=()=>abort('Gagal membaca monitoring.');
       q.onsuccess=()=>{
         const rows=q.result||[],old=rows.find(x=>String(x.id)===String(record.id));
@@ -360,6 +361,7 @@ function deleteMonitoringRecord(recordId){
       const sr=ss.get(record.seasonId);sr.onerror=()=>abort('Gagal membaca musim tanam.');
       sr.onsuccess=()=>{
         const season=sr.result;if(!season){abort('Musim tanam tidak ditemukan.');return;}
+        if(season.status==='diarsipkan'||season.archivedAt){abort('Musim sudah diarsipkan dan datanya hanya dapat dibaca.');return;}
         const remain=rows.filter(x=>String(x.seasonId)===String(record.seasonId)&&String(x.id)!==String(recordId));
         const deaths=remain.reduce((n,x)=>n+Math.max(0,Number(x.deaths)||0),0);
         const initial=Number.isFinite(Number(season.initialPopulation))?Number(season.initialPopulation):(Number(season.population||0)+deaths+Number(record.deaths||0));
@@ -415,14 +417,15 @@ function restoreInventoryItem(inventoryId){
 function deleteManualCost(costId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, cost=null;
-    try{t=db.transaction(['costs'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['costs','seasons'],'readwrite');}catch(error){reject(error);return;}
     const req=t.objectStore('costs').get(costId);
     req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};
     req.onsuccess=()=>{
       cost=req.result;
       if(!cost){failure=new Error('Catatan biaya tidak ditemukan.');try{t.abort();}catch(_){}return;}
       if(cost.source==='activity-realization'||cost.activityId){failure=new Error('Biaya ini berasal dari realisasi kegiatan. Hapus melalui pembatalan realisasi kegiatan agar stok, transaksi, dan biaya tetap konsisten.');try{t.abort();}catch(_){}return;}
-      t.objectStore('costs').delete(costId);
+      if(cost.seasonId){const sr=t.objectStore('seasons').get(cost.seasonId);sr.onerror=()=>{failure=sr.error;try{t.abort();}catch(_){}};sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim sudah diarsipkan atau tidak ditemukan. Biaya hanya dapat dibaca.');try{t.abort();}catch(_){}return;}t.objectStore('costs').delete(costId);};}
+      else t.objectStore('costs').delete(costId);
     };
     t.oncomplete=()=>resolve(true);
     t.onerror=()=>{failure=failure||t.error;};
@@ -434,36 +437,30 @@ function deleteManualCost(costId){
 async function recordInventoryTransaction(payload){
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    let t, failure=null, result=null, settled=false;
-    const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Transaksi Inventory gagal')); };
-    try{ t=db.transaction(['inventory','inv_tx'],'readwrite'); }
-    catch(error){ fail(error); return; }
+    let t,failure=null,result=null,settled=false;
+    const fail=err=>{if(settled)return;settled=true;reject(databaseError(err,'Transaksi Inventory gagal'));};
+    try{t=db.transaction(['inventory','inv_tx','seasons'],'readwrite');}catch(error){fail(error);return;}
     const inventoryStore=t.objectStore('inventory');
-    const itemReq=inventoryStore.get(payload.inventoryId);
-    itemReq.onerror=()=>{ failure=itemReq.error; try{t.abort();}catch(_){} };
-    itemReq.onsuccess=()=>{
-      const item=itemReq.result;
-      const qty=Number(payload.qty);
-      if(!item){ failure=new Error('Barang Inventory tidak ditemukan'); try{t.abort();}catch(_){} return; }
+    const processItem=itemReq=>{
+      const item=itemReq.result,qty=Number(payload.qty);
+      if(!item){failure=new Error('Barang Inventory tidak ditemukan');try{t.abort();}catch(_){}return;}
       if(item.active===false||item.archived===true){failure=new Error('Barang Inventory sudah diarsipkan dan tidak dapat ditransaksikan');try{t.abort();}catch(_){}return;}
-      if(!Number.isFinite(qty)||qty<=0){ failure=new Error('Jumlah transaksi harus lebih dari nol'); try{t.abort();}catch(_){} return; }
-      const oldStock=Number(item.stock||0);
-      const newStock=payload.type==='in' ? oldStock+qty : oldStock-qty;
-      if(payload.type!=='in'&&payload.type!=='out'){ failure=new Error('Jenis transaksi tidak valid'); try{t.abort();}catch(_){} return; }
-      if(newStock<0){ failure=new Error('Stok tidak cukup. Transaksi dibatalkan.'); try{t.abort();}catch(_){} return; }
+      if(!Number.isFinite(qty)||qty<=0){failure=new Error('Jumlah transaksi harus lebih dari nol');try{t.abort();}catch(_){}return;}
+      const oldStock=Number(item.stock||0),newStock=payload.type==='in'?oldStock+qty:oldStock-qty;
+      if(payload.type!=='in'&&payload.type!=='out'){failure=new Error('Jenis transaksi tidak valid');try{t.abort();}catch(_){}return;}
+      if(newStock<0){failure=new Error('Stok tidak cukup. Transaksi dibatalkan.');try{t.abort();}catch(_){}return;}
       let updatedItem={...item,stock:newStock};
-      if(payload.type==='in' && Number(payload.purchaseCost)>0){const purchaseCost=Number(payload.purchaseCost);if(!Number.isFinite(purchaseCost)){failure=new Error('Total pembelian tidak valid');try{t.abort();}catch(_){}return;}updatedItem.price=((oldStock*(Number(item.price)||0))+purchaseCost)/newStock;}
+      if(payload.type==='in'&&Number(payload.purchaseCost)>0){const purchaseCost=Number(payload.purchaseCost);if(!Number.isFinite(purchaseCost)){failure=new Error('Total pembelian tidak valid');try{t.abort();}catch(_){}return;}updatedItem.price=((oldStock*(Number(item.price)||0))+purchaseCost)/newStock;}
       inventoryStore.put(updatedItem);
       const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual',...(payload.type==='in'&&Number(payload.purchaseCost)>0?{purchaseCost:Number(payload.purchaseCost),unitPrice:updatedItem.price}:{})};
-      t.objectStore('inv_tx').put(row);
-      result={item:{...item,stock:newStock},transaction:row};
+      t.objectStore('inv_tx').put(row);result={item:{...item,stock:newStock},transaction:row};
     };
-    t.oncomplete=()=>{ if(settled)return; settled=true; resolve(result); };
-    t.onerror=()=>{ failure=failure||t.error; };
-    t.onabort=()=>fail(failure||t.error||new Error('Transaksi Inventory dibatalkan'));
+    const loadItem=()=>{const req=inventoryStore.get(payload.inventoryId);req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};req.onsuccess=()=>processItem(req);};
+    if(payload.seasonId){const sr=t.objectStore('seasons').get(payload.seasonId);sr.onerror=()=>{failure=sr.error;try{t.abort();}catch(_){}};sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim sudah diarsipkan atau tidak ditemukan. Transaksi Inventory ditolak.');try{t.abort();}catch(_){}return;}loadItem();};}
+    else loadItem();
+    t.oncomplete=()=>{if(settled)return;settled=true;resolve(result);};t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>fail(failure||t.error||new Error('Transaksi Inventory dibatalkan'));
   });
 }
-
 /* -------- Realisasi pemupukan atomik: stok + transaksi + aktivitas + biaya --------
  * Semua perubahan disimpan dalam satu transaksi IndexedDB. Jika stok kurang,
  * satuan tidak cocok, atau salah satu penulisan gagal, seluruh transaksi batal.
@@ -473,12 +470,13 @@ function deleteActivityCascade(activityId){
   if(activityId===null||activityId===undefined||activityId==='') return Promise.reject(new Error('ID kegiatan tidak valid'));
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
-    try{transaction=db.transaction(['activities','inventory','inv_tx','costs'],'readwrite');}
+    try{transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons'],'readwrite');}
     catch(error){reject(error);return;}
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
     const txStore=transaction.objectStore('inv_tx');
     const costStore=transaction.objectStore('costs');
+    const seasonStore=transaction.objectStore('seasons');
     let failure=null, activity=null;
     const abortWith=message=>{failure=new Error(message);try{transaction.abort();}catch(_){}};
     const activityReq=activityStore.openCursor();
@@ -487,7 +485,7 @@ function deleteActivityCascade(activityId){
       if(cursor){
         if(cursor.value&&String(cursor.value.id)===String(activityId)){
           activity=cursor.value;
-          removeTransactions();
+          if(activity.seasonId){const sr=seasonStore.get(activity.seasonId);sr.onerror=()=>abortWith('Gagal membaca musim kegiatan');sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){abortWith('Musim sudah diarsipkan atau tidak ditemukan. Kegiatan hanya dapat dibaca.');return;}removeTransactions();};}else removeTransactions();
           return;
         }
         cursor.continue();
@@ -813,6 +811,7 @@ async function deleteLandCascade(landId){
       seasonRequest.onerror = () => abortDelete(transaction, state, 'Gagal membaca musim pada lahan');
       seasonRequest.onsuccess = () => {
         const linkedSeasons = (seasonRequest.result || []).filter(row => row && String(row.landId) === String(land.id));
+        if(linkedSeasons.some(row=>row.status==='diarsipkan'||row.archivedAt)){abortDelete(transaction,state,'Lahan memiliki arsip musim tanam. Hapus arsip tersebut secara terpisah sebelum menghapus lahan.');return;}
         deletedSeasons = linkedSeasons.length;
         const seasonIds = linkedSeasons.map(row => row.id);
         deleteSeasonChildrenAtomic(transaction, seasonIds, state, () => {
