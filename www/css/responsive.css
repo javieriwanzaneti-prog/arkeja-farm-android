@@ -1734,26 +1734,28 @@ body {
 #modal-root .mf-product-list::-webkit-scrollbar{width:4px}
 #modal-root .mf-product-list::-webkit-scrollbar-thumb{background:#cbd6cc;border-radius:8px}
 #modal-root .mf-fertilizer-row{
-  display:grid!important;grid-template-columns:minmax(0,1fr) 42px!important;
-  grid-template-rows:auto auto;align-items:center;gap:7px;width:100%;min-width:0;
+  display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(64px,.8fr) 42px!important;
+  grid-template-rows:auto;align-items:center;gap:7px;width:100%;min-width:0;
   margin:0!important;box-sizing:border-box;padding:9px;
   border:1px solid #e8eee8;border-radius:13px;background:#fff;
 }
 #modal-root .mf-fertilizer-row>select{
-  grid-column:1/-1;grid-row:1;width:100%!important;min-width:0;max-width:100%;
-  box-sizing:border-box;padding:10px 12px!important;font-size:13px!important;
+  grid-column:1;grid-row:1;width:100%!important;min-width:0;max-width:100%;
+  box-sizing:border-box;padding:10px 9px!important;font-size:13px!important;
 }
-#modal-root .mf-fertilizer-ratio{grid-column:1;grid-row:2;display:block;width:100%;min-width:0}
+#modal-root .mf-fertilizer-ratio{grid-column:2;grid-row:1;display:block;width:100%;min-width:0}
 #modal-root .mf-fertilizer-ratio input{
-  width:100%!important;min-width:0;box-sizing:border-box;padding:10px 12px!important;
+  width:100%!important;min-width:0;box-sizing:border-box;padding:10px 9px!important;
+  border:1px solid #dce5dd!important;border-radius:10px!important;background:#fff;
   font-size:13px!important;
 }
 #modal-root .mf-fertilizer-row>[data-del-item]{
-  grid-column:2;grid-row:2;width:42px!important;min-width:42px!important;
+  grid-column:3;grid-row:1;width:42px!important;min-width:42px!important;
   height:42px;min-height:42px;
 }
 @media(max-width:380px){
   #modal-root .mf-product-list{max-height:220px}
-  #modal-root .mf-fertilizer-row{grid-template-columns:minmax(0,1fr) 40px!important;gap:6px}
+  #modal-root .mf-fertilizer-row{grid-template-columns:minmax(0,1.2fr) minmax(58px,.8fr) 40px!important;gap:5px;padding:7px}
+  #modal-root .mf-fertilizer-row>select,#modal-root .mf-fertilizer-ratio input{padding:9px 7px!important;font-size:12px!important}
   #modal-root .mf-fertilizer-row>[data-del-item]{width:40px!important;min-width:40px!important}
 }
