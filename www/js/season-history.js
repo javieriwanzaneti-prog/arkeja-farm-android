@@ -20,7 +20,7 @@ const SeasonHistory = {
       container.innerHTML=`
         <div class="section-head"><div><h2 class="page-title">Detail Arsip Musim</h2><p class="subtitle">Data ini bersifat permanen baca-saja.</p></div><button class="btn small outline" id="history-back">Kembali</button></div>
         <div class="card season-history-detail">
-          <div class="season-history-identity">${cropPhoto(selected.commodityName,'commodity-photo-home')}<div><span class="season-history-badge">ARSIP · BACA-SAJ A</span><h3>${esc(selected.commodityName||selected.name||'Musim Tanam')}</h3><p>${esc(selected.varietyName||'Varietas —')} · ${esc(selected.landName||'Lahan —')}</p></div></div>
+          <div class="season-history-identity">${cropPhoto(selected.commodityName,'commodity-photo-home')}<div><span class="season-history-badge">ARSIP · BACA SAJA</span><h3>${esc(selected.commodityName||selected.name||'Musim Tanam')}</h3><p>${esc(selected.varietyName||'Varietas —')} · ${esc(selected.landName||'Lahan —')}</p></div></div>
           <div class="season-history-grid">
             <div><small>Tanggal tanam</small><strong>${fmtDate(selected.plantingDate)}</strong></div>
             <div><small>Tanggal diarsipkan</small><strong>${fmtDate(selected.completedDate||selected.archivedAt)}</strong></div>
@@ -52,7 +52,7 @@ const SeasonHistory = {
       <div class="section-head"><div><h2 class="page-title">Riwayat Musim Tanam</h2><p class="subtitle">Arsip musim yang telah diakhiri. Semua data bersifat baca-saja.</p></div><button class="btn small outline" id="history-cultivation">Budidaya</button></div>
       ${seasons.length?seasons.map(s=>`
         <article class="card season-history-card">
-          <div class="season-history-identity">${cropPhoto(s.commodityName,'cultivation-crop-photo')}<div><span class="season-history-badge">ARSIP · BACA-SAJ A</span><h3>${esc(s.commodityName||s.name||'Musim Tanam')}</h3><p>${esc(s.varietyName||'Varietas —')} · ${esc(s.landName||'Lahan —')}</p><small class="muted">Tanam ${fmtDate(s.plantingDate)} · Arsip ${fmtDate(s.completedDate||s.archivedAt)}</small></div></div>
+          <div class="season-history-identity">${cropPhoto(s.commodityName,'cultivation-crop-photo')}<div><span class="season-history-badge">ARSIP · BACA SAJA</span><h3>${esc(s.commodityName||s.name||'Musim Tanam')}</h3><p>${esc(s.varietyName||'Varietas —')} · ${esc(s.landName||'Lahan —')}</p><small class="muted">Tanam ${fmtDate(s.plantingDate)} · Arsip ${fmtDate(s.completedDate||s.archivedAt)}</small></div></div>
           <button class="btn small" data-history-open="${esc(s.id)}">Lihat Detail</button>
         </article>`).join(''):'<div class="card empty">Belum ada musim tanam yang diarsipkan.</div>'}
       <div class="notice">Musim yang sudah diarsipkan tidak dapat diaktifkan kembali. Anda dapat membuka detail atau menghapus arsip secara permanen.</div>`;
