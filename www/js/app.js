@@ -603,6 +603,8 @@ const App = {
       const land = (await getAll('lands')).find(row => String(row.id) === String(landId));
       if(!land) throw new Error('Data lahan tidak ditemukan.');
       const linked = (await getAll('seasons')).filter(row => String(row.landId) === String(land.id));
+      const archivedLinked=linked.filter(row=>row.status==='diarsipkan'||row.archivedAt);
+      if(archivedLinked.length) throw new Error('Lahan masih memiliki '+archivedLinked.length+' arsip musim tanam. Hapus arsip tersebut secara terpisah dari menu Riwayat Musim Tanam sebelum menghapus lahan.');
       const seasonNames = linked.map(row => row.name || row.commodityName || 'Tanpa nama').join(', ');
       const detail = linked.length
         ? ` Lahan ini memiliki ${linked.length} musim (${seasonNames}). Seluruh musim dan catatan budidaya yang terkait akan ikut dihapus.`
@@ -659,7 +661,8 @@ const App = {
           }
           toast('Musim tanam dan seluruh catatan terkait berhasil dihapus');
           await App.updateHeader();
-          await Router.render();
+          if(Router.current==='season-history') await Router.go('season-history');
+          else await Router.render();
         }catch(err){ console.error(err); toast('Penghapusan musim gagal: '+(err.message||err)); }
       });
     }catch(err){ console.error(err); toast('Gagal memeriksa musim: '+(err.message||err)); }
