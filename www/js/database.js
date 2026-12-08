@@ -550,7 +550,7 @@ function completeActivityRealization(payload){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
     try{
-      transaction=db.transaction(['activities','inventory','inv_tx','costs'],'readwrite');
+      transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons'],'readwrite');
     }catch(error){ reject(error); return; }
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
