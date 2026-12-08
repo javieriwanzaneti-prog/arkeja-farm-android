@@ -213,18 +213,17 @@ function plannedFertilizerGrams(item, population=0){
 }
 
 function activitySprayRows(activity){
-  const nestedSnapshots=(Array.isArray(activity?.products)?activity.products:[])
-    .map(product=>product?.sprayRecipeSnapshot).filter(snapshot=>Array.isArray(snapshot?.items)&&snapshot.items.length);
-  const snapshots=Array.isArray(activity?.sprayRecipeSnapshot?.items)&&activity.sprayRecipeSnapshot.items.length
-    ? [activity.sprayRecipeSnapshot] : nestedSnapshots;
-  const source=snapshots.length?snapshots.flatMap(snapshot=>(snapshot.items||[]).map(item=>({...item,_waterVolumeL:snapshot.waterVolumeL})))
-    :(Array.isArray(activity?.products)?activity.products:[]);
+  const snapshots=[
+    ...(Array.isArray(activity?.sprayRecipeSnapshot?.items)&&activity.sprayRecipeSnapshot.items.length?[activity.sprayRecipeSnapshot]:[]),
+    ...(Array.isArray(activity?.sprayRecipes)?activity.sprayRecipes.filter(snapshot=>Array.isArray(snapshot?.items)&&snapshot.items.length):[]),
+    ...(Array.isArray(activity?.products)?activity.products.map(product=>product?.sprayRecipeSnapshot).filter(snapshot=>Array.isArray(snapshot?.items)&&snapshot.items.length):[])
+  ];
+  const source=snapshots.length?snapshots.flatMap(snapshot=>(snapshot.items||[]).map(item=>({...item,_waterVolumeL:snapshot.waterVolumeL}))):(Array.isArray(activity?.products)?activity.products:[]);
   return source.map(item=>{
     const quantity=Number(item.requiredQuantity),unit=String(item.requiredUnit||'').trim();
     if(Number.isFinite(quantity)&&quantity>0&&unit)return {name:item.name||item.productName||'Produk',quantity,unit};
-    const dose=Number(item.dosePerLiter),water=Number(item._waterVolumeL??activity?.sprayRecipeSnapshot?.waterVolumeL),doseUnit=String(item.doseUnit||'');
-    if(Number.isFinite(dose)&&dose>0&&Number.isFinite(water)&&water>0&&(doseUnit==='g/L'||doseUnit==='ml/L'))
-      return {name:item.name||item.productName||'Produk',quantity:dose*water,unit:doseUnit==='g/L'?'g':'ml'};
+    const dose=Number(item.dosePerLiter),water=Number(item._waterVolumeL??activity?.sprayRecipeSnapshot?.waterVolumeL??activity?.sprayRecipes?.[0]?.waterVolumeL),doseUnit=String(item.doseUnit||'');
+    if(Number.isFinite(dose)&&dose>0&&Number.isFinite(water)&&water>0&&(doseUnit==='g/L'||doseUnit==='ml/L'))return {name:item.name||item.productName||'Produk',quantity:dose*water,unit:doseUnit==='g/L'?'g':'ml'};
     return null;
   }).filter(Boolean);
 }
@@ -1141,13 +1140,14 @@ const App = {
       </div>
       <div id="act-list"></div>`;
     const formatFertilizerDetail = (a) => {
-      if(!a.dose && !a.waterVolume) return '';
+      const hasSprayDetails=(Array.isArray(a.sprayRecipes)&&a.sprayRecipes.length>0)||(Array.isArray(a.products)&&a.products.some(product=>product?.sprayRecipeSnapshot?.items?.length));
+      if(!a.dose && !a.waterVolume && !hasSprayDetails) return '';
       const isSpray=a.type==='Penyemprotan'||a.appType==='Semprot'||a.sprayRecipeSnapshot;
       const rows=isSpray?activitySprayRows(a):activityFertilizerRows(a,season?.population||0);
       const list=rows.length
         ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${isSpray?`${fmtNum(item.quantity,3)} ${esc(item.unit)}`:`${fmtNum(item.grams,2)} g`}</strong></li>`).join('')}</ul>`
         : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : '');
-      const nestedWater=a.sprayRecipeSnapshot?.waterVolumeL??(Array.isArray(a.products)?a.products.find(product=>product?.sprayRecipeSnapshot?.waterVolumeL)?.sprayRecipeSnapshot.waterVolumeL:null);
+      const nestedWater=a.sprayRecipeSnapshot?.waterVolumeL??a.sprayRecipes?.[0]?.waterVolumeL??(Array.isArray(a.products)?a.products.find(product=>product?.sprayRecipeSnapshot?.waterVolumeL)?.sprayRecipeSnapshot.waterVolumeL:null);
       const rawWater=String(a.waterVolume||(nestedWater?`${fmtNum(nestedWater,2)} L`:'')).replace(/^volume air\\s*:?\\s*/i,'').replace(/\\s+air$/i,'').trim();
       const water=rawWater ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Volume air: ${esc(rawWater)}</span></div>` : '';
       return list+water;
