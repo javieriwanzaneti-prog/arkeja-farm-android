@@ -273,10 +273,10 @@ const App = {
       }
       // Pilih musim aktif
       let active = Prefs.get('activeSeasonId', null);
-      if(!active){
-        const seasons = await getAll('seasons');
-        if(seasons.length){ active = seasons[0].id; Prefs.set('activeSeasonId', active); }
-      }
+      const availableSeasons=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
+      if(active && !availableSeasons.some(row=>String(row.id)===String(active))) active=null;
+      if(!active && availableSeasons.length){ active=availableSeasons[0].id; Prefs.set('activeSeasonId',active); }
+      if(!active) Prefs.del('activeSeasonId');
       // Nav clicks
       $$('#main-nav button').forEach(b=>b.onclick = ()=> Router.go(b.dataset.page));
       await this.updateHeader();
@@ -588,6 +588,7 @@ const App = {
         if(id !== undefined && id !== '') App.deleteLand(id);
       };
     });
+    container.querySelectorAll('[data-archive-season]').forEach(btn=>btn.onclick=()=>App.finishSeason(btn.dataset.archiveSeason));
     container.querySelectorAll('[data-del-season]').forEach(btn=>{
       btn.onclick = event => {
         event.preventDefault();
