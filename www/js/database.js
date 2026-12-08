@@ -110,7 +110,22 @@ function databaseError(error, fallback='Operasi database gagal'){
   return error instanceof Error ? error : new Error(fallback);
 }
 
+async function assertSeasonWritable(seasonId){
+  if(seasonId===null||seasonId===undefined||seasonId==='') return;
+  const season=await getOne('seasons',seasonId);
+  if(season && (season.status==='diarsipkan'||season.archivedAt)) throw new Error('Musim ini sudah diarsipkan dan bersifat baca-saja.');
+}
+async function assertRecordWritable(store,objOrId){
+  if(store==='seasons'){
+    const row=typeof objOrId==='object'?objOrId:await getOne('seasons',objOrId);
+    if(row&&(row.status==='diarsipkan'||row.archivedAt)) throw new Error('Arsip musim tidak dapat diubah.');
+    return;
+  }
+  const row=typeof objOrId==='object'?objOrId:await getOne(store,objOrId);
+  if(row?.seasonId!==undefined) await assertSeasonWritable(row.seasonId);
+}
 async function put(store, obj){
+  await assertRecordWritable(store,obj);
   const t = await tx([store], 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
@@ -125,6 +140,7 @@ async function put(store, obj){
 }
 
 async function putMany(store, arr){
+  for(const row of (Array.isArray(arr)?arr:[])) await assertRecordWritable(store,row);
   const t = await tx([store], 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
@@ -138,6 +154,7 @@ async function putMany(store, arr){
 }
 
 async function del(store, id){
+  await assertRecordWritable(store,id);
   const t = await tx([store], 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
@@ -713,6 +730,27 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
   const inventoryRequest = transaction.objectStore('inventory').getAll();
   inventoryRequest.onerror = () => abortDelete(transaction, state, 'Gagal membaca barang inventory');
   inventoryRequest.onsuccess = () => { rowsByStore.inventory = inventoryRequest.result || []; completeRead(); };
+}
+
+async function archiveSeason(seasonId){
+  if(seasonId===null||seasonId===undefined||seasonId==='') throw new Error('ID musim tanam tidak valid');
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    let failure=null;
+    const transaction=db.transaction(['seasons'],'readwrite');
+    const store=transaction.objectStore('seasons');
+    const request=store.get(seasonId);
+    request.onerror=()=>{failure=new Error('Gagal membaca musim tanam');try{transaction.abort();}catch(_){}};
+    request.onsuccess=()=>{
+      const season=request.result;
+      if(!season){failure=new Error('Musim tanam tidak ditemukan');try{transaction.abort();}catch(_){}return;}
+      if(season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim ini sudah diarsipkan');try{transaction.abort();}catch(_){}return;}
+      store.put({...season,status:'diarsipkan',archivedAt:new Date().toISOString(),completedDate:todayISO()});
+    };
+    transaction.oncomplete=()=>resolve(true);
+    transaction.onerror=()=>reject(failure||transaction.error||new Error('Gagal mengarsipkan musim'));
+    transaction.onabort=()=>reject(failure||transaction.error||new Error('Pengarsipan dibatalkan'));
+  });
 }
 
 async function deleteSeasonCascade(seasonId){
