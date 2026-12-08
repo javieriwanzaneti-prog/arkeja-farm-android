@@ -51,6 +51,7 @@
       const previousBody=document.querySelector('#modal-body');
       const previousScrollTop=previousBody?previousBody.scrollTop:0;
       const previousOpenPhases=previousBody?Array.from(previousBody.querySelectorAll('.mf-phase-card')).map((el,i)=>el.open?i:-1).filter(i=>i>=0):[0];
+      const previousProductScrolls=previousBody?Array.from(previousBody.querySelectorAll('.spr-product-list')).map(el=>[el.dataset.p,el.scrollTop]):[];
       const bodyHTML=`
         <div class="field"><label>Nama Resep</label><input id="spr-name" value="${esc(current.name)}" placeholder="Contoh: Nutrisi dan proteksi vegetatif"></div>
         <div class="field"><label>Catatan (Opsional)</label><input id="spr-note" value="${esc(current.note)}"></div>
@@ -66,6 +67,7 @@
               </div>
               <div class="field"><label>Volume Air (Liter)</label><input type="number" min="0.01" step="0.01" data-spr-field="waterVolumeL" data-p="${pIdx}" value="${num(phase.waterVolumeL)}"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><strong class="tiny">Produk Campuran</strong><button class="btn small nutrition-add" data-spr-add-item="${pIdx}">+ Produk</button></div>
+              <div class="spr-product-list" data-p="${pIdx}">
               ${(phase.items||[]).map((item,iIdx)=>`
                 <div class="mf-product-row spr-product-row">
                   <select data-spr-item="productId" data-p="${pIdx}" data-i="${iIdx}">
@@ -75,6 +77,7 @@
                   <div class="spr-dose-field"><input type="number" min="0.001" step="0.001" placeholder="Dosis/L" data-spr-item="dosePerLiter" data-p="${pIdx}" data-i="${iIdx}" value="${esc(item.dosePerLiter)}"><select data-spr-item="doseUnit" data-p="${pIdx}" data-i="${iIdx}"><option value="g/L" ${item.doseUnit==='g/L'?'selected':''}>g/L</option><option value="ml/L" ${item.doseUnit==='ml/L'?'selected':''}>ml/L</option></select></div>
                   <button type="button" class="btn small nutrition-trash" data-spr-del-item="${pIdx}-${iIdx}" aria-label="Hapus produk">▤</button>
                 </div>`).join('')}
+              </div>
               <div id="spr-result-${pIdx}" class="spray-result"></div>
               ${current.phases.length>1?`<button type="button" class="btn small secondary" data-spr-del-phase="${pIdx}">Hapus fase</button>`:''}
             </div>
@@ -83,6 +86,7 @@
       modal(recipe?'Edit Resep Penyemprotan':'Buat Resep Penyemprotan',bodyHTML,(body,close)=>{
         body.scrollTop=previousScrollTop;
         body.querySelectorAll('.mf-phase-card').forEach((el,i)=>{el.open=previousOpenPhases.includes(i)||(previousOpenPhases.length===0&&i===0);});
+        body.querySelectorAll('.spr-product-list').forEach(el=>{el.scrollTop=Number(previousProductScrolls.find(([p])=>p===el.dataset.p)?.[1]||0);});
         body.querySelector('#spr-name').oninput=e=>current.name=e.target.value;
         body.querySelector('#spr-note').oninput=e=>current.note=e.target.value;
         body.querySelectorAll('[data-spr-field]').forEach(input=>input.oninput=e=>{
@@ -133,7 +137,7 @@
         const target=body.querySelector('#spr-result-'+pIdx);if(!target)return;
         try{
           const rows=SprayRecipeEngine.calculate(phase,catalog);
-          target.innerHTML='<strong>Perkiraan kebutuhan produk</strong><div class="spray-calculation-list">'+rows.map(row=>`<div class="spray-calculation-row"><span>${esc(row.name)}</span><strong>${fmtNum(row.requiredQuantity,3)} ${esc(row.requiredUnit)}</strong></div>`).join('')+'</div><div class="spray-calculation-water"><span>Volume air</span><strong>💧 '+fmtNum(phase.waterVolumeL,2)+' L</strong></div>';
+          target.innerHTML='<strong>Perkiraan kebutuhan produk</strong><div class="mf-composition-list">'+rows.map(row=>`<div class="mf-composition-item"><span>${esc(row.name)}</span><strong>${fmtNum(row.requiredQuantity,3)} ${esc(row.requiredUnit)}</strong></div>`).join('')+'</div><div class="spray-calculation-water"><span>Volume air</span><strong>💧 '+fmtNum(phase.waterVolumeL,2)+' L</strong></div>';
         }catch(error){target.textContent=error.message;}
       });
     };
