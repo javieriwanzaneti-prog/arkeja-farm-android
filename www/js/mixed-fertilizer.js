@@ -65,6 +65,7 @@ const MixedFertilizer = {
       const previousBody = document.querySelector('#modal-body');
       const previousScrollTop = previousBody ? previousBody.scrollTop : 0;
       const previousOpenPhases = previousBody ? Array.from(previousBody.querySelectorAll('.mf-phase-card')).map((el, i) => el.open ? i : -1).filter(i => i >= 0) : [0];
+      const previousProductScrolls = previousBody ? Array.from(previousBody.querySelectorAll('.mf-product-list')).map(el => [el.dataset.pIdx, el.scrollTop]) : [];
       const active = document.activeElement;
       const focusState = active && previousBody && previousBody.contains(active) ? {
         id: active.id || '', pIdx: active.dataset.pIdx, iIdx: active.dataset.iIdx,
@@ -113,16 +114,18 @@ const MixedFertilizer = {
                   <button class="btn small nutrition-add" data-add-item="${pIdx}">+ Pupuk</button>
                 </div>
                 
+                <div class="mf-product-list" data-p-idx="${pIdx}">
                 ${phase.items.map((item, iIdx) => `
-                  <div class="mf-product-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
-                    <select data-i-input="fertId" data-fertilizer-picker data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:2; padding:6px; font-size:12px;">
+                  <div class="mf-product-row mf-fertilizer-row">
+                    <select data-i-input="fertId" data-fertilizer-picker data-p-idx="${pIdx}" data-i-idx="${iIdx}">
                       <option value="">Pilih produk pupuk</option>
                       ${fertilizers.map(f => `<option value="${esc(f.id)}" ${String(item.fertId) === String(f.id) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
                     </select>
-                    <input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" style="flex:1; padding:6px; font-size:12px;" min="1">
+                    <div class="mf-fertilizer-ratio"><input type="number" placeholder="Rasio" value="${item.ratio}" data-i-input="ratio" data-p-idx="${pIdx}" data-i-idx="${iIdx}" min="1"></div>
                     <button type="button" class="btn small nutrition-trash" data-del-item="${pIdx}-${iIdx}" aria-label="Hapus pupuk" title="Hapus pupuk">▤</button>
                   </div>
                 `).join('')}
+                </div>
                 
                 <div id="mf-calc-res-${pIdx}" style="margin-top:10px; font-size:12px; border-top:1px dashed #ccc; padding-top:10px;"></div>
               </div>
@@ -248,6 +251,7 @@ const MixedFertilizer = {
         bindLiveEvents();
         updateCalculations();
         b.querySelectorAll('.mf-phase-card').forEach((el, i) => { el.open = previousOpenPhases.includes(i) || (previousOpenPhases.length === 0 && i === 0); });
+        b.querySelectorAll('.mf-product-list').forEach(el => { el.scrollTop = Number(previousProductScrolls.find(([p]) => p === el.dataset.pIdx)?.[1] || 0); });
         b.scrollTop = previousScrollTop;
         if (focusState) {
           let target = focusState.id ? b.querySelector('#' + CSS.escape(focusState.id)) : null;
