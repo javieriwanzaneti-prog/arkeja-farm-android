@@ -613,7 +613,7 @@ const App = {
           const result = await deleteLandCascade(land.id);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           const activeId = Prefs.get('activeSeasonId', null);
-          const remaining = await getAll('seasons');
+          const remaining = (await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
           const activeStillExists = activeId !== null && remaining.some(row => String(row.id) === String(activeId));
           if(!activeStillExists) {
             if(remaining.length) Prefs.set('activeSeasonId', remaining[0].id);
@@ -654,7 +654,7 @@ const App = {
           await deleteSeasonCascade(season.id);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           if(String(Prefs.get('activeSeasonId', null)) === String(season.id)) {
-            const remaining = await getAll('seasons');
+            const remaining = (await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
             if(remaining.length) Prefs.set('activeSeasonId', remaining[0].id);
             else Prefs.del('activeSeasonId');
           }
