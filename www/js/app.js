@@ -351,16 +351,18 @@ const App = {
     const activePopulation = s ? num(s.population) : 0;
     const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
     const formatHomeActivityDetail = (a) => {
-      if(a.type !== 'Pemupukan') return '';
-      const rows=activityFertilizerRows(a,s?.population||0);
-      const doseLines=String(a.dose||'').split(/[;|]|\\r?\\n/).map(part=>part.trim()).filter(Boolean);
+      const isSpray=a.type==='Penyemprotan'||a.appType==='Semprot'||!!a.sprayRecipeSnapshot||(Array.isArray(a.sprayRecipes)&&a.sprayRecipes.length>0);
+      if(!isSpray&&a.type!=='Pemupukan') return '';
+      const rows=isSpray?activitySprayRows(a):activityFertilizerRows(a,s?.population||0);
       const list=rows.length
-        ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${fmtNum(item.grams,2)} g</strong></li>`).join('')}</ul>`
-        : (doseLines.length && !/:\\s*[\\d.,]+\\s*g(?:\\s|$)/i.test(a.dose||'')
-          ? `<ul class="activity-material-list">${doseLines.map(line=>`<li class="activity-material-row activity-material-text"><span>${esc(line)}</span></li>`).join('')}</ul>`
-          : (a.dose && !/:\\s*[\\d.,]+\\s*g(?:\\s|$)/i.test(a.dose) ? `<div class="activity-material-text">${esc(a.dose)}</div>` : ''));
-      const water=a.waterVolume ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>${esc(a.waterVolume)}</div>` : '';
-      return list+water;
+        ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${isSpray?`${fmtNum(item.quantity,3)} ${esc(item.unit)}`:`${fmtNum(item.grams,2)} g`}</strong></li>`).join('')}</ul>`
+        : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : '');
+      const totalSprayGrams=isSpray?rows.filter(item=>String(item.unit).toLowerCase()==='g').reduce((sum,item)=>sum+Number(item.quantity||0),0):0;
+      const total=totalSprayGrams>0?`<div class="activity-total-product">Total produk: <strong>${fmtNum(totalSprayGrams,2)} g</strong></div>`:'';
+      const nestedWater=a.sprayRecipeSnapshot?.waterVolumeL??a.sprayRecipes?.[0]?.waterVolumeL??(Array.isArray(a.products)?a.products.find(product=>product?.sprayRecipeSnapshot?.waterVolumeL)?.sprayRecipeSnapshot.waterVolumeL:null);
+      const rawWater=String(a.waterVolume||(nestedWater?`${fmtNum(nestedWater,2)} L`:'' )).replace(/^volume air\s*:?\s*/i,'').replace(/\s+air$/i,'').trim();
+      const water=rawWater ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Volume air: ${esc(rawWater)}</span></div>` : '';
+      return list+total+water;
     };
     const quickLinks = [
       {icon:'<path d="M3 12h3l2.2-6 4.1 12 2.2-7H21"/>',accent:'accent-blue',label:'Monitoring',route:'monitoring'},
@@ -418,7 +420,7 @@ const App = {
         </div>
       </section>
       <section class="card home-card">
-        <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">${showingUpcoming?'Agenda hari ini selesai · jadwal berikutnya':'Agenda yang perlu ditindaklanjuti hari ini'}</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
+        <div class="section-head home-activity-section-head"><div class="home-activity-heading"><h3>Aktivitas</h3><span class="home-activity-status ${showingUpcoming?'upcoming':'today'}">${showingUpcoming?'Akan datang':'Hari ini'}</span></div><button class="btn small outline" data-go="activity">Semua</button></div>
         ${homeActs.length ? homeActs.slice(0,5).map(a=>`
           <div class="task home-task">
             <div class="home-task-head">
