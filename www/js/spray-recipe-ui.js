@@ -75,7 +75,7 @@
                   <div class="spr-dose-field"><input type="number" min="0.001" step="0.001" placeholder="Dosis/L" data-spr-item="dosePerLiter" data-p="${pIdx}" data-i="${iIdx}" value="${esc(item.dosePerLiter)}"><select data-spr-item="doseUnit" data-p="${pIdx}" data-i="${iIdx}"><option value="g/L" ${item.doseUnit==='g/L'?'selected':''}>g/L</option><option value="ml/L" ${item.doseUnit==='ml/L'?'selected':''}>ml/L</option></select></div>
                   <button type="button" class="btn small nutrition-trash" data-spr-del-item="${pIdx}-${iIdx}" aria-label="Hapus produk">▤</button>
                 </div>`).join('')}
-              <div id="spr-result-${pIdx}" class="notice tiny"></div>
+              <div id="spr-result-${pIdx}" class="spray-result"></div>
               ${current.phases.length>1?`<button type="button" class="btn small secondary" data-spr-del-phase="${pIdx}">Hapus fase</button>`:''}
             </div>
           </details>`).join('')}</div>
