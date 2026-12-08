@@ -1775,3 +1775,7 @@ body {
 .season-history-grid strong{font-size:12px;overflow-wrap:anywhere}
 .season-history-detail .season-history-identity{align-items:flex-start}
 @media(max-width:360px){.season-history-card{align-items:flex-start;flex-wrap:wrap}.season-history-card>.btn{margin-left:auto}.season-history-identity>img{width:54px;height:54px;flex-basis:54px}}
+
+/* Season action menu: archive and delete actions share the three-dot menu. */
+.season-action-menu .land-action-popover .season-finish-action{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:#edf7ee;color:#28643a;text-align:left;font:inherit;font-size:12px;font-weight:650;white-space:nowrap}
+.season-action-menu .land-action-popover .season-finish-action:active{background:#dcefe0}
