@@ -1693,3 +1693,35 @@ body {
 #modal-root .spray-calculation-water{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 2px 0;border-top:1px dashed #cfd9d0;font-size:11px}
 #modal-root .spray-calculation-water strong{white-space:nowrap;color:#315f3d}
 @media(max-width:380px){#modal-root .spr-product-row{grid-template-columns:minmax(0,1fr) 40px!important;gap:6px}#modal-root .spr-dose-field{grid-template-columns:minmax(0,1fr) 68px}#modal-root .spr-product-row>[data-spr-del-item]{width:40px!important;min-width:40px!important}}
+
+/* Spray recipe usability: product list scrolls independently from the form */
+#modal-root .spr-product-list{
+  max-height:250px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  scrollbar-width:thin;padding:2px 3px 2px 0;margin:2px 0 8px;
+}
+#modal-root .spr-product-list::-webkit-scrollbar{width:4px}
+#modal-root .spr-product-list::-webkit-scrollbar-thumb{background:#cbd6cc;border-radius:8px}
+/* Use the same composition rows as the fertilizer recipe calculation */
+#modal-root .spray-result{
+  margin:10px 0 0;padding:0;background:transparent;border:0;border-radius:0;
+  color:#64756a;font-size:12px;line-height:1.4;
+}
+#modal-root .spray-result>strong{
+  display:block;margin:8px 0;padding:12px;background:#e8f7ed;
+  border-radius:11px;color:#64756a;font-size:12px;font-weight:650;
+}
+#modal-root .spray-result .mf-composition-list{display:grid;gap:5px;margin:8px 0}
+#modal-root .spray-result .mf-composition-item{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:8px 10px;background:#f7f9f7;border-radius:8px;font-size:11px;
+}
+#modal-root .spray-result .mf-composition-item span{min-width:0;overflow-wrap:anywhere}
+#modal-root .spray-result .mf-composition-item strong{
+  flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+#modal-root .spray-result .spray-calculation-water{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;padding:9px 10px;background:#f7f9f7;border-radius:8px;
+  border-top:0;font-size:11px;
+}
+@media(max-width:380px){#modal-root .spr-product-list{max-height:220px}}
