@@ -293,15 +293,15 @@ const App = {
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     $('#todayLine').innerHTML = `<span class="date-icon" aria-hidden="true">▦</span> ${esc(today)}`;
-    const seasons = await getAll('seasons');
-    const activeId = Prefs.get('activeSeasonId', null);
+    const allSeasons = await getAll('seasons');
+    const seasons = allSeasons.filter(s=>s.status!=='diarsipkan'&&!s.archivedAt);
+    let activeId = Prefs.get('activeSeasonId', null);
+    if(!seasons.some(s=>String(s.id)===String(activeId))){activeId=seasons[0]?.id??null;if(activeId===null)Prefs.del('activeSeasonId');else Prefs.set('activeSeasonId',activeId);}
     const picker = $('#season-picker');
     if(seasons.length > 1){
       picker.innerHTML = `<div class="season-select-wrap"><select id="sp-select" aria-label="Pilih komoditas">${seasons.map(s=>`<option value="${s.id}" ${String(s.id)===String(activeId)?'selected':''}>${esc(s.commodityName||s.name)}</option>`).join('')}</select><svg class="season-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>`;
-      $('#sp-select').onchange = e => { Prefs.set('activeSeasonId', e.target.value); this.updateHeader(); Router.render(); };
-    } else {
-      picker.innerHTML = '';
-    }
+      $('#sp-select').onchange = async e => {const target=await getOne('seasons',e.target.value);if(!target||target.status==='diarsipkan'||target.archivedAt){toast('Musim arsip tidak dapat diaktifkan kembali.');await this.updateHeader();return;}Prefs.set('activeSeasonId',e.target.value);await this.updateHeader();await Router.render();};
+    } else picker.innerHTML = '';
   },
 
   /* ============== HOME ============== */
