@@ -482,7 +482,9 @@ const App = {
   /* ============== CULTIVATION ============== */
   async renderCultivation(container, season){
     const lands = await getAll('lands');
-    const seasons = await getAll('seasons');
+    // Daftar Budidaya hanya menampilkan musim yang masih aktif/non-arsip.
+    // Data arsip tetap tersedia melalui halaman Riwayat Musim Tanam.
+    const seasons = (await getAll('seasons')).filter(s=>s.status!=='diarsipkan'&&!s.archivedAt);
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
@@ -530,7 +532,7 @@ const App = {
                 ${s.status==='diarsipkan'||s.archivedAt?'':`<button type="button" class="season-finish-action" data-archive-season="${s.id}">✓ Akhiri Musim</button>`}
                 <button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l-1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
             </div>
-          </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
+          </div>`).join('') : '<div class="empty">Belum ada musim tanam aktif. Musim yang telah diakhiri dapat dilihat melalui Riwayat Musim Tanam.</div>'}
       </div>
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Riwayat Musim Tanam</h3><button class="btn small outline" data-go="season-history">Buka Arsip</button></div>
