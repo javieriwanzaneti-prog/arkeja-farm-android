@@ -35,6 +35,7 @@ const Router = {
     let navKey = route;
     if(['land-form','season-form','monitoring','irrigation','pest','harvest','financial','inventory','reports'].includes(route)) navKey = 'cultivation';
     if(['master-commodities','master-varieties','master-fertilizers','master-pesticides','master-zpts','sop','sop-detail'].includes(route)) navKey = 'settings';
+    if(route==='season-history') navKey='cultivation';
     $$('#main-nav button').forEach(b=>b.classList.toggle('active', b.dataset.page===navKey));
     window.scrollTo(0,0);
   },
