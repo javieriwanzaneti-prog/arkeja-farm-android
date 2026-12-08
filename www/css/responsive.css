@@ -1676,3 +1676,20 @@ body {
 .spray-calculation-water strong{white-space:nowrap;color:#315f3d}
 @media(max-width:380px){.spr-product-row{grid-template-columns:minmax(0,1fr) 38px;gap:6px}.spr-product-row>select{grid-column:1/-1}.spr-dose-field{grid-column:1;grid-row:2}.spr-product-row>[data-spr-del-item]{grid-column:2;grid-row:2}}
 @media(max-width:320px){.spr-dose-field{grid-template-columns:minmax(0,1fr) 58px}.spr-product-row{padding:6px}}
+
+/* Spray recipe form: keep the product name readable and align with fertilizer composition */
+#modal-root .spr-product-row{display:grid!important;grid-template-columns:minmax(0,1fr) 42px!important;grid-template-rows:auto auto;align-items:center;gap:7px;width:100%;min-width:0;box-sizing:border-box}
+#modal-root .spr-product-row>select{grid-column:1/-1;grid-row:1;width:100%!important;min-width:0;max-width:100%;box-sizing:border-box;padding:10px 12px!important;font-size:13px!important}
+#modal-root .spr-dose-field{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;width:100%;min-width:0}
+#modal-root .spr-dose-field input,#modal-root .spr-dose-field select{width:100%!important;min-width:0;box-sizing:border-box;padding:10px 8px!important;font-size:13px!important}
+#modal-root .spr-product-row>[data-spr-del-item]{grid-column:2;grid-row:2;width:42px!important;min-width:42px!important;height:42px;min-height:42px}
+#modal-root .spray-result{margin-top:10px;padding:10px 12px;background:#f7f9f7;border-radius:10px;color:#64756a;font-size:12px;line-height:1.4;box-sizing:border-box}
+#modal-root .spray-result:empty{display:none}
+#modal-root .spray-result>strong{display:block;margin-bottom:7px;color:#405247;font-size:12px}
+#modal-root .spray-calculation-list{display:grid;gap:5px;margin:0}
+#modal-root .spray-calculation-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 9px;background:#fff;border-radius:8px;border:0;font-size:11px}
+#modal-root .spray-calculation-row span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#465149}
+#modal-root .spray-calculation-row strong{flex:0 0 auto;white-space:nowrap;text-align:right;color:#26332a;font-size:11px}
+#modal-root .spray-calculation-water{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 2px 0;border-top:1px dashed #cfd9d0;font-size:11px}
+#modal-root .spray-calculation-water strong{white-space:nowrap;color:#315f3d}
+@media(max-width:380px){#modal-root .spr-product-row{grid-template-columns:minmax(0,1fr) 40px!important;gap:6px}#modal-root .spr-dose-field{grid-template-columns:minmax(0,1fr) 68px}#modal-root .spr-product-row>[data-spr-del-item]{width:40px!important;min-width:40px!important}}
