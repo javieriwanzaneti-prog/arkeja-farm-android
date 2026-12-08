@@ -23,7 +23,8 @@ const Router = {
     'harvest': (c,s)=> Harvest.render(c, s),
     'financial': (c,s)=> Financial.render(c, s),
     'inventory': (c,s)=> Inventory.render(c, s),
-    'reports': (c,s)=> Reports.render(c, s)
+    'reports': (c,s)=> Reports.render(c, s),
+    'season-history': (c,s,params)=> SeasonHistory.render(c, params)
   },
   current: 'home',
   params: {},
