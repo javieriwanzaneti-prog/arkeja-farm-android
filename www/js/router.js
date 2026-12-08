@@ -42,8 +42,9 @@ const Router = {
   },
   async render(){
   const c = $('#view');
-  const activeSeasonId = Prefs.get('activeSeasonId', null);
-const season = (activeSeasonId && activeSeasonId !== 'undefined') ? await getOne('seasons', activeSeasonId) : null;
+  let activeSeasonId = Prefs.get('activeSeasonId', null);
+  let season = (activeSeasonId && activeSeasonId !== 'undefined') ? await getOne('seasons', activeSeasonId) : null;
+  if(season && (season.status==='diarsipkan'||season.archivedAt)){const available=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);season=available[0]||null;activeSeasonId=season?.id??null;if(activeSeasonId===null)Prefs.del('activeSeasonId');else Prefs.set('activeSeasonId',activeSeasonId);}
   const fn = this.routes[this.current];
   if(!fn){ c.innerHTML = '<div class="empty">Halaman tidak ditemukan</div>'; return; }
   
