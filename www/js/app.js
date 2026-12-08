@@ -588,7 +588,6 @@ const App = {
         if(id !== undefined && id !== '') App.deleteLand(id);
       };
     });
-    container.querySelectorAll('[data-archive-season]').forEach(btn=>btn.onclick=()=>App.finishSeason(btn.dataset.archiveSeason));
     container.querySelectorAll('[data-del-season]').forEach(btn=>{
       btn.onclick = event => {
         event.preventDefault();
