@@ -1779,3 +1779,13 @@ body {
 /* Season action menu: archive and delete actions share the three-dot menu. */
 .season-action-menu .land-action-popover .season-finish-action{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:#edf7ee;color:#28643a;text-align:left;font:inherit;font-size:12px;font-weight:650;white-space:nowrap}
 .season-action-menu .land-action-popover .season-finish-action:active{background:#dcefe0}
+
+/* Beranda — judul aktivitas dan status sejajar; rincian penyemprotan konsisten dengan jadwal */
+.home-card .home-activity-section-head{align-items:center}
+.home-card .home-activity-heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0}
+.home-card .home-activity-heading h3{margin:0;font-size:inherit;line-height:1.3}
+.home-card .home-activity-status{font-size:inherit;font-weight:700;line-height:1.3}
+.home-card .home-activity-status.today{color:#27834b}
+.home-card .home-activity-status.upcoming{color:#2476b8}
+.home-card .activity-total-product{margin-top:6px;color:#65736a;font-size:11px;line-height:1.4}
+.home-card .activity-total-product strong{color:#2476b8;font-weight:800;font-variant-numeric:tabular-nums}
