@@ -570,7 +570,13 @@ function completeActivityRealization(payload){
         if(cursor.value && String(cursor.value.id)===String(activityId)){
           activity=cursor.value;
           if(activity.status==='selesai'){abortWith('Kegiatan ini sudah direalisasikan sebelumnya');return;}
-          processUsage(0);
+          const seasonReq=transaction.objectStore('seasons').get(activity.seasonId);
+          seasonReq.onerror=()=>abortWith('Gagal memeriksa status musim tanam');
+          seasonReq.onsuccess=()=>{
+            const linkedSeason=seasonReq.result;
+            if(linkedSeason&&(linkedSeason.status==='diarsipkan'||linkedSeason.archivedAt)){abortWith('Musim sudah diarsipkan dan tidak dapat direalisasikan.');return;}
+            processUsage(0);
+          };
           return;
         }
         cursor.continue();
