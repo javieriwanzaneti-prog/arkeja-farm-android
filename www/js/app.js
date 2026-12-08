@@ -525,10 +525,15 @@ const App = {
               </div>
             </div>
             <div class="season-card-actions">
-              ${String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`}
+              ${s.status==='diarsipkan'||s.archivedAt?'<span class="season-active-badge">Arsip</span>':(String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`)}
+              ${s.status==='diarsipkan'||s.archivedAt?'':(String(s.id)===String(Prefs.get('activeSeasonId'))?'<button class="btn small secondary" data-archive-season="'+s.id+'">Akhiri Musim</button>':'')}
               <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
             </div>
           </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
+      </div>
+      <div class="card cultivation-card">
+        <div class="section-head cultivation-section-head"><h3>Riwayat Musim Tanam</h3><button class="btn small outline" data-go="season-history">Buka Arsip</button></div>
+        <p class="tiny muted">Musim yang diakhiri tersimpan sebagai arsip permanen baca-saja.</p>
       </div>
       <div class="card cultivation-card">
         <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
@@ -554,9 +559,12 @@ const App = {
       </div>` : ''}
       <footer>Pilih musim aktif untuk modul analisis yang akurat.</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
-    container.querySelectorAll('[data-activate]').forEach(b=>b.onclick = ()=> {
+    container.querySelectorAll('[data-activate]').forEach(b=>b.onclick = async()=>{
+      const target=await getOne('seasons',b.dataset.activate);
+      if(!target||target.status==='diarsipkan'||target.archivedAt) return toast('Musim arsip tidak dapat diaktifkan kembali.');
       Prefs.set('activeSeasonId', b.dataset.activate); App.updateHeader(); Router.render(); toast('Musim aktif diganti');
     });
+    container.querySelectorAll('[data-archive-season]').forEach(b=>b.onclick=()=>App.finishSeason(b.dataset.archiveSeason));
 
     // Semua tombol pengelolaan lahan dan musim dipasang setelah daftar dirender.
     const landToggle=container.querySelector('#land-toggle');
@@ -616,6 +624,24 @@ const App = {
         }catch(err){ console.error(err); toast('Gagal menghapus lahan: '+(err.message||err)); }
       });
     }catch(err){ console.error(err); toast('Gagal memeriksa lahan: '+(err.message||err)); }
+  },
+
+  async finishSeason(seasonId){
+    const season=await getOne('seasons',seasonId);
+    if(!season) return toast('Musim tanam tidak ditemukan.');
+    if(season.status==='diarsipkan'||season.archivedAt) return toast('Musim ini sudah diarsipkan.');
+    confirmDialog(`Akhiri musim tanam "${season.name||season.commodityName||'Tanpa nama'}"? Setelah diarsipkan, seluruh data menjadi baca-saja dan musim tidak dapat diaktifkan kembali. Anda tetap dapat melihat atau menghapus arsip.`,async()=>{
+      try{
+        await archiveSeason(season.id);
+        if(String(Prefs.get('activeSeasonId',null))===String(season.id)){
+          const remaining=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
+          if(remaining.length) Prefs.set('activeSeasonId',remaining[0].id); else Prefs.del('activeSeasonId');
+        }
+        if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+        toast('Musim berhasil diarsipkan sebagai baca-saja.');
+        await App.updateHeader(); await Router.render();
+      }catch(error){console.error(error);toast(error.message||'Gagal mengarsipkan musim.');}
+    });
   },
 
   async deleteSeason(seasonId){
