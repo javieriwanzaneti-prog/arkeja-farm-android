@@ -526,8 +526,9 @@ const App = {
             </div>
             <div class="season-card-actions">
               ${s.status==='diarsipkan'||s.archivedAt?'<span class="season-active-badge">Arsip</span>':(String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`)}
-              ${s.status==='diarsipkan'||s.archivedAt?'':(String(s.id)===String(Prefs.get('activeSeasonId'))?'<button class="btn small secondary" data-archive-season="'+s.id+'">Akhiri Musim</button>':'')}
-              <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
+              <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover">
+                ${s.status==='diarsipkan'||s.archivedAt?'':`<button type="button" class="season-finish-action" data-archive-season="${s.id}">✓ Akhiri Musim</button>`}
+                <button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l-1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
             </div>
           </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
       </div>
@@ -564,7 +565,7 @@ const App = {
       if(!target||target.status==='diarsipkan'||target.archivedAt) return toast('Musim arsip tidak dapat diaktifkan kembali.');
       Prefs.set('activeSeasonId', b.dataset.activate); App.updateHeader(); Router.render(); toast('Musim aktif diganti');
     });
-    container.querySelectorAll('[data-archive-season]').forEach(b=>b.onclick=()=>App.finishSeason(b.dataset.archiveSeason));
+    container.querySelectorAll('[data-archive-season]').forEach(b=>b.onclick=event=>{event.preventDefault();event.stopPropagation();b.closest('details')?.removeAttribute('open');App.finishSeason(b.dataset.archiveSeason);});
 
     // Semua tombol pengelolaan lahan dan musim dipasang setelah daftar dirender.
     const landToggle=container.querySelector('#land-toggle');
