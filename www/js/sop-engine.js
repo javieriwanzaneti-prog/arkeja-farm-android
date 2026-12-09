@@ -62,8 +62,15 @@ const SopEngine = {
   _snapshotForSeason(snapshot, season){
     const result=clone(snapshot||{});
     const sourcePopulation=num(result.population);
-    const seasonPopulation=num(season?.population);
-    const population=seasonPopulation>0?seasonPopulation:sourcePopulation;
+    const rawSeasonPopulation=season?.population;
+    const hasSeasonPopulation=rawSeasonPopulation!==null && rawSeasonPopulation!==undefined && rawSeasonPopulation!=='' && Number.isFinite(Number(rawSeasonPopulation));
+    const seasonPopulation=hasSeasonPopulation?Math.max(0,Number(rawSeasonPopulation)):null;
+    // Nilai 0 adalah populasi aktif yang sah, bukan data yang hilang.
+    // Jangan gunakan snapshot lama untuk menggantikan populasi nol.
+    if(hasSeasonPopulation && seasonPopulation===0){
+      throw new Error('Populasi aktif musim ini 0 tanaman. Jadwal resep pupuk campuran tidak dibuat. Periksa kembali data monitoring sebelum melanjutkan.');
+    }
+    const population=hasSeasonPopulation?seasonPopulation:sourcePopulation;
     const items=Array.isArray(result.items)?result.items:[];
     if(!items.length) throw new Error('Resep campuran pada SOP tidak memiliki komposisi pupuk');
     if(items.some(item=>num(item.ratio)<=0)) throw new Error('Rasio salah satu pupuk pada resep campuran tidak valid');
