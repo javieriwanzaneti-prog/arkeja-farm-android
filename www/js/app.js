@@ -1486,7 +1486,6 @@ checkTypeVisibility();
                 }else qtyInput.value=converted;
               }
             };
-            qtyInput.oninput=null;
             row.querySelector('[data-remove-usage]').onclick=()=>row.remove();
             if(select.value){const item=invItems.find(x=>String(x.id)===String(select.value));unitInput.value=item?.unit||'';}
           });
