@@ -333,12 +333,16 @@ const App = {
     const acts = s ? await getByIndex('activities','seasonId', s.id) : [];
     const today = todayISO();
     const todayActs = acts.filter(a=>a.date === today && a.status !== 'selesai');
-    // Setelah agenda hari ini selesai, tampilkan satu jadwal mendatang terdekat yang belum direalisasi.
-    const nextUpcomingAct = todayActs.length ? null : acts
+    // Jika tidak ada kegiatan hari ini, tampilkan semua kegiatan pada tanggal mendatang terdekat.
+    const upcomingActs = todayActs.length ? [] : acts
       .filter(a=>a.date > today && a.status !== 'selesai')
-      .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || num(a.id)-num(b.id))[0] || null;
-    const homeActs = todayActs.length ? todayActs : (nextUpcomingAct ? [nextUpcomingAct] : []);
-    const showingUpcoming = !todayActs.length && !!nextUpcomingAct;
+      .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || num(a.id)-num(b.id));
+    const nextUpcomingDate = upcomingActs.length ? upcomingActs[0].date : null;
+    const sameDayUpcomingActs = nextUpcomingDate
+      ? upcomingActs.filter(a=>a.date === nextUpcomingDate)
+      : [];
+    const homeActs = todayActs.length ? todayActs : sameDayUpcomingActs;
+    const showingUpcoming = !todayActs.length && sameDayUpcomingActs.length > 0;
     const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < today && a.status !== 'selesai'));
     const fin = s ? await Financial.summary(s.id) : null;
     const harvests = s ? await getByIndex('harvests','seasonId', s.id) : [];
