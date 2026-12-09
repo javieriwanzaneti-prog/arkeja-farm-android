@@ -29,7 +29,6 @@ const Financial = {
     const averageHarvestPrice = totalKg>0 ? harvestRevenue/totalKg : 0;
     const breakEvenKg = averageHarvestPrice>0 ? totalCost/averageHarvestPrice : null;
     const costPerPlant = population>0 ? totalCost/population : null;
-    const costPerInitialPlant = initialPopulation>0 ? totalCost/initialPopulation : null;
     const revenuePerPlant = initialPopulation>0 ? totalRevenue/initialPopulation : null;
     const profitPerPlant = initialPopulation>0 ? profit/initialPopulation : null;
     const costPerM2 = effectiveArea>0 ? totalCost/effectiveArea : null;
@@ -47,7 +46,7 @@ const Financial = {
     legacyRevenues.forEach(r=>addMonth(r.date,'revenue',r.amount??r.revenue??r.total??r.income??r.value));
     const monthlyCashflow=Object.values(monthly).sort((a,b)=>a.month.localeCompare(b.month)).map(m=>({...m,net:m.revenue-m.cost}));
     return { totalCost, totalRevenue, harvestRevenue, legacyRevenue, legacyRevenues, totalKg, profit, hpp, bepPrice, roi, margin, byCategory, costs, harvests,
-      effectiveArea, population, initialPopulation, averageHarvestPrice, breakEvenKg, costPerPlant, costPerInitialPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
+      effectiveArea, population, initialPopulation, averageHarvestPrice, breakEvenKg, costPerPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
   },
 
   async render(container, season){
@@ -101,10 +100,9 @@ const Financial = {
           <div class="metric"><span>Harga jual rata-rata panen</span><strong>${sum.totalKg>0?rupiah(sum.averageHarvestPrice)+'/kg':'—'}</strong></div>
           <div class="metric"><span>BEP volume</span><strong>${sum.breakEvenKg===null?'—':fmtNum(sum.breakEvenKg,2)+' kg'}</strong></div>
           <div class="metric"><span>Biaya per tanaman aktif</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
-          <div class="metric"><span>Biaya per tanaman awal</span><strong>${sum.costPerInitialPlant===null?'—':rupiah(sum.costPerInitialPlant)}</strong></div>
           <div class="metric"><span>Laba per m²</span><strong>${sum.profitPerM2===null?'—':rupiah(sum.profitPerM2)}</strong></div>
         </div>
-        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Biaya per tanaman aktif memakai populasi aktif saat ini, sedangkan biaya per tanaman awal memakai populasi awal musim agar dampak kematian tanaman dapat dibandingkan tanpa mengubah riwayat biaya. Biaya per m² menggunakan luas efektif.</p>
+        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Biaya per tanaman dihitung menggunakan populasi tanaman aktif saat ini. Biaya per m² menggunakan luas efektif.</p>
         <h4>Arus kas bulanan</h4>
         ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="fin-cashflow-row"><strong class="fin-cashflow-month">${esc(m.month)}</strong><div class="fin-cashflow-details"><span class="fin-cash-cost"><b aria-hidden="true">↓</b> Biaya <strong>${rupiah(m.cost)}</strong></span><span class="fin-cash-revenue"><b aria-hidden="true">↑</b> Pendapatan <strong>${rupiah(m.revenue)}</strong></span></div><strong class="fin-cash-net" style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
       </div>
@@ -141,7 +139,7 @@ const Financial = {
     $('#fin-add-cost').onclick = () => modal('Tambah Biaya', `
       <div class="field"><label>Nama</label><input id="fc-name"></div>
       <div class="field"><label>Kategori</label><select id="fc-cat">
-        <option>Bibit</option><option>Pupuk</option><option>Pestisida</option><option>ZPT</option>
+        <option>Olah lahan</option><option>Bibit</option><option>Pupuk</option><option>Pestisida</option><option>ZPT</option>
         <option>Tenaga kerja</option><option>Irigasi</option><option>Transportasi</option>
         <option>Pengemasan</option><option>Modal lain</option></select></div>
       <div class="field"><label>Jumlah (Rp)</label><input id="fc-amt" type="number" min="0"></div>
