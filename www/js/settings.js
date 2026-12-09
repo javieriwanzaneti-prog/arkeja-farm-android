@@ -497,29 +497,10 @@ const Settings = {
       <div class="field"><label>Komoditas</label><select id="s-com"><option value="">— Semua —</option>${coms.map(c=>`<option value="${esc(c.id)}" ${String(currentCom)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Varietas</label><select id="s-var"><option value="">— Semua —</option></select></div>
       <div class="field">
-        <label for="s-desc">Deskripsi dan Panduan SOP</label>
-        <textarea id="s-desc" rows="10" placeholder="TUJUAN
-Tuliskan tujuan SOP.
-
-RUANG LINGKUP
-Tuliskan komoditas, varietas, dan cakupan budidaya.
-
-PANDUAN UMUM
-1. Tuliskan panduan umum.
-
-FASE PERSEMAIAN
-1. Tuliskan panduan fase.
-
-FASE VEGETATIF
-1. Tuliskan panduan fase.
-
-FASE GENERATIF
-1. Tuliskan panduan fase.
-
-CATATAN TEKNIS
-Tuliskan perhatian khusus.">${esc(s?.description||'')}</textarea>
-        <small class="muted sop-description-help">Gunakan judul bagian seperti TUJUAN, RUANG LINGKUP, PANDUAN UMUM, FASE PERSEMAIAN, FASE VEGETATIF, FASE GENERATIF, dan CATATAN TEKNIS. Pisahkan setiap poin ke baris baru; gunakan 1. untuk langkah bernomor atau • untuk daftar.</small>
-        <small class="muted sop-description-help">Deskripsi berisi panduan umum. Jadwal, dosis, produk/resep, frekuensi, dan volume aplikasi tetap diatur pada Item SOP.</small>
+        <label for="s-desc">Deskripsi SOP</label>
+        <textarea id="s-desc" rows="7" placeholder="Contoh: SOP ini menjadi pedoman pelaksanaan budidaya melon agar setiap kegiatan dilakukan secara teratur, tepat waktu, dan sesuai kebutuhan tanaman. Panduan mencakup persiapan lahan, penanaman, pemeliharaan, pengendalian organisme pengganggu tanaman, hingga panen. Laksanakan setiap tahapan dengan memperhatikan kondisi tanaman dan lingkungan. Catat setiap perubahan atau tindakan khusus sebagai bahan evaluasi.">${esc(s?.description||'')}</textarea>
+        <small class="muted sop-description-help">Tulis deskripsi secara ringkas dalam satu halaman. Gunakan kalimat yang jelas dan berurutan: tujuan SOP, ruang lingkup kegiatan, garis besar pelaksanaan, serta hal penting yang perlu diperhatikan.</small>
+        <small class="muted sop-description-help">Jadwal, fase, dosis, produk/resep, frekuensi, dan volume aplikasi tetap diatur pada Item SOP.</small>
       </div>
       <button class="btn" id="s-save">Simpan</button>`, (b,close)=>{
         const comSelect = b.querySelector('#s-com');
@@ -565,27 +546,10 @@ Tuliskan perhatian khusus.">${esc(s?.description||'')}</textarea>
     const commodity = sop.commodityId ? (await getAll('commodities')).find(row=>String(row.id)===String(sop.commodityId)) : null;
     const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
-    const guidanceText=String(sop.description||'').replace(/\r\n?/g,'\n').trim();
-    const sectionPattern=/(?:^|\n)\s*(?=(?:TUJUAN|RUANG\s+LINGKUP|PANDUAN\s+UMUM|CATATAN\s+TEKNIS|FASE\s+(?:PERSEMAIAN|VEGETATIF(?:\s+\d+)?|GENERATIF))\s*:?(?:\s|$))/i;
-    const guidanceParts=guidanceText ? guidanceText.split(sectionPattern).map(x=>x.trim()).filter(Boolean) : [];
-    const guidanceHtml=guidanceParts.length ? guidanceParts.map((part,index)=>{
-      const heading=part.match(/^(TUJUAN|RUANG\s+LINGKUP|PANDUAN\s+UMUM|CATATAN\s+TEKNIS|FASE\s+(?:PERSEMAIAN|VEGETATIF(?:\s+\d+)?|GENERATIF))\s*:?[ \t]*/i);
-      const title=heading?heading[1].replace(/\s+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'Panduan SOP';
-      const body=heading?part.slice(heading[0].length).trim():part;
-      const chunks=body.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-      const numbered=[],bullets=[],paragraphs=[];
-      chunks.forEach(line=>{
-        const numberedParts=line.split(/(?=\s+\d+[.)]\s+)/).map(x=>x.trim()).filter(Boolean);
-        numberedParts.forEach(piece=>{
-          const n=piece.match(/^\d+[.)]\s*(.*)$/);
-          const b=piece.match(/^[•·▪-]\s*(.*)$/);
-          const clean=(n?n[1]:b?b[1]:piece).trim();
-          if(!clean)return;
-          if(n) numbered.push(clean); else if(b) bullets.push(clean); else paragraphs.push(clean);
-        });
-      });
-      return `<details class="sop-guidance-section" ${index===0?'open':''}><summary>${esc(title)}</summary><div class="sop-guidance-body">${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${numbered.length?`<ol>${numbered.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${bullets.length?`<ul>${bullets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></details>`;
-    }).join('') : '<p class="tiny muted">Belum ada deskripsi SOP.</p>';
+    const guidanceText=String(sop.description||'').replace(/\\r\\n?/g,'\\n').trim();
+    const guidanceHtml=guidanceText
+      ? `<section class="card sop-guidance-card"><h3>Panduan SOP</h3><div class="sop-guidance-content">${guidanceText.split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}</div></section>`
+      : '<section class="card sop-guidance-card"><h3>Panduan SOP</h3><p class="tiny muted">Belum ada deskripsi SOP.</p></section>';
     const itemCards=items.length ? items.map(it=>{
       const materials=Array.isArray(it.products)&&it.products.length?it.products.map(p=>[p.name,p.dose?String(p.dose):''].filter(Boolean).join(' ')).filter(Boolean):[it.productName,it.dose].filter(Boolean).join(' ');
       const detailParts=[materials, it.frequency, it.waterVolume].map(v=>String(v||'').trim()).filter(v=>v&&v!=='-');
