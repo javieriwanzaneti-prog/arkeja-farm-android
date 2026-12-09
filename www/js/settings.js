@@ -553,7 +553,7 @@ const Settings = {
             <h3 style="margin:0">Panduan SOP</h3>
             <button class="btn small secondary" id="sop-guidance-toggle" type="button" aria-expanded="false" aria-controls="sop-guidance-content">Buka Panduan</button>
           </div>
-          <div class="sop-guidance-content" id="sop-guidance-content" hidden>${guidanceText.split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}</div>
+          <div class="sop-guidance-content sop-guidance-text" id="sop-guidance-content" hidden style="white-space:pre-wrap;line-height:1.7">${esc(guidanceText)}</div>
         </section>`
       : '<section class="card sop-guidance-card"><h3>Panduan SOP</h3><p class="tiny muted">Belum ada deskripsi SOP.</p></section>';
     const itemCards=items.length ? items.map(it=>{
