@@ -707,9 +707,9 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
             abortDelete(transaction, state, 'Data ' + storeName + ' tidak memiliki ID; penghapusan dibatalkan'); return;
           }
           if(storeName === 'inv_tx' && row.type === 'in'){
-            store.put({...row,seasonId:null,seasonDeletedAt:new Date().toISOString()});
+            store.put({...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()});
           }else if(storeName === 'costs'){
-            store.put({...row,seasonId:null,seasonDeletedAt:new Date().toISOString()});
+            store.put({...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()});
           }else{
             store.delete(row.id);
           }
