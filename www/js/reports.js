@@ -153,7 +153,7 @@ const Reports = {
       <h2>Keuangan</h2>
       <div class="kpi">${f.profit>=0?'Laba':'Rugi'}: <strong>${rupiah(f.profit)}</strong><br>
       Biaya: ${rupiah(f.totalCost)} · Pendapatan: ${rupiah(f.totalRevenue)}<br>
-      HPP/kg: ${rupiah(f.hpp)} · ROI: ${f.roi.toFixed(1)}% · Margin: ${f.margin.toFixed(1)}%</div>
+      HPP/kg: ${f.hpp===null?'Belum tersedia (belum ada panen)':rupiah(f.hpp)} · ROI: ${f.roi.toFixed(1)}% · Margin: ${f.margin.toFixed(1)}%</div>
       <h2>Biaya (${g.costs.length} item)</h2>
       <table><tr><th>Tanggal</th><th>Nama</th><th>Kategori</th><th>Jumlah</th></tr>
         ${g.costs.map(c=>`<tr><td>${fmtDate(c.date)}</td><td>${esc(c.name)}</td><td>${esc(c.category)}</td><td>${rupiah(c.amount)}</td></tr>`).join('')}</table>
