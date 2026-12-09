@@ -44,7 +44,9 @@ const Monitoring = {
               ${r.photo ? `<div style="margin-top:8px"><img src="${r.photo}" alt="Foto monitoring ${fmtDate(r.date)}" data-photo-view style="display:block;width:112px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--border,#ddd)"><small class="muted tiny">Ketuk foto untuk memperbesar</small></div>`:''}
               ${r.note ? `<div class="tiny muted" style="margin-top:2px">${esc(r.note)}</div>`:''}
             </div>
-            <button class="btn small danger" data-del="${r.id}">Hapus</button>
+            <button type="button" class="settings-trash monitoring-history-delete" data-del="${r.id}" aria-label="Hapus pengamatan tanggal ${esc(fmtDate(r.date))}" title="Hapus pengamatan">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m2 0-.9 14H6.9L6 6m4 4v6m4-6v6"/></svg>
+            </button>
           </div>`).join('') : '<div class="empty">Belum ada pengamatan.</div>'}
       </div>`}`;
     if(!s) return;
