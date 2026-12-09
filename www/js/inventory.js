@@ -1,5 +1,14 @@
 /* ============ Inventory ============ */
 const Inventory = {
+  typeIcon(type){
+    const icons={
+      fertilizer:'<svg viewBox="0 0 32 32"><path d="M7 23c0-5 4-9 9-9s9 4 9 9v3H7z"/><path d="M10 14c1-4 4-6 6-8 3 3 5 6 5 9M12 21h.01M17 18h.01M21 22h.01"/></svg>',
+      spray:'<svg viewBox="0 0 32 32"><path d="M12 8h8v5h-8zM14 13v3h-4v11h12V16h-4v-3M16 8V5h7M23 5h3M22 18l4-2M23 22l4 1"/></svg>',
+      drop:'<svg viewBox="0 0 32 32"><path d="M16 4S8 14 8 20a8 8 0 0 0 16 0C24 14 16 4 16 4Z"/><path d="M12 21a4 4 0 0 0 4 4"/></svg>',
+      seed:'<svg viewBox="0 0 32 32"><path d="M7 24c1-9 7-15 18-16-1 11-7 17-18 16Z"/><path d="M7 24 21 12M15 18l-1-6M18 15l6 1"/></svg>',
+      tool:'<svg viewBox="0 0 32 32"><path d="m18 7 7 7-4 4-7-7a7 7 0 0 1-9 9l6-6-3-3-6 6a7 7 0 0 1 9-9l7 7z"/></svg>'
+    }; return icons[type]||icons.fertilizer;
+  },
   async render(container, season){
     const allItems = await getAll('inventory');
     const items = allItems.filter(i=>i.active!==false && i.archived!==true);
@@ -7,22 +16,35 @@ const Inventory = {
     container.innerHTML = `
       <h2 class="page-title">Inventory</h2>
       <p class="subtitle">Stok pupuk, pestisida, ZPT, benih.</p>
-      <button class="btn" id="inv-add" style="margin-bottom:10px">+ Tambah Barang</button>
+      <button class="btn inv-add-button" id="inv-add" style="margin-bottom:10px"><span class="inv-add-icon" aria-hidden="true">+</span>Tambah Barang</button>
       <div class="card">
         <h3>Daftar Stok</h3>
-        ${items.length ? items.map(i=>`
-          <div class="list-row">
-            <div>
-              <strong>${esc(i.name)}</strong>
-              <small>${esc(i.productType)}${i.productId?' · Terhubung Master':''} · ${esc(i.unit)} · Stok: ${fmtNum(i.stock)} ${esc(i.unit)} (min ${fmtNum(i.minStock)})</small>
-              ${i.stock <= i.minStock ? '<div class="tag red" style="margin-top:4px">Stok Menipis</div>' : ''}
+        ${items.length ? items.map(i=>{
+          const stock=Number(i.stock)||0, minimum=Number(i.minStock)||0;
+          const low=stock<=minimum, near=!low && minimum>0 && stock<=minimum*1.2;
+          const stockState=low?'low':near?'near':'healthy';
+          const type=String(i.productType||'').toLowerCase();
+          const icon=type.includes('pestisida')?'spray':type.includes('zpt')?'drop':type.includes('benih')?'seed':type.includes('peralatan')?'tool':'fertilizer';
+          return `
+          <div class="inv-item-row">
+            <div class="inv-item-icon inv-icon-${icon}" aria-hidden="true">${Inventory.typeIcon(icon)}</div>
+            <div class="inv-item-main">
+              <div class="inv-item-heading"><strong>${esc(i.name)}</strong>
+                <details class="inv-action-menu">
+                  <summary aria-label="Aksi untuk ${esc(i.name)}" title="Aksi">⋮</summary>
+                  <div class="inv-action-popover">
+                    <button type="button" data-map="${i.id}"><span class="inv-menu-symbol">⌖</span>Pemetaan</button>
+                    <button type="button" data-tx="${i.id}"><span class="inv-menu-symbol">⇄</span>Transaksi</button>
+                    <button type="button" data-archive="${i.id}"><span class="inv-menu-symbol">▣</span>Arsipkan</button>
+                  </div>
+                </details>
+              </div>
+              <div class="inv-item-meta"><span class="inv-meta-type">${esc(i.productType||'Barang')}</span>${i.productId?'<span class="inv-meta-master"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 9.8 6.2M5.2 6.2 4 5a2.1 2.1 0 0 0-3 3l2 2a2.1 2.1 0 0 0 3 0l1-1M10.8 9.8 12 11a2.1 2.1 0 0 0 3-3l-2-2a2.1 2.1 0 0 0-3 0l-1 1"/></svg>Master</span>':''}</div>
+              <div class="inv-stock-line"><span>Stok saat ini</span><strong class="inv-stock-value ${stockState}">${fmtNum(stock)} <small>${esc(i.unit)}</small></strong></div>
+              ${low?'<span class="inv-stock-warning low">Stok di bawah batas minimum</span>':near?'<span class="inv-stock-warning near">Stok mendekati batas minimum</span>':''}
             </div>
-            <div style="display:flex;gap:6px">
-              <button class="btn small secondary" data-map="${i.id}">Pemetaan</button>
-              <button class="btn small secondary" data-tx="${i.id}">Transaksi</button>
-              <button class="btn small danger" data-archive="${i.id}">Arsipkan</button>
-            </div>
-          </div>`).join('') : '<div class="empty">Belum ada item.</div>'}
+          </div>`;
+        }).join('') : '<div class="empty">Belum ada item.</div>'}
       </div>
       ${archivedItems.length ? `<div class="card"><h3>Barang Diarsipkan</h3>${archivedItems.map(i=>`<div class="list-row"><div><strong>${esc(i.name)}</strong><small>${esc(i.productType)} · ${esc(i.unit)} · Stok tersisa ${fmtNum(i.stock)} ${esc(i.unit)}</small></div><div style="display:flex;align-items:center;gap:6px"><span class="tag">Arsip</span><button class="btn small secondary" data-unarchive="${i.id}">Pulihkan</button><button class="btn small danger" data-delete-archived="${i.id}">Hapus</button></div></div>`).join('')}</div>` : ''}
       <div class="card">
