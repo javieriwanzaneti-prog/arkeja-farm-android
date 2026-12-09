@@ -449,10 +449,9 @@ async function recordInventoryTransaction(payload){
       const oldStock=Number(item.stock||0),newStock=payload.type==='in'?oldStock+qty:oldStock-qty;
       if(payload.type!=='in'&&payload.type!=='out'){failure=new Error('Jenis transaksi tidak valid');try{t.abort();}catch(_){}return;}
       if(newStock<0){failure=new Error('Stok tidak cukup. Transaksi dibatalkan.');try{t.abort();}catch(_){}return;}
-      let updatedItem={...item,stock:newStock};
-      if(payload.type==='in'&&Number(payload.purchaseCost)>0){const purchaseCost=Number(payload.purchaseCost);if(!Number.isFinite(purchaseCost)){failure=new Error('Total pembelian tidak valid');try{t.abort();}catch(_){}return;}updatedItem.price=((oldStock*(Number(item.price)||0))+purchaseCost)/newStock;}
+      const updatedItem={...item,stock:newStock};
       inventoryStore.put(updatedItem);
-      const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual',...(payload.type==='in'&&Number(payload.purchaseCost)>0?{purchaseCost:Number(payload.purchaseCost),unitPrice:updatedItem.price}:{})};
+      const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual'};
       t.objectStore('inv_tx').put(row);result={item:{...item,stock:newStock},transaction:row};
     };
     const loadItem=()=>{const req=inventoryStore.get(payload.inventoryId);req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};req.onsuccess=()=>processItem(req);};
@@ -461,9 +460,9 @@ async function recordInventoryTransaction(payload){
     t.oncomplete=()=>{if(settled)return;settled=true;resolve(result);};t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>fail(failure||t.error||new Error('Transaksi Inventory dibatalkan'));
   });
 }
-/* -------- Realisasi pemupukan atomik: stok + transaksi + aktivitas + biaya --------
- * Semua perubahan disimpan dalam satu transaksi IndexedDB. Jika stok kurang,
- * satuan tidak cocok, atau salah satu penulisan gagal, seluruh transaksi batal.
+/* -------- Realisasi kegiatan atomik: stok + transaksi + aktivitas --------
+ * Inventaris hanya mencatat kuantitas. Biaya dicatat terpisah melalui Keuangan.
+ * Semua perubahan stok dan realisasi tetap atomik.
  */
 /* Hapus aktivitas dengan membalik stok realisasi dan menghapus biaya terkait secara atomik. */
 function deleteActivityCascade(activityId){
@@ -555,8 +554,7 @@ function completeActivityRealization(payload){
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
     const txStore=transaction.objectStore('inv_tx');
-    const costStore=transaction.objectStore('costs');
-    let activity=null, updatedActivity=null, materialCost=0, totalCost=0, transactionCount=0, failure=null;
+    let activity=null, updatedActivity=null, transactionCount=0, failure=null;
     const resolvedUsages=[];
     const abortWith=message=>{ failure=new Error(message); try{transaction.abort();}catch(_){} };
     const normUnit=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,'');
@@ -602,41 +600,29 @@ function completeActivityRealization(payload){
         if(currentStock+1e-9<requestedQty){abortWith('Stok '+item.name+' tidak cukup. Tersedia '+currentStock+' '+item.unit);return;}
         const updatedItem={...item,stock:currentStock-requestedQty,updatedAt:new Date().toISOString()};
         cursor.update(updatedItem);
-        const lineCost=requestedQty*(Number(item.price)||0);
-        materialCost+=lineCost;
         transactionCount++;
         const txRow={
           id:uid('tx'), inventoryId:item.id, type:'out', qty:requestedQty,
           unit:item.unit, date:data.date||todayISO(),
           note:'Realisasi: '+(activity.title||'Kegiatan'), seasonId:activity.seasonId,
-          source:'activity-realization', activityId:activity.id, productId:item.productId||usage.productId||'',
-          unitPrice:Number(item.price)||0, amount:lineCost
+          source:'activity-realization', activityId:activity.id, productId:item.productId||usage.productId||''
         };
         txStore.put(txRow);
-        resolvedUsages.push({inventoryId:item.id,productId:item.productId||usage.productId||'',name:item.name,qty:requestedQty,unit:item.unit,unitPrice:Number(item.price)||0,amount:lineCost,productName:usage.productName||usage.name||item.name});
+        resolvedUsages.push({inventoryId:item.id,productId:item.productId||usage.productId||'',name:item.name,qty:requestedQty,unit:item.unit,productName:usage.productName||usage.name||item.name});
         processUsage(index+1);
       };
       findReq.onerror=()=>abortWith('Gagal membaca stok inventory');
     }
 
     function finalize(){
-      const extraCost=Math.max(0,Number(data.extraCost)||0);
-      totalCost=materialCost+extraCost;
       const realizedAt=new Date().toISOString();
       updatedActivity={...activity,status:'selesai',doseActual:String(data.doseActual||activity.dose||''),
-        note:String(data.note??activity.note??''),cost:totalCost,realizedAt,
-        realization:{date:data.date||todayISO(),inventoryUsages:resolvedUsages,materialCost,extraCost,totalCost,transactionCount}};
+        note:String(data.note??activity.note??''),cost:0,realizedAt,
+        realization:{date:data.date||todayISO(),inventoryUsages:resolvedUsages,transactionCount}};
       activityStore.put(updatedActivity);
-      if(totalCost>0){
-        const category=activity.type==='Pemupukan'?'Pupuk':(activity.type==='Penyemprotan'?'Pestisida':(activity.type==='ZPT'?'ZPT':'Lainnya'));
-        costStore.put({id:'realization_'+String(activity.id),seasonId:activity.seasonId,
-          name:'Realisasi: '+(activity.title||'Kegiatan'),category,amount:totalCost,
-          date:data.date||todayISO(),note:`Biaya bahan dari inventory ${materialCost}; biaya tambahan ${extraCost}.`,
-          source:'activity-realization',activityId:activity.id,inventoryBreakdown:resolvedUsages});
-      }
     }
 
-    transaction.oncomplete=()=>resolve({activity:updatedActivity,materialCost,totalCost,transactions:transactionCount,usages:resolvedUsages});
+    transaction.oncomplete=()=>resolve({activity:updatedActivity,transactions:transactionCount,usages:resolvedUsages});
     transaction.onerror=()=>reject(failure||transaction.error||new Error('Gagal menyimpan realisasi kegiatan'));
     transaction.onabort=()=>reject(failure||transaction.error||new Error('Realisasi dibatalkan; stok dan biaya tidak diubah'));
   }));
@@ -686,9 +672,10 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
         if(!Number.isFinite(qty) || qty < 0 || !['in','out'].includes(row.type)){
           abortDelete(transaction, state, 'Data transaksi inventory tidak valid; penghapusan dibatalkan'); return;
         }
-        const key = String(row.inventoryId);
-        const delta = row.type === 'in' ? -qty : qty;
-        deltas.set(key, (deltas.get(key) || 0) + delta);
+        if(row.type === 'out'){
+          const key = String(row.inventoryId);
+          deltas.set(key, (deltas.get(key) || 0) + qty);
+        }
       }
       const matchedInventory = new Set();
       for(const item of inventoryRows){
@@ -719,7 +706,13 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
           if(row.id === undefined || row.id === null){
             abortDelete(transaction, state, 'Data ' + storeName + ' tidak memiliki ID; penghapusan dibatalkan'); return;
           }
-          store.delete(row.id);
+          if(storeName === 'inv_tx' && row.type === 'in'){
+            store.put({...row,seasonId:null,seasonDeletedAt:new Date().toISOString()});
+          }else if(storeName === 'costs'){
+            store.put({...row,seasonId:null,seasonDeletedAt:new Date().toISOString()});
+          }else{
+            store.delete(row.id);
+          }
         }
       }
       done();
