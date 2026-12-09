@@ -548,7 +548,13 @@ const Settings = {
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
     const guidanceText=String(sop.description||'').replace(/\\r\\n?/g,'\\n').trim();
     const guidanceHtml=guidanceText
-      ? `<section class="card sop-guidance-card"><h3>Panduan SOP</h3><div class="sop-guidance-content">${guidanceText.split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}</div></section>`
+      ? `<section class="card sop-guidance-card">
+          <div class="sop-guidance-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <h3 style="margin:0">Panduan SOP</h3>
+            <button class="btn small secondary" id="sop-guidance-toggle" type="button" aria-expanded="false" aria-controls="sop-guidance-content">Buka Panduan</button>
+          </div>
+          <div class="sop-guidance-content" id="sop-guidance-content" hidden>${guidanceText.split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}</div>
+        </section>`
       : '<section class="card sop-guidance-card"><h3>Panduan SOP</h3><p class="tiny muted">Belum ada deskripsi SOP.</p></section>';
     const itemCards=items.length ? items.map(it=>{
       const materials=Array.isArray(it.products)&&it.products.length?it.products.map(p=>[p.name,p.dose?String(p.dose):''].filter(Boolean).join(' ')).filter(Boolean):[it.productName,it.dose].filter(Boolean).join(' ');
@@ -562,6 +568,16 @@ const Settings = {
       <p class="tiny muted sop-context">Komoditas: ${esc(commodity?.name||'Semua')} · Varietas: ${esc(variety?.name||'Semua')}</p>
       <div class="sop-detail-actions"><button class="btn outline" id="sop-edit">Edit SOP</button><button class="btn sop-add-item" id="sop-item-add">+ Tambah Item SOP</button></div>
       <div class="sop-detail-items">${itemCards}</div>`;
+    const guidanceToggle=$('#sop-guidance-toggle');
+    if(guidanceToggle){
+      const guidanceContent=$('#sop-guidance-content');
+      guidanceToggle.onclick=()=>{
+        const isExpanded=guidanceToggle.getAttribute('aria-expanded')==='true';
+        guidanceToggle.setAttribute('aria-expanded',String(!isExpanded));
+        guidanceContent.hidden=isExpanded;
+        guidanceToggle.textContent=isExpanded?'Buka Panduan':'Tutup Panduan';
+      };
+    }
     $('#sop-back').onclick = ()=>Router.go('sop');
     $('#sop-edit').onclick = ()=>Settings._formSOP(sop, container);
     $('#sop-item-add').onclick = ()=>Settings._formSOPItem(null, sopId, container);
