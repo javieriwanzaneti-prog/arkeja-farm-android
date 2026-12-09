@@ -708,9 +708,8 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
           }
           if(storeName === 'inv_tx' && row.type === 'in'){
             store.put({...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()});
-          }else if(storeName === 'costs'){
-            store.put({...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()});
           }else{
+            // Riwayat biaya yang terikat pada musim ikut dihapus bersama musim.
             store.delete(row.id);
           }
         }
