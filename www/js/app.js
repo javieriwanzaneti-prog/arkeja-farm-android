@@ -421,7 +421,7 @@ const App = {
       </section>
       <section class="card home-card">
         <div class="section-head home-activity-section-head"><div class="home-activity-heading"><h3>Aktivitas</h3><span class="home-activity-status ${showingUpcoming?'upcoming':'today'}">${showingUpcoming?'Akan datang':'Hari ini'}</span></div><button class="btn small outline" data-go="activity">Semua</button></div>
-        ${homeActs.length ? homeActs.slice(0,5).map(a=>`
+        ${homeActs.length ? homeActs.map(a=>`
           <div class="task home-task">
             <div class="home-task-head">
               <div class="task-main">
@@ -434,7 +434,7 @@ const App = {
             <div class="home-task-actions" style="display:flex;justify-content:flex-end;margin-top:10px">
               <button type="button" class="btn small" data-home-realize="${esc(a.id)}">Realisasi</button>
             </div>
-          </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan berikutnya yang belum direalisasi akan muncul di sini.</small></div></div>'}
+          </div>`).join('') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan berikutnya yang belum direalisasi akan muncul di sini.</small></div></div>'}
       </section>
       <section class="home-section">
         <div class="section-head"><h3>Progres Pemupukan</h3><button class="text-link" data-go="activity">Lihat jadwal</button></div>
