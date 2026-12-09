@@ -54,9 +54,6 @@ const Financial = {
     const s = season;
     if(!s){ container.innerHTML = '<h2 class="page-title">Keuangan</h2><div class="notice">Pilih musim dulu.</div>'; return; }
     const sum = await this.summary(s.id);
-    // Pengeluaran dari musim yang dihapus tetap tersimpan, tetapi tidak
-    // dimasukkan ke perhitungan musim aktif agar tidak salah alokasi.
-    const detachedCosts = (await getAll('costs')).filter(c=>!c.seasonId && c.seasonDeletedAt);
     // Akumulasi penggunaan pupuk dari realisasi aktual pada musim aktif.
     const activities = await getByIndex('activities','seasonId',s.id);
     const fertilizerUsageMap = new Map();
@@ -124,11 +121,6 @@ const Financial = {
             <div class="fin-cost-actions"><strong class="fin-amount">${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="fin-source-badge">Otomatis</span>':`<button class="fin-delete-cost" type="button" aria-label="Hapus biaya" data-del-cost="${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`}</div>
           </div>`).join('') : '<div class="empty">Belum ada biaya.</div>'}
       </div>
-      ${detachedCosts.length ? `<div class="card">
-        <h3>Pengeluaran dari Musim yang Dihapus</h3>
-        <p class="tiny muted">Transaksi ini tetap dipertahankan sebagai riwayat keuangan, tetapi tidak dimasukkan ke total biaya musim yang sedang dipilih.</p>
-        ${detachedCosts.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(c=>`<div class="list-row"><div class="fin-cost-main"><strong>${esc(c.name||'Pengeluaran')}</strong><small>${esc(c.category||'Lainnya')} · ${fmtDate(c.date)} · Referensi musim sebelumnya</small></div><strong class="fin-amount">${rupiah(c.amount)}</strong></div>`).join('')}
-      </div>` : ''}
       <div class="card">
         <h3>Distribusi Biaya</h3>
         ${Object.keys(sum.byCategory).length ? Object.entries(sum.byCategory).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
