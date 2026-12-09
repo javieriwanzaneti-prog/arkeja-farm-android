@@ -330,3 +330,79 @@ input[type=file]{padding:8px;font-size:12px}
  .cultivation-menu-item{gap:7px;padding:8px}
  .cultivation-menu-item strong{font-size:11px}
 }
+
+
+/* Inventory dashboard — compact, icon-led stock cards */
+#view:has(#inv-add) .inv-add-button{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:48px;border-radius:14px;
+  background:linear-gradient(115deg,#f59b35 0%,#ed7b22 55%,#e96b1b 100%);
+  box-shadow:0 6px 15px #df76252b;font-size:14px;letter-spacing:.05px;
+}
+#view:has(#inv-add) .inv-add-icon{
+  display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+  background:#ffffff2b;border:1px solid #ffffff65;font-size:20px;font-weight:500;line-height:1;
+}
+#view:has(#inv-add) .inv-item-row{
+  display:flex;align-items:flex-start;gap:12px;padding:15px 0;
+  border-bottom:1px solid #e9eee9;
+}
+#view:has(#inv-add) .inv-item-row:last-child{border-bottom:0}
+#view:has(#inv-add) .inv-item-icon{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+  border-radius:13px;background:#eaf5eb;color:#287a3c;
+}
+#view:has(#inv-add) .inv-item-icon svg{
+  width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+#view:has(#inv-add) .inv-icon-spray{background:#fff0e8;color:#c66a32}
+#view:has(#inv-add) .inv-icon-drop{background:#f0edfb;color:#7863b4}
+#view:has(#inv-add) .inv-icon-seed{background:#f5f2df;color:#8b7930}
+#view:has(#inv-add) .inv-icon-tool{background:#edf1f4;color:#637687}
+#view:has(#inv-add) .inv-item-main{flex:1;min-width:0}
+#view:has(#inv-add) .inv-item-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+#view:has(#inv-add) .inv-item-heading>strong{font-size:14px;line-height:1.35;font-weight:750;color:#26382b;overflow-wrap:anywhere;padding-top:4px}
+#view:has(#inv-add) .inv-item-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:4px;color:#78857b;font-size:11px;line-height:1.35}
+#view:has(#inv-add) .inv-meta-type{font-weight:600;color:#637267}
+#view:has(#inv-add) .inv-meta-master{display:inline-flex;align-items:center;gap:3px;color:#438052}
+#view:has(#inv-add) .inv-meta-master svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#view:has(#inv-add) .inv-stock-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+#view:has(#inv-add) .inv-stock-line>span{font-size:11px;color:#7a877d}
+#view:has(#inv-add) .inv-stock-value{font-size:18px;line-height:1.2;font-weight:850;letter-spacing:-.3px;color:#245e36;font-variant-numeric:tabular-nums;white-space:nowrap}
+#view:has(#inv-add) .inv-stock-value small{font-size:11px;font-weight:700;letter-spacing:0}
+#view:has(#inv-add) .inv-stock-value.near{color:#b66a18}
+#view:has(#inv-add) .inv-stock-value.low{color:#bd443c}
+#view:has(#inv-add) .inv-stock-warning{display:inline-flex;margin-top:5px;padding:3px 7px;border-radius:7px;font-size:10px;font-weight:700}
+#view:has(#inv-add) .inv-stock-warning.near{background:#fff3df;color:#a45c0d}
+#view:has(#inv-add) .inv-stock-warning.low{background:#fff0ee;color:#b33e36}
+#view:has(#inv-add) .inv-action-menu{position:relative;flex:0 0 34px}
+#view:has(#inv-add) .inv-action-menu>summary{
+  display:grid;place-items:center;width:34px;height:34px;border:1px solid #e6ece6;
+  border-radius:10px;background:#fff;color:#68776c;font-size:23px;line-height:1;
+  list-style:none;cursor:pointer;
+}
+#view:has(#inv-add) .inv-action-menu>summary::-webkit-details-marker{display:none}
+#view:has(#inv-add) .inv-action-menu[open]>summary{background:#f1f7f1;color:#28663b;border-color:#d7e8d9}
+#view:has(#inv-add) .inv-action-popover{
+  position:absolute;z-index:20;top:39px;right:0;width:164px;padding:5px;
+  border:1px solid #e3eae3;border-radius:12px;background:#fff;
+  box-shadow:0 10px 28px #1d38251c;
+}
+#view:has(#inv-add) .inv-action-popover button{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:8px 10px;
+  border-radius:8px;text-align:left;color:#405246;font-size:12px;font-weight:650;
+}
+#view:has(#inv-add) .inv-action-popover button:active{background:#f0f6f0}
+#view:has(#inv-add) .inv-menu-symbol{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#eef5ef;color:#367349;font-size:16px}
+#view:has(#inv-add) .inv-action-popover button:last-child{color:#a64d45}
+#view:has(#inv-add) .inv-action-popover button:last-child .inv-menu-symbol{background:#fff0ee;color:#b34b43}
+@media(max-width:360px){
+  #view:has(#inv-add) .inv-item-row{gap:9px;padding:13px 0}
+  #view:has(#inv-add) .inv-item-icon{width:40px;height:40px;flex-basis:40px}
+  #view:has(#inv-add) .inv-stock-value{font-size:16px}
+}
+@media(min-width:640px){
+  #view:has(#inv-add) .inv-item-row{padding:17px 4px}
+  #view:has(#inv-add) .inv-item-icon{width:48px;height:48px;flex-basis:48px}
+}
