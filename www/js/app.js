@@ -1210,17 +1210,17 @@ const App = {
             <div class="activity-card-tools"></div>
           </div>
           ${a.productName||a.dose||a.waterVolume ? `<div class="activity-details">${formatFertilizerDetail(a)}</div>` : ''}
-          ${a.realization ? `<div class="activity-realization-meta"><span>📦 <strong>${a.realization.inventoryUsages?.length||0}</strong> item stok</span><span>💰 <strong>${rupiah(a.realization.totalCost||0)}</strong></span>${a.realization.materialCost? `<span>Bahan <strong>${rupiah(a.realization.materialCost)}</strong></span>`:''}</div>`:''}
+          ${a.realization ? `<div class="activity-realization-meta"><span>📦 <strong>${a.realization.inventoryUsages?.length||0}</strong> item stok digunakan</span></div>`:''}
           <div class="activity-card-foot">
             ${a.status!=='selesai'? `<button class="btn small activity-realize" data-real="${a.id}"><span aria-hidden="true">✓</span> Realisasi</button>`:''}
           </div>
           ${a.note? `<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:''}
         </article>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
-      container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
+      container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan.', async ()=>{
         try{ await deleteActivityCascade(b.dataset.del);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
-          toast('Kegiatan dihapus; stok dan biaya realisasi disesuaikan'); Router.render(); }
+          toast('Kegiatan dihapus; stok inventory disesuaikan'); Router.render(); }
         catch(error){ console.error(error); toast(error.message||'Gagal menghapus kegiatan'); }
       }));
     };
@@ -1449,42 +1449,22 @@ checkTypeVisibility();
           <div class="field"><label>Satuan stok (otomatis)</label><input data-usage-unit value="${matched?esc(matched.unit):''}" readonly placeholder="Pilih inventory"></div>
         </div>
         <small class="tiny" data-usage-unit-warning style="display:block;color:#b45309"></small>
-        <small class="muted" data-usage-cost>Estimasi biaya: Rp0</small>
       </div>`;
     };
     let rows=planned.length?planned.map(rowHTML).join(''):rowHTML({name:'Pemakaian bahan tambahan',productName:'',plannedGrams:null},0);
     modal('Realisasi Kegiatan', `
       <h3>${esc(act.title)}</h3>
-      <p class="subtitle">Catat pemakaian aktual. Stok, transaksi inventory, dan biaya produksi akan diperbarui bersama dalam satu transaksi.</p>
+      <p class="subtitle">Catat pemakaian aktual. Stok dan riwayat pergerakan inventory diperbarui bersama dalam satu transaksi. Biaya dicatat terpisah melalui menu Keuangan.</p>
       <div class="field-row">
         <div class="field"><label>Dosis aktual / catatan dosis</label><input id="r-dose" value="${esc(act.dose||'')}"></div>
         <div class="field"><label>Tanggal realisasi</label><input id="r-date" type="date" value="${todayISO()}"></div>
       </div>
       <div class="section-head"><h4>Pemakaian Produk & Pupuk</h4><button type="button" class="btn small secondary" id="r-add-usage">+ Produk</button></div>
       <div id="r-usage-list">${rows}</div>
-      <div class="card" style="padding:10px">
-        <div class="list-row"><span>Estimasi biaya bahan inventory</span><strong id="r-material-cost">Rp0</strong></div>
-        <div class="field"><label>Biaya tambahan (tenaga kerja, transportasi, dll.) Rp</label><input id="r-extra-cost" type="number" min="0" step="1" value="0"></div>
-        <div class="list-row"><strong>Total estimasi biaya produksi</strong><strong id="r-total-cost">Rp0</strong></div>
-      </div>
       <div class="field"><label>Catatan realisasi</label><textarea id="r-note">${esc(act.note||'')}</textarea></div>
       <div class="notice">Barang inventory yang dipilih akan dikurangi sesuai jumlah aktual. Pastikan satuan jumlah sama dengan satuan stok. Jika tidak memilih inventory, aplikasi hanya mencatat realisasi tanpa mengurangi stok.</div>
       <button class="btn" id="r-save">Simpan Realisasi</button>`, async (b,close)=>{
         const list=b.querySelector('#r-usage-list');
-        const money=value=>'Rp'+Math.round(num(value)).toLocaleString('id-ID');
-        const updateCostPreview=()=>{
-          let material=0;
-          list.querySelectorAll('[data-real-row]').forEach(row=>{
-            const id=row.querySelector('[data-usage-inv]').value;
-            const qty=num(row.querySelector('[data-usage-qty]').value);
-            const item=invItems.find(x=>String(x.id)===String(id));
-            const amount=item && qty>0 ? qty*num(item.price) : 0;
-            material+=amount;
-            row.querySelector('[data-usage-cost]').textContent='Estimasi biaya: '+money(amount);
-          });
-          b.querySelector('#r-material-cost').textContent=money(material);
-          b.querySelector('#r-total-cost').textContent=money(material+num(b.querySelector('#r-extra-cost').value));
-        };
         const bindRows=()=>{
           list.querySelectorAll('[data-real-row]').forEach(row=>{
             const select=row.querySelector('[data-usage-inv]');
@@ -1505,20 +1485,17 @@ checkTypeVisibility();
                   if(warning) warning.textContent=`Satuan rencana (${source.plannedUnit||'g'}) tidak kompatibel dengan satuan stok (${item.unit}). Pilih inventory dengan satuan yang sesuai.`;
                 }else qtyInput.value=converted;
               }
-              updateCostPreview();
             };
-            qtyInput.oninput=updateCostPreview;
-            row.querySelector('[data-remove-usage]').onclick=()=>{row.remove();updateCostPreview();};
+            qtyInput.oninput=null;
+            row.querySelector('[data-remove-usage]').onclick=()=>row.remove();
             if(select.value){const item=invItems.find(x=>String(x.id)===String(select.value));unitInput.value=item?.unit||'';}
           });
-          updateCostPreview();
         };
         bindRows();
         b.querySelector('#r-add-usage').onclick=()=>{
           list.insertAdjacentHTML('beforeend',rowHTML({name:'Produk tambahan',productName:'',plannedGrams:null,dose:''},list.children.length));
           bindRows();
         };
-        b.querySelector('#r-extra-cost').oninput=updateCostPreview;
         b.querySelector('#r-save').onclick=async()=>{
           const usages=[];
           for(const row of list.querySelectorAll('[data-real-row]')){
@@ -1537,10 +1514,10 @@ checkTypeVisibility();
           try{
             const result=await completeActivityRealization({activityId:act.id,usages,
               date:b.querySelector('#r-date').value||todayISO(),doseActual:b.querySelector('#r-dose').value,
-              extraCost:num(b.querySelector('#r-extra-cost').value),note:b.querySelector('#r-note').value});
+              note:b.querySelector('#r-note').value});
             if(window.ActivityNotifications) await ActivityNotifications.reconcile();
             close();
-            toast(`Realisasi tersimpan · stok ${result.transactions} item · biaya ${money(result.totalCost)}`);
+            toast(`Realisasi tersimpan · stok ${result.transactions} item diperbarui`);
             Router.render();
           }catch(error){
             console.error('Gagal menyimpan realisasi:',error);
