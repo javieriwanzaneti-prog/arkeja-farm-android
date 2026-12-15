@@ -2,9 +2,9 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator, feature/activity-phone-notifications, feature/mixed-spray-recipes, feature/season-history-archive]
+    branches: [main, master, migration/capacitor-6-to-7, release/aab-stage-6e, integration/final-playstore-readiness, fix/monitoring-population-sop-sync, feature/zpt-ppm-calculator, feature/activity-phone-notifications, feature/mixed-spray-recipes, feature/season-history-archive]
   pull_request:
-    branches: [release/aab-stage-6e]
+    branches: [release/aab-stage-6e, integration/final-playstore-readiness]
   workflow_dispatch:
 
 permissions:
