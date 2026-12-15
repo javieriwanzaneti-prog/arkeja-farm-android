@@ -884,8 +884,15 @@ const App = {
       catch(err){ return toast(err.message || 'Perhitungan PPM gagal'); }
       const nutrientLabels = ['N','P','K','Ca','Mg','S','Fe','Mn','Zn','Cu','B','Mo'];
       const incompatibilities = NutritionEngine.checkIncompatibility(result.products.map(p=>p.name));
+      // Rasio dihitung dari berat aktual tiap produk (presisi 0,01 gram),
+      // lalu disederhanakan dengan FPB agar mudah dibaca, misalnya 312,5:250 = 5:4.
+      const ratioWeights = result.products.map(p=>Math.round(Number(p.grams)*100));
+      const gcd = (a,b) => b ? gcd(b,a%b) : a;
+      const ratioDivisor = ratioWeights.reduce((value,weight)=>gcd(value,weight),0) || 1;
+      const mixtureRatio = ratioWeights.map(weight=>String(weight/ratioDivisor)).join(' : ');
+      const ratioProductNames = result.products.map(p=>p.name).join(' : ');
       $('#ppm-out').innerHTML = `
-        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small></div>
+        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small><small class="nutrition-summary-ratio"><b>Rasio pupuk: ${mixtureRatio}</b><br>${esc(ratioProductNames)}</small></div>
         <h4>Komposisi campuran</h4>
         ${result.products.map(p=>`<div class="list-row"><span>${esc(p.name)}</span><strong>${fmtNum(p.grams,2)} g</strong></div>`).join('')}
         <h4 style="margin-top:12px">Kontribusi PPM setiap produk (unsur murni)</h4>
