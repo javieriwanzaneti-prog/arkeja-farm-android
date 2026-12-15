@@ -112,17 +112,15 @@ const Inventory = {
       modal('Transaksi: '+item.name, `
         <div class="field"><label>Jenis Transaksi</label><select id="tx-type"><option value="in">Stok Masuk</option><option value="out">Stok Keluar</option></select></div>
         <div class="field"><label>Jumlah (${esc(item.unit)})</label><input id="tx-qty" type="number" min="0" step="0.01"></div>
-        <div class="field" id="tx-purchase-wrap"><label>Total biaya pembelian stok masuk (Rp)</label><input id="tx-purchase-cost" type="number" min="0" step="1" value="0"><small class="muted">Harga satuan diperbarui dengan rata-rata tertimbang stok lama dan stok masuk.</small></div>
         <div class="field"><label>Tanggal</label><input id="tx-date" type="date" value="${todayISO()}"></div>
         <div class="field"><label>Catatan</label><input id="tx-note"></div>
         <button class="btn" id="tx-save">Proses</button>`, (bb,close)=>{
-          bb.querySelector('#tx-type').onchange=()=>{bb.querySelector('#tx-purchase-wrap').style.display=bb.querySelector('#tx-type').value==='in'?'block':'none';};
           bindOnce(bb.querySelector('#tx-save'), async ()=>{
             const t = bb.querySelector('#tx-type').value;
             const qty = num(bb.querySelector('#tx-qty').value);
             if(qty<=0) return toast('Jumlah tidak valid');
             const save=bb.querySelector('#tx-save');
-            try { await recordInventoryTransaction({inventoryId:item.id,type:t,qty,purchaseCost:t==='in'?num(bb.querySelector('#tx-purchase-cost').value):0,date:bb.querySelector('#tx-date').value,note:bb.querySelector('#tx-note').value,seasonId:season?season.id:null});
+            try { await recordInventoryTransaction({inventoryId:item.id,type:t,qty,date:bb.querySelector('#tx-date').value,note:bb.querySelector('#tx-note').value,seasonId:season?season.id:null});
               close(); toast('Transaksi tersimpan'); Inventory.render(container, season);
             } catch(error){ console.error(error); toast(error.message||'Transaksi gagal'); throw error; }
           });
