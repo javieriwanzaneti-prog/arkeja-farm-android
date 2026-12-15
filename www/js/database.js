@@ -442,17 +442,22 @@ async function recordInventoryTransaction(payload){
     try{t=db.transaction(['inventory','inv_tx','seasons'],'readwrite');}catch(error){fail(error);return;}
     const inventoryStore=t.objectStore('inventory');
     const processItem=itemReq=>{
-      const item=itemReq.result,qty=Number(payload.qty);
+      const item=itemReq.result,qty=Number(payload.qty),purchaseCost=Number(payload.purchaseCost||0);
       if(!item){failure=new Error('Barang Inventory tidak ditemukan');try{t.abort();}catch(_){}return;}
       if(item.active===false||item.archived===true){failure=new Error('Barang Inventory sudah diarsipkan dan tidak dapat ditransaksikan');try{t.abort();}catch(_){}return;}
       if(!Number.isFinite(qty)||qty<=0){failure=new Error('Jumlah transaksi harus lebih dari nol');try{t.abort();}catch(_){}return;}
+      if(payload.type==='in'&&(!Number.isFinite(purchaseCost)||purchaseCost<0)){failure=new Error('Total biaya pembelian tidak valid');try{t.abort();}catch(_){}return;}
       const oldStock=Number(item.stock||0),newStock=payload.type==='in'?oldStock+qty:oldStock-qty;
       if(payload.type!=='in'&&payload.type!=='out'){failure=new Error('Jenis transaksi tidak valid');try{t.abort();}catch(_){}return;}
       if(newStock<0){failure=new Error('Stok tidak cukup. Transaksi dibatalkan.');try{t.abort();}catch(_){}return;}
       const updatedItem={...item,stock:newStock};
+      if(payload.type==='in'&&purchaseCost>0){
+        updatedItem.price=((oldStock*(Number(item.price)||0))+purchaseCost)/newStock;
+      }
       inventoryStore.put(updatedItem);
-      const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual'};
-      t.objectStore('inv_tx').put(row);result={item:{...item,stock:newStock},transaction:row};
+      const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual',...(payload.type==='in'&&purchaseCost>0?{purchaseCost,unitPrice:updatedItem.price}:{})};
+      t.objectStore('inv_tx').put(row);
+      result={item:updatedItem,transaction:row};
     };
     const loadItem=()=>{const req=inventoryStore.get(payload.inventoryId);req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};req.onsuccess=()=>processItem(req);};
     if(payload.seasonId){const sr=t.objectStore('seasons').get(payload.seasonId);sr.onerror=()=>{failure=sr.error;try{t.abort();}catch(_){}};sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim sudah diarsipkan atau tidak ditemukan. Transaksi Inventory ditolak.');try{t.abort();}catch(_){}return;}loadItem();};}
