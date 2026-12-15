@@ -23,7 +23,8 @@ const Router = {
     'harvest': (c,s)=> Harvest.render(c, s),
     'financial': (c,s)=> Financial.render(c, s),
     'inventory': (c,s)=> Inventory.render(c, s),
-    'reports': (c,s)=> Reports.render(c, s)
+    'reports': (c,s)=> Reports.render(c, s),
+    'season-history': (c,s,params)=> SeasonHistory.render(c, params)
   },
   current: 'home',
   params: {},
@@ -35,13 +36,15 @@ const Router = {
     let navKey = route;
     if(['land-form','season-form','monitoring','irrigation','pest','harvest','financial','inventory','reports'].includes(route)) navKey = 'cultivation';
     if(['master-commodities','master-varieties','master-fertilizers','master-pesticides','master-zpts','sop','sop-detail'].includes(route)) navKey = 'settings';
+    if(route==='season-history') navKey='cultivation';
     $$('#main-nav button').forEach(b=>b.classList.toggle('active', b.dataset.page===navKey));
     window.scrollTo(0,0);
   },
   async render(){
   const c = $('#view');
-  const activeSeasonId = Prefs.get('activeSeasonId', null);
-const season = (activeSeasonId && activeSeasonId !== 'undefined') ? await getOne('seasons', activeSeasonId) : null;
+  let activeSeasonId = Prefs.get('activeSeasonId', null);
+  let season = (activeSeasonId && activeSeasonId !== 'undefined') ? await getOne('seasons', activeSeasonId) : null;
+  if(season && (season.status==='diarsipkan'||season.archivedAt)){const available=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);season=available[0]||null;activeSeasonId=season?.id??null;if(activeSeasonId===null)Prefs.del('activeSeasonId');else Prefs.set('activeSeasonId',activeSeasonId);}
   const fn = this.routes[this.current];
   if(!fn){ c.innerHTML = '<div class="empty">Halaman tidak ditemukan</div>'; return; }
   

@@ -16,13 +16,18 @@ const SopEngine = {
       const reasons=[];
       const compatible=(!s.commodityId||String(s.commodityId)===String(season.commodityId))&&(!s.varietyId||String(s.varietyId)===String(season.varietyId));
       if(!compatible) reasons.push('Komoditas atau varietas tidak cocok dengan musim aktif.');
-      const current=items.filter(i=>age>=Number(i.hstStart)&&age<=Number(i.hstEnd));
+      const hasHstRange=i=>i.hstStart!==null&&i.hstStart!==undefined&&i.hstStart!==''&&i.hstEnd!==null&&i.hstEnd!==undefined&&i.hstEnd!==''&&Number.isFinite(Number(i.hstStart))&&Number.isFinite(Number(i.hstEnd))&&Number(i.hstEnd)>=Number(i.hstStart);
+      const rangedItems=items.filter(hasHstRange);
+      const current=items.filter(i=>hasHstRange(i)&&age>=Number(i.hstStart)&&age<=Number(i.hstEnd));
       const phaseItems=items.filter(i=>String(i.phase||'').toLowerCase()===String(phase?.name||'').toLowerCase());
       const missingDose=items.filter(i=>!(i.dose||i.products?.some(p=>p.dose)));
       if(!items.length) reasons.push('SOP belum memiliki item kegiatan.');
       if(missingDose.length) reasons.push(`${missingDose.length} item belum mencantumkan dosis.`);
       if(!phaseItems.length) reasons.push(`Belum ada item yang ditandai untuk fase ${phase?.name||'saat ini'}.`);
-      return {sop:s,items,compatible,currentCount:current.length,phaseCount:phaseItems.length,missingDoseCount:missingDose.length,reasons,score:(compatible?50:0)+(items.length?20:0)+(phaseItems.length?20:0)+(missingDose.length===0&&items.length?10:0)};
+      if(rangedItems.length&&!current.length) reasons.push(`Tidak ada item dalam rentang HST ${age}.`);
+      if(!rangedItems.length&&items.length) reasons.push('Item SOP belum memiliki rentang HST; penilaian menggunakan kecocokan fase.');
+      const hstScore=!rangedItems.length?(items.length?15:0):(current.length?15:0);
+      return {sop:s,items,compatible,currentCount:current.length,phaseCount:phaseItems.length,missingDoseCount:missingDose.length,reasons,score:(compatible?50:0)+(items.length?15:0)+(phaseItems.length?15:0)+hstScore+(missingDose.length===0&&items.length?20:0)};
     };
     const allItems=await getAll('sop_items');
     return {season,profile,age,phase,population:Number(season.population)||0,area:Number(season.effectiveArea)||Number(season.area)||0,owned:candidates.map(evaluate).sort((a,b)=>b.score-a.score),recommendations:recommendations.map(evaluate).sort((a,b)=>b.score-a.score)};
@@ -62,8 +67,15 @@ const SopEngine = {
   _snapshotForSeason(snapshot, season){
     const result=clone(snapshot||{});
     const sourcePopulation=num(result.population);
-    const seasonPopulation=num(season?.population);
-    const population=seasonPopulation>0?seasonPopulation:sourcePopulation;
+    const rawSeasonPopulation=season?.population;
+    const hasSeasonPopulation=rawSeasonPopulation!==null && rawSeasonPopulation!==undefined && rawSeasonPopulation!=='' && Number.isFinite(Number(rawSeasonPopulation));
+    const seasonPopulation=hasSeasonPopulation?Math.max(0,Number(rawSeasonPopulation)):null;
+    // Nilai 0 adalah populasi aktif yang sah, bukan data yang hilang.
+    // Jangan gunakan snapshot lama untuk menggantikan populasi nol.
+    if(hasSeasonPopulation && seasonPopulation===0){
+      throw new Error('Populasi aktif musim ini 0 tanaman. Jadwal resep pupuk campuran tidak dibuat. Periksa kembali data monitoring sebelum melanjutkan.');
+    }
+    const population=hasSeasonPopulation?seasonPopulation:sourcePopulation;
     const items=Array.isArray(result.items)?result.items:[];
     if(!items.length) throw new Error('Resep campuran pada SOP tidak memiliki komposisi pupuk');
     if(items.some(item=>num(item.ratio)<=0)) throw new Error('Rasio salah satu pupuk pada resep campuran tidak valid');
@@ -101,7 +113,7 @@ const SopEngine = {
     const ageLabel=typeof CropEngine!=='undefined'?CropEngine.ageLabel(season):(season.ageBasis==='cycleStartDate'?'HSP':(season.ageBasis==='transplantDate'?'HSTP':'HST'));
     if(!ageStartDate) throw new Error('Tanggal dasar umur musim belum tersedia');
     const items = await this.items(sopId);
-    if(!items.length) return [];
+    if(!items.length) throw new Error('SOP ini belum memiliki item kegiatan. Tambahkan minimal satu item SOP sebelum membuat jadwal.');
     const existing = typeof getByIndex==='function'
       ? await getByIndex('activities','seasonId',seasonId)
       : (await getAll('activities')).filter(a=>String(a.seasonId)===String(seasonId));
@@ -121,23 +133,27 @@ const SopEngine = {
         const date = addDays(ageStartDate, hst);
         const rawProductSnapshots=Array.isArray(it.products)?it.products:[];
         const productSnapshots=rawProductSnapshots.map(p=>{
-          if(p.recipeId && !p.recipeSnapshot) throw new Error(`Snapshot resep campuran pada item SOP "${it.name}" tidak tersedia. Buka dan simpan ulang item SOP tersebut.`);
+          if(p.recipeId && !p.recipeSnapshot && !p.sprayRecipeSnapshot) throw new Error(`Snapshot resep campuran pada item SOP "${it.name}" tidak tersedia. Buka dan simpan ulang item SOP tersebut.`);
           return p.recipeSnapshot ? {...p, recipeSnapshot:this._snapshotForSeason(p.recipeSnapshot,season)} : clone(p);
         });
         const mixedRecipes=productSnapshots.filter(p=>p.recipeId&&p.recipeSnapshot).map(p=>clone(p.recipeSnapshot));
+        const sprayRecipes=productSnapshots.filter(p=>p.recipeId&&p.sprayRecipeSnapshot).map(p=>clone(p.sprayRecipeSnapshot));
         const productDoseDetails=productSnapshots.map(p=>{
           if(p.recipeSnapshot && Array.isArray(p.recipeSnapshot.items)){
             return p.recipeSnapshot.items.map(x=>`${x.name}: ${fmtNum(x.gramsTotal,2)} g`).join(', ');
           }
+          if(p.sprayRecipeSnapshot && Array.isArray(p.sprayRecipeSnapshot.items)){
+            return p.sprayRecipeSnapshot.items.map(x=>SprayRecipeEngine.formatDose(x)).join(', ');
+          }
           return p.dose ? `${p.name}: ${p.dose}` : p.name;
         });
-        const recipeWater=mixedRecipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).join('; ');
+        const recipeWater=mixedRecipes.map(r=>`${fmtNum(r.waterPerPlant,0)} ml/tanaman (${fmtNum(r.totalWaterL,2)} L total @ ${fmtNum(r.population,0)} tanaman)`).concat(sprayRecipes.map(r=>`Air semprot: ${fmtNum(r.waterVolumeL,2)} L`)).join('; ');
         out.push({
           id:uid('act'), seasonId:season.id, sopId:sop.id, sopItemId:it.id, source:'sop',
           title:it.name, type:this._typeFromAppType(it.appType), date, time:'07:00', hst, ageBasis:season.ageBasis||'plantingDate', ageLabel,
-          products:productSnapshots.length ? productSnapshots.map(p=>({name:p.name,category:p.category||'',dose:p.dose||'', ...(p.productId?{productId:p.productId}:{}), ...(p.recipeId?{recipeId:p.recipeId,recipePhaseId:p.recipePhaseId||'',recipeSnapshot:clone(p.recipeSnapshot)}:{})})) :
+          products:productSnapshots.length ? productSnapshots.map(p=>({name:p.name,category:p.category||'',dose:p.dose||'', ...(p.productId?{productId:p.productId}:{}), ...(p.recipeId?{recipeId:p.recipeId,recipePhaseId:p.recipePhaseId||'',...(p.recipeSnapshot?{recipeSnapshot:clone(p.recipeSnapshot)}:{}),...(p.sprayRecipeSnapshot?{sprayRecipeSnapshot:clone(p.sprayRecipeSnapshot)}:{})}:{})})) :
             (it.productName ? [{name:it.productName,category:'',dose:it.dose||''}] : []),
-          mixedRecipes,
+          mixedRecipes, sprayRecipes,
           productName:productSnapshots.length ? productSnapshots.map(p=>p.name).join(', ') : (it.productName || ''),
           dose:productDoseDetails.length ? productDoseDetails.join('; ') : (it.dose || ''), doseActual:'',
           waterVolume:it.waterVolume || recipeWater, note:it.note || '', phase:it.phase || '',

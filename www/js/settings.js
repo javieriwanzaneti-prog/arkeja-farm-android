@@ -5,34 +5,44 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pengaturan</h2>
       <p class="subtitle">Master data, identitas, dan preferensi.</p>
-      <div class="card">
+      <div class="card settings-panel-card">
         <h3>Master Data</h3>
-        <div class="btn-row"><button class="btn outline" data-goto="master-commodities">Komoditas</button><button class="btn outline" data-goto="master-varieties">Varietas</button></div>
-        <div class="btn-row"><button class="btn outline" data-goto="master-fertilizers">Pupuk</button><button class="btn outline" data-goto="master-pesticides">Pestisida</button></div>
-        <div class="btn-row"><button class="btn outline" data-goto="master-zpts">ZPT</button><button class="btn outline" data-goto="sop">SOP</button></div>
+        <div class="settings-master-grid">
+          <button class="settings-master-tile" data-goto="master-commodities"><span class="settings-master-icon tone-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.5-2.2-7-5.3-7-9.1 0-2.2 1.7-3.9 3.8-3.9 1.4 0 2.6.8 3.2 2 .7-1.2 1.9-2 3.3-2 2.1 0 3.7 1.7 3.7 3.9 0 3.8-2.5 6.9-7 9.1Z"/><path d="M12 20c-.2-4.8 1.1-8.3 4.5-11"/></svg></span><span class="settings-master-label">Komoditas</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-varieties"><span class="settings-master-icon tone-lime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4-3-6-6.1-6-9.5A6 6 0 0 1 18 11.5C18 15 16 18 12 21Z"/><path d="M12 20v-8m0 3 3-3m-3 5-3-3"/></svg></span><span class="settings-master-label">Varietas</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-fertilizers"><span class="settings-master-icon tone-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1 13H6L5 7Z"/><path d="M8 7V4h8v3m-4 3v6m-3-3h6"/></svg></span><span class="settings-master-label">Pupuk</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-pesticides"><span class="settings-master-icon tone-sage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3l2 2v12H7V8l2-2V3Z"/><path d="M9 11h6m-3-5v5m-2 4h4"/></svg></span><span class="settings-master-label">Pestisida</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="master-zpts"><span class="settings-master-icon tone-olive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-4.5 0-7-2.2-7-6 4.4 0 7 2.1 7 6Zm0-3c0-3.7 2.3-6 6.5-6 0 3.8-2.3 6-6.5 6Z"/></svg></span><span class="settings-master-label">ZPT</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="settings-master-tile" data-goto="sop"><span class="settings-master-icon tone-forest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 8h7m-7 4h7m-7 4h4M5 18a2 2 0 0 0 2 2"/></svg></span><span class="settings-master-label">SOP</span><svg class="settings-master-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-notification-card">
         <h3>Notifikasi Kegiatan</h3>
-        <p class="tiny muted">Pengingat otomatis 24 jam sebelum jadwal kegiatan. Notifikasi akan diperbarui saat jadwal berubah dan dibatalkan saat kegiatan dihapus atau direalisasikan.</p>
-        <p class="tiny muted">Notifikasi berjalan di perangkat Android dan memerlukan izin notifikasi dari ponsel.</p>
-        <button class="btn" id="set-notifications">Aktifkan Notifikasi</button>
+        <ul class="settings-feature-list">
+          <li>Pengingat 24 jam sebelum jadwal kegiatan.</li>
+          <li>Diperbarui otomatis jika jadwal berubah.</li>
+          <li>Dibatalkan saat kegiatan dihapus atau direalisasikan.</li>
+          <li>Memerlukan izin notifikasi dari perangkat Android.</li>
+        </ul>
+        <button class="btn settings-notification-toggle" id="set-notifications" type="button">Aktifkan Notifikasi</button>
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-backup-card">
         <h3>Backup & Restore</h3>
-        <p class="tiny muted">Backup JSON dilengkapi manifest jumlah data dan checksum SHA-256. Pada APK, file disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download.</p>
-        <div class="btn-row"><button class="btn" id="set-backup">Backup</button><button class="btn secondary" id="set-restore">Restore</button></div>
+        <p class="tiny muted">Simpan salinan data dalam format JSON atau pulihkan data dari file backup.</p>
+        <div class="btn-row settings-backup-actions"><button class="btn settings-backup-primary" id="set-backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 16v4h14v-4"/></svg><span>Backup</span></button><button class="btn settings-restore-secondary" id="set-restore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 14v6h14v-6"/></svg><span>Restore</span></button></div>
+        <p class="tiny muted settings-backup-note">File APK disimpan ke Documents/ARKEJA FARM; pada PWA masuk ke Download. Backup dilengkapi manifest dan checksum SHA-256.</p>
         <input type="file" id="set-restore-file" accept="application/json" style="display:none">
       </div>
-      <div class="card">
+      <div class="card settings-panel-card settings-reset-card">
         <h3>Reset Data</h3>
-        <p class="tiny muted">Menghapus seluruh data dari IndexedDB. Tidak dapat dibatalkan.</p>
-        <button class="btn danger" id="set-reset">Hapus Semua Data</button>
+        <p class="tiny muted">Menghapus seluruh data dari perangkat. Tindakan ini tidak dapat dibatalkan.</p>
+        <button class="btn settings-reset-button" id="set-reset" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span>Hapus Semua Data</span></button>
       </div>
       <div class="card">
         <h3>Tentang</h3>
         <p class="tiny muted"><strong>ARKEJA FARM</strong><br>
         Sistem Manajemen Pertanian Terpadu</p>
-        <p class="tiny muted">Aplikasi untuk mengelola seluruh kegiatan pertanian dalam satu sistem terintegrasi, mulai dari budidaya, nutrisi dan pemupukan, SOP, inventaris, monitoring, panen, hingga pengelolaan keuangan.</p>
+        <p class="tiny muted settings-about-description">Aplikasi untuk mengelola budidaya, nutrisi, SOP, inventaris, monitoring, panen, dan keuangan dalam satu sistem.</p>
         <p class="tiny muted">Data tersimpan secara lokal di perangkat Anda.</p>
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
@@ -40,8 +50,11 @@ const Settings = {
     const notificationButton=$('#set-notifications');
     if(notificationButton){
       const enabled=Prefs.get('activityNotificationsEnabled',false)===true;
-      notificationButton.textContent=enabled?'Matikan Notifikasi':'Aktifkan Notifikasi';
-      notificationButton.classList.toggle('secondary',enabled);
+      notificationButton.innerHTML=enabled
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Notifikasi Aktif · Matikan</span>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12h4"/></svg><span>Aktifkan Notifikasi</span>';
+      notificationButton.classList.toggle('is-active',enabled);
+      notificationButton.classList.toggle('is-enabled',enabled);
       notificationButton.onclick=async()=>{
         notificationButton.disabled=true;
         try{
@@ -96,10 +109,10 @@ const Settings = {
             const saved=await saveBackupFile(safety,`arkeja-pre-restore-${todayISO()}.json`);
             safetyMessage=` Backup pengaman: ${saved.location||'Download'}.`;
           } catch(saveError) {
-            // Gagal menyimpan backup pengaman tidak boleh membatalkan restore.
-            // Restore IndexedDB tetap dijalankan dalam satu transaksi atomik.
-            console.warn('Backup pengaman sebelum restore gagal:',saveError);
-            safetyMessage=' Peringatan: backup pengaman otomatis tidak berhasil disimpan.';
+            // Jangan mengganti data aktif jika backup pengaman gagal dibuat/disimpan.
+            console.error('Backup pengaman sebelum restore gagal; restore dibatalkan:',saveError);
+            toast('Restore dibatalkan. Backup pengaman gagal disimpan, sehingga data saat ini tetap dipertahankan. '+(saveError.message||''));
+            return;
           }
           try {
             await restoreAll(data);
@@ -113,13 +126,15 @@ const Settings = {
       } catch(err){ console.error(err); toast('Backup ditolak: '+(err.message||'file JSON tidak valid')); }
       e.target.value = '';
     };
-    $('#set-reset').onclick = ()=> confirmDialog('Yakin hapus SEMUA data? Disarankan membuat backup terlebih dahulu. Penghapusan tidak dapat dibatalkan.', async ()=>{
-      try{
-        if(window.ActivityNotifications) await ActivityNotifications.cancelAllOwned();
-        await clearAllData();
-        toast('Seluruh data ARKEJA FARM berhasil dihapus');
-        setTimeout(()=>location.reload(),600);
-      }catch(error){console.error('Reset data gagal:',error);toast('Reset gagal: '+(error.message||error));}
+    $('#set-reset').onclick = ()=> confirmDialog('Konfirmasi pertama: seluruh data ARKEJA FARM akan dihapus. Pastikan Anda sudah membuat backup jika masih diperlukan.', ()=>{
+      confirmDialog('Konfirmasi terakhir: apakah Anda benar-benar yakin menghapus SEMUA data? Tindakan ini tidak dapat dibatalkan.', async ()=>{
+        try{
+          if(window.ActivityNotifications) await ActivityNotifications.cancelAllOwned();
+          await clearAllData();
+          toast('Seluruh data ARKEJA FARM berhasil dihapus');
+          setTimeout(()=>location.reload(),600);
+        }catch(error){console.error('Reset data gagal:',error);toast('Reset gagal: '+(error.message||error));}
+      });
     });
   },
 
@@ -131,11 +146,8 @@ const Settings = {
       <p class="subtitle">Master database komoditas.</p>
       <button class="btn" id="com-add" style="margin-bottom:10px">+ Tambah Komoditas</button>
       ${list.map(c=>`<div class="card">
-        <div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(c.name)}</strong><small>${esc(c.category)} · ${esc(c.scientific||'')} · ${c.lifespanDays} hari</small></div>
-          <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${c.id}">Edit</button><button class="btn small danger" data-del="${c.id}">✕</button></div>
-        </div>
-        ${c.phases ? `<div class="tiny muted" style="margin-top:4px">${c.phases.map(p=>esc(p.name)+' ('+p.startDay+'-'+p.endDay+'d)').join(' · ')}</div>`:''}
+        <div class="settings-card-head"><div class="settings-card-title"><strong>${esc(c.name)}</strong><small>${esc(c.category)} · ${esc(c.scientific||'')} · ${c.lifespanDays} hari</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${c.id}">Edit</button><button class="settings-trash" type="button" data-del="${c.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div>
+        ${c.phases ? `<div class="tiny muted settings-card-description">${c.phases.map(p=>esc(p.name)+' ('+p.startDay+'-'+p.endDay+'d)').join(' · ')}</div>`:''}
       </div>`).join('') || '<div class="empty">Belum ada komoditas.</div>'}`;
     $('#com-add').onclick = ()=> Settings._formCommodity(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
@@ -197,10 +209,7 @@ const Settings = {
       <button class="btn" id="var-add" style="margin-bottom:10px">+ Tambah Varietas</button>
       ${list.map(v=>{
         const c = coms.find(x=>x.id===v.commodityId);
-        return `<div class="card"><div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(v.name)}</strong><small>${esc(c?.name||'—')} · ${v.harvestAgeDays} hari · Target ${v.targetProductionKg||'—'} kg</small></div>
-          <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${v.id}">Edit</button><button class="btn small danger" data-del="${v.id}">✕</button></div>
-        </div></div>`; }).join('') || '<div class="empty">Belum ada varietas.</div>'}`;
+        return `<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(v.name)}</strong><small>${esc(c?.name||'—')} · ${v.harvestAgeDays} hari · Target ${v.targetProductionKg||'—'} kg</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${v.id}">Edit</button><button class="settings-trash" type="button" data-del="${v.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div></div>`; }).join('') || '<div class="empty">Belum ada varietas.</div>'}`;
     $('#var-add').onclick = ()=> Settings._formVariety(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const v = await getOne('varieties', b.dataset.edit); Settings._formVariety(v, container);
@@ -238,12 +247,7 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pupuk</h2>
       <button class="btn" id="fer-add" style="margin-bottom:10px">+ Tambah Pupuk</button>
-      ${list.map(f=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(f.name)}</strong><small>N:${f.N} P₂O₅:${f.P2O5} K₂O:${f.K2O} CaO:${f.CaO??'—'} MgO:${f.MgO??'—'} S:${f.S}</small>
-          <div class="tiny muted">${esc(f.producer||'')} · ${rupiah(f.price)} / ${f.packageWeightKg||1} kg</div>
-        </div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${f.id}">Edit</button><button class="btn small danger" data-del="${f.id}">✕</button></div>
-      </div></div>`).join('') || '<div class="empty">Belum ada pupuk.</div>'}`;
+      ${list.map(f=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(f.name)}</strong></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${f.id}">Edit</button><button class="settings-trash" type="button" data-del="${f.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div><small class="settings-card-description">N:${f.N} P₂O₅:${f.P2O5} K₂O:${f.K2O} CaO:${f.CaO??'—'} MgO:${f.MgO??'—'} S:${f.S}</small><div class="tiny muted settings-card-description">${esc(f.producer||'')} · ${rupiah(f.price)} / ${f.packageWeightKg||1} kg</div></div>`).join('') || '<div class="empty">Belum ada pupuk.</div>'}`;
     $('#fer-add').onclick = ()=> Settings._formFertilizer(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const f = await getOne('fertilizers', b.dataset.edit); Settings._formFertilizer(f, container);
@@ -285,11 +289,7 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pestisida</h2>
       <button class="btn" id="pes-add" style="margin-bottom:10px">+ Tambah Pestisida</button>
-      ${list.map(p=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(p.name)}</strong><small>${esc(p.activeIngredient)} · ${esc(p.formulation)} · Target: ${esc(p.target)}</small>
-        <div class="tiny muted">Dosis: ${esc(p.labelDose)} · PHI: ${p.phiDays||'—'} hari</div></div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit="${p.id}">Edit</button><button class="btn small danger" data-del="${p.id}">✕</button></div>
-      </div></div>`).join('') || '<div class="empty">Belum ada pestisida.</div>'}`;
+      ${list.map(p=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(p.name)}</strong></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit="${p.id}">Edit</button><button class="settings-trash" type="button" data-del="${p.id}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div><small class="settings-card-description">${esc(p.activeIngredient)} · ${esc(p.formulation)} · Target: ${esc(p.target)}</small><div class="tiny muted settings-card-description">Dosis: ${esc(p.labelDose)} · PHI: ${p.phiDays||'—'} hari</div></div>`).join('') || '<div class="empty">Belum ada pestisida.</div>'}`;
     $('#pes-add').onclick = ()=> Settings._formPesticide(null, container);
     container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{
       const p = await getOne('pesticides', b.dataset.edit); Settings._formPesticide(p, container);
@@ -332,15 +332,22 @@ const Settings = {
     const list = await getAll('zpts');
     container.innerHTML = `
       <h2 class="page-title">ZPT</h2>
-      <button class="btn" id="zpt-add" style="margin-bottom:10px">+ Tambah ZPT</button>
-      ${list.map(z=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(z.name)}</strong><small>${esc(z.activeIngredient||'')} · ${esc(z.function||'')}</small>
-          <div class="tiny muted">Konsentrasi: ${esc(z.concentration||'—')} · Dosis referensi: ${esc(z.referenceDose||'—')}</div></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button class="btn small secondary" data-edit-zpt="${esc(z.id)}">Edit</button>
-          <button class="btn small danger" data-del-zpt="${esc(z.id)}">✕</button>
-        </div>
-      </div></div>`).join('') || '<div class="empty">Belum ada ZPT.</div>'}`;
+      <button class="btn settings-add-primary" id="zpt-add" style="margin-bottom:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah ZPT</span></button>
+      ${list.map(z=>{
+        const concentration=z.concentration||[z.concentrationValue,z.concentrationUnit].filter(Boolean).join(' ')||'Belum dicantumkan';
+        return `<article class="card settings-zpt-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title"><strong>${esc(z.name)}</strong></div>
+            <div class="settings-card-actions"><button class="btn small secondary settings-edit" data-edit-zpt="${esc(z.id)}">Edit</button><button class="settings-trash" type="button" data-del-zpt="${esc(z.id)}" aria-label="Hapus" title="Hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div>
+          </div>
+          ${z.activeIngredient?`<div class="settings-zpt-active">${esc(z.activeIngredient)}</div>`:''}
+          ${z.function?`<p class="settings-zpt-description">${esc(z.function)}</p>`:''}
+          <div class="settings-zpt-metrics">
+            <div class="settings-zpt-metric"><span class="settings-zpt-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-4 8a3 3 0 0 0 2.7 4h6.6a3 3 0 0 0 2.7-4l-4-8V3M8 15h8"/></svg></span><span>Konsentrasi</span><strong>${esc(concentration)}</strong></div>
+            <div class="settings-zpt-metric"><span class="settings-zpt-metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg></span><span>Dosis referensi</span><strong>${esc(z.referenceDose||'Belum dicantumkan')}</strong></div>
+          </div>
+        </article>`;
+      }).join('') || '<div class="empty">Belum ada ZPT.</div>'}`;
 
     $('#zpt-add').onclick = ()=> Settings._formZpt(null, container);
     container.querySelectorAll('[data-edit-zpt]').forEach(b=>b.onclick=async()=>{
@@ -428,10 +435,7 @@ const Settings = {
       </div>
       <section data-sop-panel="owned">
         <div class="btn-row"><button class="btn" id="sop-add">+ Buat SOP Manual</button></div>
-        ${owned.map(s=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-          <div><strong>${esc(s.name)}</strong><small>${s.origin==='recommendation'?'Salinan dari rekomendasi':'Dibuat manual'} · ${esc(String(s.id).slice(0,10))}</small></div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn small secondary" data-open="${esc(s.id)}">Buka</button><button class="btn small outline" data-edit-sop="${esc(s.id)}">Edit</button><button class="btn small danger" data-del-sop="${esc(s.id)}">✕</button></div>
-        </div></div>`).join('') || '<div class="empty">Belum ada SOP milik Anda. Buat SOP manual atau salin rekomendasi sistem.</div>'}
+        ${owned.map(s=>`<div class="card"><div class="settings-card-head"><div class="settings-card-title"><strong>${esc(s.name)}</strong><small>${s.origin==='recommendation'?'Salinan dari rekomendasi':'Dibuat manual'} · ${esc(String(s.id).slice(0,10))}</small></div><div class="settings-card-actions"><button class="btn small secondary settings-edit" data-open="${esc(s.id)}">Buka</button><button class="btn small outline settings-edit" data-edit-sop="${esc(s.id)}">Edit</button><button class="settings-trash" type="button" data-del-sop="${esc(s.id)}" aria-label="Hapus SOP" title="Hapus SOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></div></div>`).join('') || '<div class="empty">Belum ada SOP milik Anda. Buat SOP manual atau salin rekomendasi sistem.</div>'}
       </section>
       <section data-sop-panel="recommended" hidden>
         <div class="notice">Sumber rekomendasi saat ini adalah SOP template yang tersedia di aplikasi. Sistem tidak membuat dosis atau resep agronomi baru tanpa data tervalidasi.</div>
@@ -492,7 +496,12 @@ const Settings = {
       <div class="field"><label>Nama SOP</label><input id="s-name" maxlength="100" value="${esc(s?.name||'')}"></div>
       <div class="field"><label>Komoditas</label><select id="s-com"><option value="">— Semua —</option>${coms.map(c=>`<option value="${esc(c.id)}" ${String(currentCom)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Varietas</label><select id="s-var"><option value="">— Semua —</option></select></div>
-      <div class="field"><label>Deskripsi</label><textarea id="s-desc">${esc(s?.description||'')}</textarea></div>
+      <div class="field">
+        <label for="s-desc">Deskripsi SOP</label>
+        <textarea id="s-desc" rows="7" placeholder="Contoh: SOP ini menjadi pedoman pelaksanaan budidaya melon agar setiap kegiatan dilakukan secara teratur, tepat waktu, dan sesuai kebutuhan tanaman. Panduan mencakup persiapan lahan, penanaman, pemeliharaan, pengendalian organisme pengganggu tanaman, hingga panen. Laksanakan setiap tahapan dengan memperhatikan kondisi tanaman dan lingkungan. Catat setiap perubahan atau tindakan khusus sebagai bahan evaluasi.">${esc(s?.description||'')}</textarea>
+        <small class="muted sop-description-help">Tulis deskripsi secara ringkas dalam satu halaman. Gunakan kalimat yang jelas dan berurutan: tujuan SOP, ruang lingkup kegiatan, garis besar pelaksanaan, serta hal penting yang perlu diperhatikan.</small>
+        <small class="muted sop-description-help">Jadwal, fase, dosis, produk/resep, frekuensi, dan volume aplikasi tetap diatur pada Item SOP.</small>
+      </div>
       <button class="btn" id="s-save">Simpan</button>`, (b,close)=>{
         const comSelect = b.querySelector('#s-com');
         const varSelect = b.querySelector('#s-var');
@@ -537,7 +546,7 @@ const Settings = {
     const commodity = sop.commodityId ? (await getAll('commodities')).find(row=>String(row.id)===String(sop.commodityId)) : null;
     const sopAgeLabel=commodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
     const variety = sop.varietyId ? (await getAll('varieties')).find(row=>String(row.id)===String(sop.varietyId)) : null;
-    const guidanceText=String(sop.description||'').replace(/\r\n?/g,'\n').trim();
+    const guidanceText=String(sop.description||'').replace(/\\r\\n?/g,'\\n').trim();
     const guidanceHtml=guidanceText
       ? `<section class="card sop-guidance-card">
           <div class="sop-guidance-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -547,17 +556,18 @@ const Settings = {
           <div class="sop-guidance-content sop-guidance-text" id="sop-guidance-content" hidden style="white-space:pre-wrap;line-height:1.7">${esc(guidanceText)}</div>
         </section>`
       : '<section class="card sop-guidance-card"><h3>Panduan SOP</h3><p class="tiny muted">Belum ada deskripsi SOP.</p></section>';
+    const itemCards=items.length ? items.map(it=>{
+      const materials=Array.isArray(it.products)&&it.products.length?it.products.map(p=>[p.name,p.dose?String(p.dose):''].filter(Boolean).join(' ')).filter(Boolean):[it.productName,it.dose].filter(Boolean).join(' ');
+      const detailParts=[materials, it.frequency, it.waterVolume].map(v=>String(v||'').trim()).filter(v=>v&&v!=='-');
+      return `<article class="card sop-detail-item"><div class="sop-detail-item-main"><strong>${esc(it.name)}</strong><small>${sopAgeLabel} ${esc(it.hstStart)}–${esc(it.hstEnd)} <span>· ${esc(it.phase||'Fase belum diatur')} · ${esc(it.appType||'Jenis belum diatur')}</span></small><div class="tiny muted sop-item-detail">${detailParts.map(esc).join(' <span class="sop-detail-separator">·</span> ')||'Belum ada rincian bahan atau instruksi.'}</div></div><div class="sop-item-actions"><button class="btn small secondary" data-edit-item="${esc(it.id)}">Edit</button><button class="sop-delete-icon" type="button" data-del-item="${esc(it.id)}" aria-label="Hapus item SOP" title="Hapus item SOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg></button></div></article>`;
+    }).join('') : '<div class="empty">Belum ada item. Klik tombol di atas untuk menambahkan.</div>';
     container.innerHTML = `
       <button class="btn small outline" id="sop-back" style="margin-bottom:12px">← Kembali ke Daftar SOP</button>
       <h2 class="page-title">${esc(sop.name)}</h2>
       ${guidanceHtml}
-      <p class="tiny muted">Komoditas: ${esc(commodity?.name||'Semua')} · Varietas: ${esc(variety?.name||'Semua')}</p>
-      <div class="btn-row"><button class="btn outline" id="sop-edit">Edit SOP</button><button class="btn" id="sop-item-add">+ Tambah Item SOP</button></div>
-      ${items.length ? items.map(it=>`<div class="card"><div class="list-row" style="border:0;padding:0">
-        <div><strong>${esc(it.name)}</strong><small>${sopAgeLabel} ${esc(it.hstStart)}-${esc(it.hstEnd)} · ${esc(it.phase||'-')} · ${esc(it.appType||'-')}</small>
-        <div class="tiny muted">${esc((Array.isArray(it.products)&&it.products.length ? it.products.map(p=>p.name+(p.dose?' ('+p.dose+')':'')).join(', ') : [it.productName||'-',it.dose||''].filter(Boolean).join(' ')))} · ${esc(it.frequency||'-')} · ${esc(it.waterVolume||'')}</div></div>
-        <div style="display:flex;gap:4px"><button class="btn small secondary" data-edit-item="${esc(it.id)}">Edit</button><button class="btn small danger" data-del-item="${esc(it.id)}">✕</button></div>
-      </div></div>`).join('') : '<div class="empty">Belum ada item. Klik tombol di atas untuk menambahkan.</div>'}`;
+      <p class="tiny muted sop-context">Komoditas: ${esc(commodity?.name||'Semua')} · Varietas: ${esc(variety?.name||'Semua')}</p>
+      <div class="sop-detail-actions"><button class="btn outline" id="sop-edit">Edit SOP</button><button class="btn sop-add-item" id="sop-item-add">+ Tambah Item SOP</button></div>
+      <div class="sop-detail-items">${itemCards}</div>`;
     const guidanceToggle=$('#sop-guidance-toggle');
     if(guidanceToggle){
       const guidanceContent=$('#sop-guidance-content');
@@ -585,17 +595,30 @@ const Settings = {
     const sopContext=await getOne('sops',sopId);
     const sopCommodity=sopContext?.commodityId?await getOne('commodities',sopContext.commodityId):null;
     const sopAgeLabel=sopCommodity?.ageBasis==='cycleStartDate'?'HSP':'HST';
-    const [fertilizers,pesticides,zpts,mixedRecipes] = await Promise.all([getAll('fertilizers'),getAll('pesticides'),getAll('zpts'),getAll('mixed_recipes')]);
+    const [fertilizers,pesticides,zpts,mixedRecipes,sprayCatalog] = await Promise.all([getAll('fertilizers'),getAll('pesticides'),getAll('zpts'),getAll('mixed_recipes'),SprayRecipeEngine.catalog()]);
     const catalog = [
       ...fertilizers.map(x=>({name:x.name, category:'Pupuk', productId:ProductMapping.key('fertilizer',x.id)})),
       ...pesticides.map(x=>({name:x.name, category:'Pestisida', productId:ProductMapping.key('pesticide',x.id), suggestedDose:x.labelDose||''})),
       ...zpts.map(x=>({name:x.name, category:'ZPT', productId:ProductMapping.key('zpt',x.id), suggestedDose:x.referenceDose||''})),
-      ...mixedRecipes.flatMap(recipe=>(Array.isArray(recipe.phases)?recipe.phases:[]).map(phase=>({
-        name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`, category:'Pupuk Campuran', recipeId:recipe.id, recipePhaseId:phase.id||'',
-        recipeSnapshot:MixedFertilizer.phaseSnapshot(recipe,phase,fertilizers),
-        detail:`Komposisi: ${phase.items.map(item=>`${fertilizers.find(f=>String(f.id)===String(item.fertId))?.name||'Pupuk'} rasio ${num(item.ratio)}`).join(' + ')} · HST fase ${num(phase.hstStart)}-${num(phase.hstEnd)}`,
-        suggestedDose:`${num(phase.dosePerPlant)} g/tanaman; ${num(phase.waterPerPlant)} ml/tanaman`
-      })))
+      ...mixedRecipes.flatMap(recipe=>(Array.isArray(recipe.phases)?recipe.phases:[]).map(phase=>{
+        if(recipe.applicationType==='spray'){
+          const snapshot=SprayRecipeEngine.snapshot(recipe,phase,sprayCatalog);
+          return {
+            name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`,
+            category:'Resep Penyemprotan',recipeId:recipe.id,recipePhaseId:phase.id||'',
+            sprayRecipeSnapshot:snapshot,
+            detail:`Komposisi: ${snapshot.items.map(item=>SprayRecipeEngine.formatDose(item)).join(' + ')} · Air ${fmtNum(snapshot.waterVolumeL,2)} L`,
+            suggestedDose:snapshot.items.map(item=>SprayRecipeEngine.formatDose(item)).join('; '),
+            suggestedWater:`${fmtNum(snapshot.waterVolumeL,2)} L`
+          };
+        }
+        return {
+          name:`${recipe.name} — ${phase.name} (HST ${num(phase.hstStart)}-${num(phase.hstEnd)})`,category:'Pupuk Campuran',recipeId:recipe.id,recipePhaseId:phase.id||'',
+          recipeSnapshot:MixedFertilizer.phaseSnapshot(recipe,phase,fertilizers),
+          detail:`Komposisi: ${phase.items.map(item=>`${fertilizers.find(f=>String(f.id)===String(item.fertId))?.name||'Pupuk'} rasio ${num(item.ratio)}`).join(' + ')} · HST fase ${num(phase.hstStart)}-${num(phase.hstEnd)}`,
+          suggestedDose:`${num(phase.dosePerPlant)} g/tanaman; ${num(phase.waterPerPlant)} ml/tanaman`
+        };
+      }))
     ].filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.category===x.category && y.name===x.name)===i)
       .sort((a,b)=>a.category.localeCompare(b.category,'id') || a.name.localeCompare(b.name,'id'));
     // Kompatibilitas: data SOP lama yang hanya menyimpan productName/dose
@@ -642,7 +665,7 @@ const Settings = {
           catalog.forEach((product,i)=>{
             const check=b.querySelector(`[data-product-check="${i}"]`);
             if(check?.checked){
-              selectedProducts.push({name:product.name,category:product.category,dose:b.querySelector(`[data-product-dose="${i}"]`)?.value.trim()||'', ...(product.productId?{productId:product.productId}:{}), ...(product.recipeId?{recipeId:product.recipeId,recipePhaseId:product.recipePhaseId,recipeSnapshot:clone(product.recipeSnapshot)}:{})});
+              selectedProducts.push({name:product.name,category:product.category,dose:b.querySelector(`[data-product-dose="${i}"]`)?.value.trim()||'', ...(product.productId?{productId:product.productId}:{}), ...(product.recipeId?{recipeId:product.recipeId,recipePhaseId:product.recipePhaseId,...(product.recipeSnapshot?{recipeSnapshot:clone(product.recipeSnapshot)}:{}),...(product.sprayRecipeSnapshot?{sprayRecipeSnapshot:clone(product.sprayRecipeSnapshot)}:{})}:{})});
             }
           });
           missingProducts.forEach((product,i)=>{
@@ -652,15 +675,18 @@ const Settings = {
           });
           const productNames=selectedProducts.map(p=>p.name);
           const productDoseSummary=selectedProducts.map(p=>p.dose?`${p.name}: ${p.dose}`:p.name).join('; ');
+          const selectedSprayRecipe=selectedProducts.find(p=>p.sprayRecipeSnapshot);
+          const enteredWaterVolume=b.querySelector('#si-water').value.trim();
+          const waterVolume=enteredWaterVolume || (selectedSprayRecipe ? `${selectedSprayRecipe.sprayRecipeSnapshot.waterVolumeL} L` : '');
           const save=b.querySelector('#si-save'); if(save.disabled) return; save.disabled=true;
           try{
             await put('sop_items', { id:it?.id||uid('si'), sopId,
               name, hstStart, hstEnd, phase:b.querySelector('#si-phase').value.trim(),
-              appType:b.querySelector('#si-app').value, products:selectedProducts,
+              appType:selectedProducts.some(p=>p.sprayRecipeSnapshot)?'Semprot':b.querySelector('#si-app').value, products:selectedProducts,
               // Field lama tetap disimpan agar kompatibel dengan modul/riwayat versi sebelumnya.
               productName:productNames.join(', '), dose:selectedProducts.length===1?selectedProducts[0].dose:productDoseSummary,
               frequency:b.querySelector('#si-freq').value.trim(),
-              waterVolume:b.querySelector('#si-water').value.trim(), note:b.querySelector('#si-note').value.trim() });
+              waterVolume, note:b.querySelector('#si-note').value.trim() });
             close(); toast('Item SOP tersimpan'); await Settings.renderSOPDetail(container,sopId);
           }catch(error){ console.error(error); toast('Item SOP gagal disimpan: '+(error.message||error)); save.disabled=false; }
         };

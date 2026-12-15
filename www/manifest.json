@@ -1,7 +1,7 @@
 {
-  "name": "ARKEJA FARM — Universal Crop Management",
-  "short_name": "ArkejaFarm",
-  "description": "Aplikasi manajemen budidaya tanaman universal",
+  "name": "ARKEJA FARM — Sistem Manajemen Pertanian Terpadu",
+  "short_name": "ARKEJA FARM",
+  "description": "Aplikasi untuk mengelola budidaya, nutrisi, SOP, inventaris, monitoring, panen, dan keuangan dalam satu sistem.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

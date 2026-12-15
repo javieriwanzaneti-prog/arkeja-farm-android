@@ -1,16 +1,259 @@
-/* Foto komoditas bersama untuk kartu Budidaya dan Beranda. */
-function commodityPhoto(name, sizeClass=''){
+/* Shared modern fertilizer picker — custom UI over the existing select value. */
+function enhanceFertilizerPicker(select){
+  if(!select || select.dataset.fertilizerPickerEnhanced==='1') return;
+  select.dataset.fertilizerPickerEnhanced='1';
+  const wrap=document.createElement('div');
+  wrap.className='fert-picker';
+  const trigger=document.createElement('button');
+  trigger.type='button';
+  trigger.className='fert-picker-trigger';
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.setAttribute('aria-expanded','false');
+  const updateLabel=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span>'+esc(option?.textContent||'Pilih produk pupuk')+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  updateLabel();
+  select.insertAdjacentElement('afterend',wrap);
+  wrap.appendChild(trigger);
+  wrap.appendChild(select);
+  select.classList.add('fert-picker-native');
+  const close=()=>{
+    const layer=document.getElementById('fertilizer-picker-layer');
+    if(layer){if(layer._escapeHandler) document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}
+    trigger.setAttribute('aria-expanded','false');
+  };
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');
+    layer.id='fertilizer-picker-layer';
+    layer.className='fert-picker-overlay';
+    layer.innerHTML='<section class="fert-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="fert-picker-title"><header class="fert-picker-header"><div><small>PILIHAN MASTER DATA</small><h3 id="fert-picker-title">Pilih produk pupuk</h3></div><button type="button" class="fert-picker-close" aria-label="Tutup">×</button></header><div class="fert-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama pupuk..." aria-label="Cari produk pupuk"></div><div class="fert-picker-options" role="radiogroup" aria-label="Daftar produk pupuk"></div></section>';
+    const dialog=layer.querySelector('.fert-picker-dialog');
+    const list=layer.querySelector('.fert-picker-options');
+    const search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length){
+      list.innerHTML='<p class="fert-picker-empty">Belum ada produk pupuk di Master Data.</p>';
+    }else{
+      options.forEach((option,index)=>{
+        const label=document.createElement('label');
+        label.className='fert-picker-option';
+        const radio=document.createElement('input');
+        radio.type='radio';radio.name='fert-picker-choice';radio.value=option.value;
+        radio.checked=String(option.value)===String(select.value);
+        const text=document.createElement('span');text.textContent=option.textContent;
+        label.append(radio,text);list.appendChild(label);
+        radio.addEventListener('change',()=>{
+          select.value=option.value;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+          updateLabel();close();trigger.focus();
+        });
+      });
+    }
+    layer.querySelector('.fert-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    search.addEventListener('input',()=>{
+      const query=search.value.trim().toLocaleLowerCase('id-ID');
+      list.querySelectorAll('.fert-picker-option').forEach(item=>{
+        item.hidden=!item.textContent.toLocaleLowerCase('id-ID').includes(query);
+      });
+    });
+    document.body.appendChild(layer);
+    trigger.setAttribute('aria-expanded','true');
+    search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};
+    document.addEventListener('keydown',layer._escapeHandler,{once:true});
+  });
+}
+function observeFertilizerPickers(){
+  const scan=root=>{
+    if(root.nodeType!==1 && root!==document) return;
+    if(root.matches?.('select[data-fertilizer-picker]')) enhanceFertilizerPicker(root);
+    root.querySelectorAll?.('select[data-fertilizer-picker]').forEach(enhanceFertilizerPicker);
+  };
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeFertilizerPickers();
+
+
+/* Shared ZPT picker with concentration status badge. */
+function enhanceZptPicker(select){
+  if(!select||select.dataset.zptPickerEnhanced==='1')return;
+  select.dataset.zptPickerEnhanced='1';
+  const wrap=document.createElement('div');wrap.className='zpt-picker';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='zpt-picker-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+  const updateLabel=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.querySelector('span').textContent=option?.textContent||'Pilih ZPT';
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  updateLabel();select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
+  const close=()=>{
+    const layer=document.getElementById('zpt-picker-layer');
+    if(layer){if(layer._escapeHandler)document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}
+    trigger.setAttribute('aria-expanded','false');
+  };
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');layer.id='zpt-picker-layer';layer.className='zpt-picker-overlay';
+    layer.innerHTML='<section class="zpt-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="zpt-picker-title"><header class="zpt-picker-header"><div><small>MASTER DATA ZPT</small><h3 id="zpt-picker-title">Pilih ZPT</h3></div><button type="button" class="zpt-picker-close" aria-label="Tutup">×</button></header><div class="zpt-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama ZPT..." aria-label="Cari ZPT"></div><div class="zpt-picker-options" role="radiogroup" aria-label="Daftar ZPT"></div></section>';
+    const list=layer.querySelector('.zpt-picker-options'),search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length)list.innerHTML='<p class="zpt-picker-empty">Belum ada produk ZPT di Master Data.</p>';
+    options.forEach(option=>{
+      const name=(option.dataset.zptName||option.textContent).trim();
+      const concentration=(option.dataset.zptConcentration||'').trim();
+      const missing=!concentration||/konsentrasi belum dicatat/i.test(concentration);
+      const row=document.createElement('label');row.className='zpt-picker-option';
+      const info=document.createElement('span');info.className='zpt-picker-info';
+      const title=document.createElement('strong');title.textContent=name;info.appendChild(title);
+      if(missing){const badge=document.createElement('small');badge.className='zpt-picker-missing';badge.textContent='Konsentrasi belum dicatat';info.appendChild(badge);}
+      else{const meta=document.createElement('small');meta.className='zpt-picker-concentration';meta.textContent=concentration;info.appendChild(meta);}
+      const radio=document.createElement('input');radio.type='radio';radio.name='zpt-picker-choice';radio.value=option.value;radio.checked=String(option.value)===String(select.value);
+      row.append(info,radio);list.appendChild(row);
+      row.dataset.search=(name+' '+concentration).toLocaleLowerCase('id-ID');
+      radio.addEventListener('change',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));updateLabel();close();trigger.focus();});
+    });
+    layer.querySelector('.zpt-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('id-ID');list.querySelectorAll('.zpt-picker-option').forEach(row=>row.hidden=!row.dataset.search.includes(q));});
+    document.body.appendChild(layer);trigger.setAttribute('aria-expanded','true');search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};
+    document.addEventListener('keydown',layer._escapeHandler);
+  });
+}
+function observeZptPickers(){
+  const scan=root=>{
+    if(root.nodeType!==1&&root!==document)return;
+    if(root.matches?.('select[data-zpt-picker]'))enhanceZptPicker(root);
+    root.querySelectorAll?.('select[data-zpt-picker]').forEach(enhanceZptPicker);
+  };
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeZptPickers();
+
+/* R9.6.2 — Inventory type and master-product pickers, styled consistently with R9.5/R9.6. */
+function enhanceInventoryPicker(select){
+  if(!select||select.dataset.inventoryPickerEnhanced==='1')return;
+  select.dataset.inventoryPickerEnhanced='1';
+  const kind=select.dataset.inventoryPicker;
+  const isMaster=kind==='master';
+  const wrap=document.createElement('div');wrap.className='zpt-picker';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='zpt-picker-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+  const update=()=>{
+    const option=[...select.options].find(item=>item.value===select.value);
+    trigger.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    trigger.querySelector('span').textContent=option?.textContent||(isMaster?'Pilih master produk':'Pilih jenis barang');
+    trigger.classList.toggle('is-empty',!select.value);
+  };
+  update();select.addEventListener('change',update);select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,select);select.classList.add('zpt-picker-native');
+  const layerId='inventory-'+kind+'-picker-layer';
+  const close=()=>{const layer=document.getElementById(layerId);if(layer){if(layer._escapeHandler)document.removeEventListener('keydown',layer._escapeHandler);layer.remove();}trigger.setAttribute('aria-expanded','false');};
+  trigger.addEventListener('click',()=>{
+    close();
+    const layer=document.createElement('div');layer.id=layerId;layer.className='zpt-picker-overlay';
+    const title=isMaster?'Pilih master produk':'Pilih jenis barang';
+    const searchMarkup=isMaster?'<div class="zpt-picker-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Cari nama produk..." aria-label="Cari master produk"></div>':'';
+    layer.innerHTML='<section class="zpt-picker-dialog" role="dialog" aria-modal="true"><header class="zpt-picker-header"><div><small>'+(isMaster?'MASTER DATA PRODUK':'KATEGORI INVENTORY')+'</small><h3>'+title+'</h3></div><button type="button" class="zpt-picker-close" aria-label="Tutup">×</button></header>'+searchMarkup+'<div class="zpt-picker-options" role="radiogroup"></div></section>';
+    const list=layer.querySelector('.zpt-picker-options'),search=layer.querySelector('input[type="search"]');
+    const options=[...select.options].filter(option=>option.value!=='');
+    if(!options.length)list.innerHTML='<p class="zpt-picker-empty">'+(isMaster?'Belum ada produk di Master Data.':'Pilihan belum tersedia.')+'</p>';
+    options.forEach(option=>{
+      const row=document.createElement('label');row.className='zpt-picker-option';
+      const info=document.createElement('span');info.className='zpt-picker-info';
+      const name=document.createElement('strong');name.textContent=option.dataset.name||option.textContent;info.appendChild(name);
+      if(isMaster){const meta=document.createElement('small');meta.className='zpt-picker-concentration';meta.textContent=option.dataset.typeLabel||'Master Produk';info.appendChild(meta);}
+      const radio=document.createElement('input');radio.type='radio';radio.name='inventory-'+kind+'-choice';radio.value=option.value;radio.checked=String(option.value)===String(select.value);
+      row.append(info,radio);list.appendChild(row);row.dataset.search=(option.textContent+' '+(option.dataset.name||'')+' '+(option.dataset.typeLabel||'')).toLocaleLowerCase('id-ID');
+      radio.addEventListener('change',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();trigger.focus();});
+    });
+    layer.querySelector('.zpt-picker-close').addEventListener('click',close);
+    layer.addEventListener('click',event=>{if(event.target===layer)close();});
+    if(search){search.addEventListener('input',()=>{const q=search.value.trim().toLocaleLowerCase('id-ID');list.querySelectorAll('.zpt-picker-option').forEach(row=>row.hidden=!row.dataset.search.includes(q));});}
+    document.body.appendChild(layer);trigger.setAttribute('aria-expanded','true');if(search)search.focus();
+    layer._escapeHandler=event=>{if(event.key==='Escape'){close();trigger.focus();}};document.addEventListener('keydown',layer._escapeHandler);
+  });
+}
+function observeInventoryPickers(){
+  const scan=root=>{if(root.nodeType!==1&&root!==document)return;if(root.matches?.('select[data-inventory-picker]'))enhanceInventoryPicker(root);root.querySelectorAll?.('select[data-inventory-picker]').forEach(enhanceInventoryPicker);};
+  scan(document);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+}
+observeInventoryPickers();
+
+/* Foto komoditas realistis — satu file WebP per komoditas. */
+function cropPhoto(name, sizeClass=''){
   const key=String(name||'').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const items=[
-    [/melon/,0],[/anggur|grape|vitis/,1],[/semangka|watermelon/,2],[/cabe|cabai|chili|chilli/,3],
-    [/terong|terung|eggplant/,4],[/timun|mentimun|ketimun|cucumber/,5],[/bawang merah|shallot/,6],[/padi|beras|rice/,7],
-    [/jagung|corn/,8],[/tomat|tomato/,9],[/stroberi|strawberry/,10],[/wortel|carrot/,11],
-    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/,12],[/kopi|coffee/,13],[/pisang|banana/,14],[/pepaya|papaya/,15]
+    [/timun|mentimun|ketimun|cucumber/, 'timun'],[/jagung|corn/, 'jagung'],[/terong|terung|eggplant/, 'terong'],
+    [/sawi|pakcoy|bok choy|kubis|kol|cabbage|selada|lettuce/, 'sawi'],[/pepaya|papaya/, 'pepaya'],[/semangka|watermelon/, 'semangka'],
+    [/kopi|coffee/, 'kopi'],[/bawang merah|shallot/, 'bawang-merah'],[/stroberi|strawberry/, 'stroberi'],
+    [/anggur|grape|vitis/, 'anggur'],[/padi|beras|rice/, 'padi'],[/pisang|banana/, 'pisang'],
+    [/tomat|tomato/, 'tomat'],[/melon/, 'melon'],[/cabe|cabai|chili|chilli/, 'cabai'],[/wortel|carrot/, 'wortel']
   ];
-  const index=items.find(([pattern])=>pattern.test(key))?.[1];
-  if(index===undefined) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
-  const col=index%4, row=Math.floor(index/4);
-  return '<span class="commodity-photo '+sizeClass+'" role="img" aria-label="Foto '+esc(name)+'" style="background-position:'+((col/3)*100)+'% '+((row/3)*100)+'%"></span>';
+  const slug=items.find(([pattern])=>pattern.test(key))?.[1];
+  if(!slug) return '<span class="commodity-photo-fallback" aria-hidden="true">🌱</span>';
+  return '<img class="commodity-photo '+sizeClass+'" src="assets/commodities/'+slug+'.webp?v=1.0.213" alt="Foto tanaman '+esc(name)+'" loading="lazy" decoding="async">';
+}
+
+/* Normalisasi berat rencana agar data lama dan snapshot baru terbaca konsisten. */
+function plannedFertilizerGrams(item, population=0){
+  if(!item) return 0;
+  const total=Number(item.gramsTotal);
+  if(Number.isFinite(total)&&total>0) return total;
+  const planned=Number(item.plannedGrams);
+  if(Number.isFinite(planned)&&planned>0) return planned;
+  const perPlant=Number(item.gramsPerPlant);
+  const plants=Number(population);
+  return Number.isFinite(perPlant)&&perPlant>0&&Number.isFinite(plants)&&plants>0 ? perPlant*plants : 0;
+}
+
+function activitySprayRows(activity){
+  const rootSnapshot=activity?.sprayRecipeSnapshot;
+  const recipeSnapshots=Array.isArray(activity?.sprayRecipes)?activity.sprayRecipes.filter(snapshot=>Array.isArray(snapshot?.items)&&snapshot.items.length):[];
+  const nestedSnapshots=(Array.isArray(activity?.products)?activity.products:[]).map(product=>product?.sprayRecipeSnapshot).filter(snapshot=>Array.isArray(snapshot?.items)&&snapshot.items.length);
+  const snapshots=Array.isArray(rootSnapshot?.items)&&rootSnapshot.items.length?[rootSnapshot]:(recipeSnapshots.length?recipeSnapshots:nestedSnapshots);
+  const source=snapshots.length?snapshots.flatMap(snapshot=>(snapshot.items||[]).map(item=>({...item,_waterVolumeL:snapshot.waterVolumeL}))):(Array.isArray(activity?.products)?activity.products:[]);
+  return source.map(item=>{
+    const quantity=Number(item.requiredQuantity),unit=String(item.requiredUnit||'').trim();
+    if(Number.isFinite(quantity)&&quantity>0&&unit)return {name:item.name||item.productName||'Produk',quantity,unit};
+    const dose=Number(item.dosePerLiter),water=Number(item._waterVolumeL??rootSnapshot?.waterVolumeL??recipeSnapshots[0]?.waterVolumeL),doseUnit=String(item.doseUnit||'');
+    if(Number.isFinite(dose)&&dose>0&&Number.isFinite(water)&&water>0&&(doseUnit==='g/L'||doseUnit==='ml/L'))return {name:item.name||item.productName||'Produk',quantity:dose*water,unit:doseUnit==='g/L'?'g':'ml'};
+    return null;
+  }).filter(Boolean);
+}
+
+function activityFertilizerRows(activity, fallbackPopulation=0){
+  const rows=[];
+  const addItems=(items,population)=>{
+    (Array.isArray(items)?items:[]).forEach(item=>{
+      const grams=plannedFertilizerGrams(item,population);
+      if(grams>0) rows.push({name:item.name||item.productName||'Pupuk',grams});
+    });
+  };
+  (Array.isArray(activity?.products)?activity.products:[]).forEach(product=>{
+    const snapshot=product.recipeSnapshot;
+    if(Array.isArray(snapshot?.items)&&snapshot.items.length){
+      addItems(snapshot.items,Number(snapshot.population)>0?snapshot.population:fallbackPopulation);
+      return;
+    }
+    const grams=plannedFertilizerGrams(product,fallbackPopulation);
+    if(product.name&&grams>0) rows.push({name:product.name,grams});
+  });
+  if(!rows.length&&activity?.mixedRecipeSnapshot?.items?.length){
+    addItems(activity.mixedRecipeSnapshot.items,Number(activity.mixedRecipeSnapshot.population)>0?activity.mixedRecipeSnapshot.population:fallbackPopulation);
+  }
+  if(!rows.length&&activity?.dose){
+    String(activity.dose).split(/\s*[|;,]\s*/).forEach(part=>{
+      const match=part.match(/^(.+?):\s*([\d.,]+)\s*g(?:\s|$)/i);
+      if(match&&Number(match[2].replace(',','.'))>0) rows.push({name:match[1].trim(),grams:Number(match[2].replace(',','.'))});
+    });
+  }
+  return rows;
 }
 
 /* ============ App Main ============ */
@@ -20,13 +263,20 @@ const App = {
       await openDB();
       await seedIfEmpty();
       await migrateLegacyLocalStorage();
-      if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+      // Sinkronisasi notifikasi bersifat tambahan; kegagalannya tidak boleh
+      // menghentikan inisialisasi modul utama atau membuat data tidak dapat diakses.
+      if(window.ActivityNotifications){
+        try { await ActivityNotifications.reconcile(); }
+        catch(notificationError){
+          console.warn('Sinkronisasi pengingat gagal; aplikasi tetap dijalankan:',notificationError);
+        }
+      }
       // Pilih musim aktif
       let active = Prefs.get('activeSeasonId', null);
-      if(!active){
-        const seasons = await getAll('seasons');
-        if(seasons.length){ active = seasons[0].id; Prefs.set('activeSeasonId', active); }
-      }
+      const availableSeasons=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
+      if(active && !availableSeasons.some(row=>String(row.id)===String(active))) active=null;
+      if(!active && availableSeasons.length){ active=availableSeasons[0].id; Prefs.set('activeSeasonId',active); }
+      if(!active) Prefs.del('activeSeasonId');
       // Nav clicks
       $$('#main-nav button').forEach(b=>b.onclick = ()=> Router.go(b.dataset.page));
       await this.updateHeader();
@@ -42,16 +292,16 @@ const App = {
 
   async updateHeader(){
     const today = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    $('#todayLine').textContent = today;
-    const seasons = await getAll('seasons');
-    const activeId = Prefs.get('activeSeasonId', null);
+    $('#todayLine').innerHTML = `<span class="date-icon" aria-hidden="true">▦</span> ${esc(today)}`;
+    const allSeasons = await getAll('seasons');
+    const seasons = allSeasons.filter(s=>s.status!=='diarsipkan'&&!s.archivedAt);
+    let activeId = Prefs.get('activeSeasonId', null);
+    if(!seasons.some(s=>String(s.id)===String(activeId))){activeId=seasons[0]?.id??null;if(activeId===null)Prefs.del('activeSeasonId');else Prefs.set('activeSeasonId',activeId);}
     const picker = $('#season-picker');
     if(seasons.length > 1){
-      picker.innerHTML = `<select id="sp-select">${seasons.map(s=>`<option value="${s.id}" ${String(s.id)===String(activeId)?'selected':''}>${esc(s.commodityName||s.name)}</option>`).join('')}</select>`;
-      $('#sp-select').onchange = e => { Prefs.set('activeSeasonId', e.target.value); this.updateHeader(); Router.render(); };
-    } else {
-      picker.innerHTML = '';
-    }
+      picker.innerHTML = `<div class="season-select-wrap"><select id="sp-select" aria-label="Pilih komoditas">${seasons.map(s=>`<option value="${s.id}" ${String(s.id)===String(activeId)?'selected':''}>${esc(s.commodityName||s.name)}</option>`).join('')}</select><svg class="season-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>`;
+      $('#sp-select').onchange = async e => {const target=await getOne('seasons',e.target.value);if(!target||target.status==='diarsipkan'||target.archivedAt){toast('Musim arsip tidak dapat diaktifkan kembali.');await this.updateHeader();return;}Prefs.set('activeSeasonId',e.target.value);await this.updateHeader();await Router.render();};
+    } else picker.innerHTML = '';
   },
 
   /* ============== HOME ============== */
@@ -81,8 +331,19 @@ const App = {
       ? (targetYieldValue >= 1000 ? fmtNum(targetYieldValue/1000,1)+' ton' : fmtNum(targetYieldValue,1)+' kg')
       : '';
     const acts = s ? await getByIndex('activities','seasonId', s.id) : [];
-    const todayActs = acts.filter(a=>a.date === todayISO() && a.status !== 'selesai');
-    const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < todayISO() && a.status !== 'selesai'));
+    const today = todayISO();
+    const todayActs = acts.filter(a=>a.date === today && a.status !== 'selesai');
+    // Jika tidak ada kegiatan hari ini, tampilkan semua kegiatan pada tanggal mendatang terdekat.
+    const upcomingActs = todayActs.length ? [] : acts
+      .filter(a=>a.date > today && a.status !== 'selesai')
+      .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || num(a.id)-num(b.id));
+    const nextUpcomingDate = upcomingActs.length ? upcomingActs[0].date : null;
+    const sameDayUpcomingActs = nextUpcomingDate
+      ? upcomingActs.filter(a=>a.date === nextUpcomingDate)
+      : [];
+    const homeActs = todayActs.length ? todayActs : sameDayUpcomingActs;
+    const showingUpcoming = !todayActs.length && sameDayUpcomingActs.length > 0;
+    const lateActs = acts.filter(a=>a.status==='terlambat' || (a.date < today && a.status !== 'selesai'));
     const fin = s ? await Financial.summary(s.id) : null;
     const harvests = s ? await getByIndex('harvests','seasonId', s.id) : [];
     const totalKg = harvests.reduce((a,h)=>a+num(h.weightKg),0);
@@ -94,40 +355,26 @@ const App = {
     const activePopulation = s ? num(s.population) : 0;
     const survivalRate = initialPopulation > 0 ? Math.min(100, Math.max(0, activePopulation / initialPopulation * 100)) : null;
     const formatHomeActivityDetail = (a) => {
-      if(a.type !== 'Pemupukan') return '';
-      const rows=[];
-      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
-        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
-          const ingredients=product.recipeSnapshot?.items;
-          if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-          }else if(product.name && Number(product.gramsTotal)>0){
-            rows.push({name:product.name,grams:product.gramsTotal});
-          }
-        });
-        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>rows.push({name:item.name,grams:item.gramsTotal}));
-        }
-        if(!rows.length && a.dose){
-          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
-            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
-            if(match) rows.push({name:match[1].trim(),grams:match[2]});
-          });
-        }
-      }
+      const isSpray=a.type==='Penyemprotan'||a.appType==='Semprot'||!!a.sprayRecipeSnapshot||(Array.isArray(a.sprayRecipes)&&a.sprayRecipes.length>0);
+      if(!isSpray&&a.type!=='Pemupukan') return '';
+      const rows=isSpray?activitySprayRows(a):activityFertilizerRows(a,s?.population||0);
       const list=rows.length
-        ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:6px 0 4px;font-size:12px;line-height:1.4">${rows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>`
-        : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
-      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:3px">${esc(a.waterVolume)}</div>` : '';
-      return list+water;
+        ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${isSpray?`${fmtNum(item.quantity,3)} ${esc(item.unit)}`:`${fmtNum(item.grams,2)} g`}</strong></li>`).join('')}</ul>`
+        : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : '');
+      const totalSprayGrams=isSpray?rows.filter(item=>String(item.unit).toLowerCase()==='g').reduce((sum,item)=>sum+Number(item.quantity||0),0):0;
+      const total=totalSprayGrams>0?`<div class="activity-total-product">Total produk: <strong>${fmtNum(totalSprayGrams,2)} g</strong></div>`:'';
+      const nestedWater=a.sprayRecipeSnapshot?.waterVolumeL??a.sprayRecipes?.[0]?.waterVolumeL??(Array.isArray(a.products)?a.products.find(product=>product?.sprayRecipeSnapshot?.waterVolumeL)?.sprayRecipeSnapshot.waterVolumeL:null);
+      const rawWater=String(a.waterVolume||(nestedWater?`${fmtNum(nestedWater,2)} L`:'' )).replace(/^volume air\s*:?\s*/i,'').replace(/\s+air$/i,'').trim();
+      const water=rawWater ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Volume air: ${esc(rawWater)}</span></div>` : '';
+      return list+total+water;
     };
     const quickLinks = [
-      {icon:'📊',label:'Monitoring',route:'monitoring'},
-      {icon:'🌾',label:'Panen',route:'harvest'},
-      {icon:'💰',label:'Keuangan',route:'financial'},
-      {icon:'🐛',label:'Hama & Penyakit',route:'pest'},
-      {icon:'💧',label:'Irigasi',route:'irrigation'},
-      {icon:'📄',label:'Laporan',route:'reports'}
+      {icon:'<path d="M3 12h3l2.2-6 4.1 12 2.2-7H21"/>',accent:'accent-blue',label:'Monitoring',route:'monitoring'},
+      {icon:'<path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/>',accent:'accent-green',label:'Panen',route:'harvest'},
+      {icon:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 9h8M8 13h2m4 0h2M8 17h8"/>',accent:'accent-orange',label:'Keuangan',route:'financial'},
+      {icon:'<path d="M12 8V4m-3 4 3-2 3 2M7 10l-3-2m13 2 3-2M7 14H3m18 0h-4M8 18l-2 3m10-3 2 3"/><ellipse cx="12" cy="14" rx="4" ry="5"/>',accent:'accent-red',label:'Hama & Penyakit',route:'pest'},
+      {icon:'<path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',accent:'accent-cyan',label:'Irigasi',route:'irrigation'},
+      {icon:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',accent:'accent-teal',label:'Laporan',route:'reports'}
     ];
     container.innerHTML = `
       <section class="home-intro">
@@ -142,7 +389,7 @@ const App = {
           <span class="hstdot"><small>${esc(ageLabel)}</small>${hst}</span>
         </div>
         <div class="home-season-crop">
-          ${commodityPhoto(s.commodityName,'commodity-photo-home')}
+          ${cropPhoto(s.commodityName,'commodity-photo-home')}
           <div class="home-crop-identity">
             <h3>${esc(s.commodityName)}</h3>
             <p>${esc(s.varietyName||'Varietas belum diatur')} <span>·</span> ${esc(s.landName||'Lahan belum diatur')}</p>
@@ -177,12 +424,21 @@ const App = {
         </div>
       </section>
       <section class="card home-card">
-        <div class="section-head"><div><h3>Aktivitas Hari Ini</h3><small class="muted">Agenda yang perlu ditindaklanjuti</small></div><button class="btn small outline" data-go="activity">Semua</button></div>
-        ${todayActs.length ? todayActs.slice(0,5).map(a=>`
+        <div class="section-head home-activity-section-head"><div class="home-activity-heading"><h3>Aktivitas</h3><span class="home-activity-status ${showingUpcoming?'upcoming':'today'}">${showingUpcoming?'Akan datang':'Hari ini'}</span></div><button class="btn small outline" data-go="activity">Semua</button></div>
+        ${homeActs.length ? homeActs.map(a=>`
           <div class="task home-task">
-            <div class="task-main" style="min-width:0;flex:1"><strong>${esc(a.title)}</strong><small>${esc(a.type)} · ${ageLabel} ${fmtNum(a.hst)}</small>${formatHomeActivityDetail(a)}</div>
-            <span class="badge ${a.status==='terlambat'?'terlambat':'hariini'}">${a.status==='terlambat'?'Terlambat':'Hari ini'}</span>
-          </div>`).join('') + (todayActs.length>5?'<button class="home-more" data-go="activity">Lihat '+(todayActs.length-5)+' kegiatan lainnya</button>':'') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan yang perlu dilakukan akan muncul di sini.</small></div></div>'}
+            <div class="home-task-head">
+              <div class="task-main">
+                <strong>${esc(a.title)}</strong>
+                <small class="home-task-subtitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 8 5 14a6 6 0 0 0 6 6c6 0 9-6 9-16Z"/><path d="M4 21c3-5 7-8 12-11"/></svg>${esc(a.type)} · ${showingUpcoming?fmtDate(a.date):ageLabel+' '+fmtNum(a.hst)}</small>
+              </div>
+              <span class="badge ${showingUpcoming?'hariini':(a.status==='terlambat'?'terlambat':'hariini')}">${showingUpcoming?'Akan datang':(a.status==='terlambat'?'Terlambat':'Hari ini')}</span>
+            </div>
+            ${formatHomeActivityDetail(a)}
+            <div class="home-task-actions" style="display:flex;justify-content:flex-end;margin-top:10px">
+              <button type="button" class="btn small" data-home-realize="${esc(a.id)}">Realisasi</button>
+            </div>
+          </div>`).join('') : '<div class="home-empty"><span>✓</span><div><strong>Belum ada agenda hari ini</strong><small>Jadwal kegiatan berikutnya yang belum direalisasi akan muncul di sini.</small></div></div>'}
       </section>
       <section class="home-section">
         <div class="section-head"><h3>Progres Pemupukan</h3><button class="text-link" data-go="activity">Lihat jadwal</button></div>
@@ -219,77 +475,105 @@ const App = {
       <section class="home-section home-quick-section">
         <div class="section-head"><div><h3>Akses Cepat</h3><small class="muted">Buka modul yang sering digunakan</small></div></div>
         <div class="home-quick-grid">${quickLinks.map(item=>`
-          <button class="home-quick-link" data-go="${item.route}"><span>${item.icon}</span><strong>${item.label}</strong><i>›</i></button>
+          <button class="home-quick-link ${item.accent}" data-go="${item.route}"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg></span><strong>${item.label}</strong><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></i></button>
         `).join('')}</div>
       </section>
       <footer>ARKEJA FARM · Open, Telaten, Titen, Bakale Panen</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
+    container.querySelectorAll('[data-home-realize]').forEach(button=>{
+      button.onclick = async()=>{ await this.realizeActivity(button.dataset.homeRealize,s); };
+    });
   },
 
   /* ============== CULTIVATION ============== */
   async renderCultivation(container, season){
     const lands = await getAll('lands');
-    const seasons = await getAll('seasons');
+    // Daftar Budidaya hanya menampilkan musim yang masih aktif/non-arsip.
+    // Data arsip tetap tersedia melalui halaman Riwayat Musim Tanam.
+    const seasons = (await getAll('seasons')).filter(s=>s.status!=='diarsipkan'&&!s.archivedAt);
     container.innerHTML = `
       <h2 class="page-title">Budidaya</h2>
       <p class="subtitle">Lahan, musim tanam, monitoring, irigasi, panen, keuangan, inventory.</p>
-      <div class="card">
-  <div class="section-head"><h3>Lahan</h3><button class="btn small" id="land-add">+ Lahan</button></div>
-  ${lands.length ? `
-    <div class="land-list-compact" id="land-list-compact">
-      ${lands.map((l,index)=>`
-        <div class="list-row land-compact-row ${index>=2?'land-row-hidden':''}">
-          <div><strong>${esc(l.name)}</strong><small>${fmtNum(l.area)} m² · ${esc(l.soilType||'—')} · pH ${l.ph||'—'}</small></div>
-          <div style="display:flex;gap:6px;align-items:center">
-            <button class="btn small secondary" data-land-season="${l.id}">Mulai Musim</button>
-            <button type="button" class="btn small danger" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}" title="Hapus lahan">Hapus</button>
+      <div class="card cultivation-card">
+        <div class="section-head cultivation-section-head"><h3>Lahan</h3><button class="btn small cultivation-add" id="land-add">+ Lahan</button></div>
+        ${lands.length ? `
+          <div class="land-list-compact" id="land-list-compact">
+            ${lands.map((l,index)=>`
+              <div class="list-row cultivation-row land-compact-row ${index>=2?'land-row-hidden':''}">
+                <div class="land-info">
+                  <strong>${esc(l.name)}</strong>
+                  <div class="land-meta">
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 8h16M20 5v14M8 5v6m8-6v6"/></svg>${fmtNum(l.area)} m²</span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-4 5 7H3Z"/><path d="M5 20h14"/></svg>${esc(l.soilType||'—')}</span>
+                    <span class="land-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6 6 11a6 6 0 1 1-12 0c0-5 6-11 6-11Z"/></svg>pH <b>${esc(l.ph||'—')}</b></span>
+                  </div>
+                </div>
+                <div class="land-actions">
+                  <button class="btn small cultivation-start" data-land-season="${l.id}">Mulai Musim</button>
+                  <details class="land-action-menu"><summary aria-label="Aksi lahan" title="Aksi lahan">⋮</summary><div class="land-action-popover"><button type="button" class="cultivation-delete" data-del-land="${l.id}" aria-label="Hapus lahan ${esc(l.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus lahan</button></div></details>
+                </div>
+              </div>`).join('')}
           </div>
-        </div>`).join('')}
-    </div>
-    ${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
-  ` : '<div class="empty">Belum ada lahan.</div>'}
-</div>
-<div class="card">
-  <div class="section-head"><h3>Musim Tanam</h3><button class="btn small" id="season-add">+ Musim</button></div>
-  ${seasons.length ? seasons.map(s=>`
-    <div class="list-row season-cultivation-row">
-      <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span style="width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#edf7ee">${commodityPhoto(s.commodityName)}</span>
-        <div style="min-width:0"><strong>${esc(s.commodityName)}</strong><small>${esc(s.landName)} · Tanam ${fmtDate(s.plantingDate)}</small>
-          <div class="tiny muted">Varietas: ${esc(s.varietyName||'—')} · Populasi: ${fmtNum(s.population||0)}</div>
+          ${lands.length>2?'<button type="button" class="btn small outline land-toggle" id="land-toggle">Lihat Semua ('+lands.length+')</button>':''}
+        ` : '<div class="empty">Belum ada lahan.</div>'}
+      </div>
+      <div class="card cultivation-card">
+        <div class="section-head cultivation-section-head"><h3>Musim Tanam</h3><button class="btn small cultivation-add" id="season-add">+ Musim</button></div>
+        ${seasons.length ? seasons.map(s=>`
+          <div class="list-row cultivation-row season-cultivation-row">
+            <div class="season-cultivation-main">
+              <span class="season-thumb">${cropPhoto(s.commodityName,'cultivation-crop-photo')}</span>
+              <div class="season-card-info">
+                <strong>${esc(s.commodityName)}</strong>
+                <div class="season-meta">
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>${esc(s.landName)}</span>                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Tanam ${fmtDate(s.plantingDate)}</span>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-3-7-7-5-11 2-4 7-5 11-3-1 5-2 10-6 14Z"/><path d="M8 16c2-2 4-4 8-7"/></svg>${esc(s.varietyName||'Varietas belum diatur')}</span>
+                  <span class="season-population"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>Populasi <b>${fmtNum(s.population||0)}</b></span>
+                </div>
+              </div>
+            </div>
+            <div class="season-card-actions">
+              ${s.status==='diarsipkan'||s.archivedAt?'<span class="season-active-badge">Arsip</span>':(String(s.id)===String(Prefs.get('activeSeasonId'))?'<span class="season-active-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Aktif</span>':`<button class="btn small outline" data-activate="${s.id}">Pilih</button>`)}
+              <details class="land-action-menu season-action-menu"><summary aria-label="Aksi musim tanam" title="Aksi musim tanam">⋮</summary><div class="land-action-popover">
+                ${s.status==='diarsipkan'||s.archivedAt?'':`<button type="button" class="season-finish-action" data-archive-season="${s.id}">✓ Akhiri Musim</button>`}
+                <button type="button" class="cultivation-delete" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l-1-13M10 11v5m4-5v5"/></svg>Hapus Musim</button></div></details>
+            </div>
+          </div>`).join('') : '<div class="empty">Belum ada musim tanam aktif. Musim yang telah diakhiri dapat dilihat melalui Riwayat Musim Tanam.</div>'}
+      </div>
+      <div class="card cultivation-card">
+        <div class="section-head cultivation-section-head"><h3>Riwayat Musim Tanam</h3><button class="btn small outline" data-go="season-history">Buka Arsip</button></div>
+        <p class="tiny muted">Musim yang diakhiri tersimpan sebagai arsip permanen baca-saja.</p>
+      </div>
+      <div class="card cultivation-card">
+        <div class="section-head cultivation-section-head"><h3>Menu Budidaya</h3></div>
+        <div class="cultivation-menu-grid">
+          <button class="cultivation-menu-item accent-blue" data-go="monitoring"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2.2-6 4.1 12 2.2-7H21"/></svg></span><strong>Monitoring</strong></button>
+          <button class="cultivation-menu-item accent-cyan" data-go="irrigation"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><strong>Irigasi</strong></button>
+          <button class="cultivation-menu-item accent-red" data-go="pest"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4m-3 4 3-2 3 2M7 10l-3-2m13 2 3-2M7 14H3m18 0h-4M8 18l-2 3m10-3 2 3"/><ellipse cx="12" cy="14" rx="4" ry="5"/></svg></span><strong>Hama/Penyakit</strong></button>
+          <button class="cultivation-menu-item accent-green" data-go="harvest"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg></span><strong>Panen</strong></button>
+          <button class="cultivation-menu-item accent-orange" data-go="financial"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 9h8M8 13h2m4 0h2M8 17h8"/></svg></span><strong>Keuangan</strong></button>
+          <button class="cultivation-menu-item accent-violet" data-go="inventory"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v9l8 4 8-4V8M12 12v9"/></svg></span><strong>Inventory</strong></button>
+          <button class="cultivation-menu-item accent-teal" data-go="reports"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><strong>Laporan</strong></button>
+          <button class="cultivation-menu-item accent-lime" data-go="sop"><span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v17H7zM10 8h4M10 12h4M10 16h4"/><path d="m4 7 1 1 2-2"/></svg></span><strong>SOP</strong></button>
         </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <button class="btn small ${String(s.id)===String(Prefs.get('activeSeasonId'))?'':'outline'}" data-activate="${s.id}">${String(s.id)===String(Prefs.get('activeSeasonId'))?'Aktif':'Pilih'}</button>
-        <button type="button" class="btn small danger" data-del-season="${s.id}" aria-label="Hapus musim ${esc(s.commodityName||s.name||'')}" title="Hapus musim">Hapus</button>
-      </div>
-    </div>`).join('') : '<div class="empty">Belum ada musim.</div>'}
-</div>
-      <div class="card">
-        <div class="section-head"><h3>Menu Budidaya</h3></div>
-        <div class="grid">
-          <button class="metric" data-go="monitoring" style="text-align:left">📊 Monitoring</button>
-          <button class="metric" data-go="irrigation" style="text-align:left">💧 Irigasi</button>
-          <button class="metric" data-go="pest" style="text-align:left">🐛 Hama/Penyakit</button>
-          <button class="metric" data-go="harvest" style="text-align:left">🌾 Panen</button>
-          <button class="metric" data-go="financial" style="text-align:left">💰 Keuangan</button>
-          <button class="metric" data-go="inventory" style="text-align:left">📦 Inventory</button>
-          <button class="metric" data-go="reports" style="text-align:left">📄 Laporan</button>
-          <button class="metric" data-go="sop" style="text-align:left">📋 SOP</button>
+      ${season ? `<div class="card cultivation-active-summary">
+        <div class="cultivation-summary-head"><div><small>MUSIM TANAM AKTIF</small><h3>${esc(season.commodityName)}</h3><span>${esc(season.varietyName||'Varietas belum diatur')}</span></div><strong class="cultivation-hst-badge">${esc(CropEngine.ageLabel(season))}<b>${CropEngine.hstOf(season)}</b></strong></div>
+        <div class="cultivation-summary-grid">
+          <div><small>Komoditas</small><strong>${esc(season.commodityName)}</strong></div>
+          <div><small>Varietas</small><strong>${esc(season.varietyName||'—')}</strong></div>
+          <div><small>Luas lahan</small><strong>${fmtNum(season.area)} m²</strong></div>
+          <div><small>Populasi</small><strong>${fmtNum(season.population||0)} tanaman</strong></div>
         </div>
-      </div>
-      ${season ? `<div class="card">
-        <h3>Musim Aktif</h3>
-        <div class="list-row"><span>Komoditas</span><strong>${esc(season.commodityName)}</strong></div>
-        <div class="list-row"><span>Varietas</span><strong>${esc(season.varietyName||'—')}</strong></div>
-        <div class="list-row"><span>${CropEngine.ageLabel(season)}</span><strong>${CropEngine.hstOf(season)}</strong></div>
-        <div class="list-row"><span>Luas</span><strong>${fmtNum(season.area)} m²</strong></div>
-      </div>`:''}
+      </div>` : ''}
       <footer>Pilih musim aktif untuk modul analisis yang akurat.</footer>`;
     container.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.go));
-    container.querySelectorAll('[data-activate]').forEach(b=>b.onclick = ()=> {
+    container.querySelectorAll('[data-activate]').forEach(b=>b.onclick = async()=>{
+      const target=await getOne('seasons',b.dataset.activate);
+      if(!target||target.status==='diarsipkan'||target.archivedAt) return toast('Musim arsip tidak dapat diaktifkan kembali.');
       Prefs.set('activeSeasonId', b.dataset.activate); App.updateHeader(); Router.render(); toast('Musim aktif diganti');
     });
+    container.querySelectorAll('[data-archive-season]').forEach(b=>b.onclick=event=>{event.preventDefault();event.stopPropagation();b.closest('details')?.removeAttribute('open');App.finishSeason(b.dataset.archiveSeason);});
 
     // Semua tombol pengelolaan lahan dan musim dipasang setelah daftar dirender.
     const landToggle=container.querySelector('#land-toggle');
@@ -328,6 +612,8 @@ const App = {
       const land = (await getAll('lands')).find(row => String(row.id) === String(landId));
       if(!land) throw new Error('Data lahan tidak ditemukan.');
       const linked = (await getAll('seasons')).filter(row => String(row.landId) === String(land.id));
+      const archivedLinked=linked.filter(row=>row.status==='diarsipkan'||row.archivedAt);
+      if(archivedLinked.length) throw new Error('Lahan masih memiliki '+archivedLinked.length+' arsip musim tanam. Hapus arsip tersebut secara terpisah dari menu Riwayat Musim Tanam sebelum menghapus lahan.');
       const seasonNames = linked.map(row => row.name || row.commodityName || 'Tanpa nama').join(', ');
       const detail = linked.length
         ? ` Lahan ini memiliki ${linked.length} musim (${seasonNames}). Seluruh musim dan catatan budidaya yang terkait akan ikut dihapus.`
@@ -337,7 +623,7 @@ const App = {
           const result = await deleteLandCascade(land.id);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           const activeId = Prefs.get('activeSeasonId', null);
-          const remaining = await getAll('seasons');
+          const remaining = (await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
           const activeStillExists = activeId !== null && remaining.some(row => String(row.id) === String(activeId));
           if(!activeStillExists) {
             if(remaining.length) Prefs.set('activeSeasonId', remaining[0].id);
@@ -351,6 +637,24 @@ const App = {
     }catch(err){ console.error(err); toast('Gagal memeriksa lahan: '+(err.message||err)); }
   },
 
+  async finishSeason(seasonId){
+    const season=await getOne('seasons',seasonId);
+    if(!season) return toast('Musim tanam tidak ditemukan.');
+    if(season.status==='diarsipkan'||season.archivedAt) return toast('Musim ini sudah diarsipkan.');
+    confirmDialog(`Akhiri musim tanam "${season.name||season.commodityName||'Tanpa nama'}"? Setelah diarsipkan, seluruh data menjadi baca-saja dan musim tidak dapat diaktifkan kembali. Anda tetap dapat melihat atau menghapus arsip.`,async()=>{
+      try{
+        await archiveSeason(season.id);
+        if(String(Prefs.get('activeSeasonId',null))===String(season.id)){
+          const remaining=(await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
+          if(remaining.length) Prefs.set('activeSeasonId',remaining[0].id); else Prefs.del('activeSeasonId');
+        }
+        if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+        toast('Musim berhasil diarsipkan sebagai baca-saja.');
+        await App.updateHeader(); await Router.render();
+      }catch(error){console.error(error);toast(error.message||'Gagal mengarsipkan musim.');}
+    });
+  },
+
   async deleteSeason(seasonId){
     try{
       const season = (await getAll('seasons')).find(row => String(row.id) === String(seasonId));
@@ -360,13 +664,14 @@ const App = {
           await deleteSeasonCascade(season.id);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
           if(String(Prefs.get('activeSeasonId', null)) === String(season.id)) {
-            const remaining = await getAll('seasons');
+            const remaining = (await getAll('seasons')).filter(row=>row.status!=='diarsipkan'&&!row.archivedAt);
             if(remaining.length) Prefs.set('activeSeasonId', remaining[0].id);
             else Prefs.del('activeSeasonId');
           }
           toast('Musim tanam dan seluruh catatan terkait berhasil dihapus');
           await App.updateHeader();
-          await Router.render();
+          if(Router.current==='season-history') await Router.go('season-history');
+          else await Router.render();
         }catch(err){ console.error(err); toast('Penghapusan musim gagal: '+(err.message||err)); }
       });
     }catch(err){ console.error(err); toast('Gagal memeriksa musim: '+(err.message||err)); }
@@ -603,9 +908,9 @@ const App = {
       row.dataset.ppmRow = String(id);
       row.style.cssText = 'align-items:end; gap:8px; margin-bottom:8px';
       row.innerHTML = `
-        <div class="field" style="flex:2"><label>Produk pupuk</label><select data-ppm-product>${productOptions()}</select></div>
-        <div class="field" style="flex:1"><label>Berat (gram)</label><input data-ppm-grams type="number" min="0.01" step="0.01" value="${values.grams ?? 5}"></div>
-        <button type="button" class="btn small danger" data-ppm-remove aria-label="Hapus produk">✕</button>`;
+        <div class="field" style="flex:2"><label>Produk pupuk</label><select data-ppm-product data-fertilizer-picker>${productOptions()}</select></div>
+        <div class="field" style="flex:1"><label>Berat</label><div class="nutrition-input-unit"><input data-ppm-grams type="number" min="0.01" step="0.01" value="${values.grams ?? 5}"><span>g</span></div></div>
+        <button type="button" class="btn small nutrition-trash" data-ppm-remove aria-label="Hapus produk" title="Hapus produk">▤</button>`;
       row.querySelector('[data-ppm-product]').value = values.fertilizerId ? String(values.fertilizerId) : '';
       row.querySelector('[data-ppm-remove]').onclick = () => {
         if(container.querySelectorAll('.ppm-product-row').length <= 1) return toast('Minimal harus ada satu produk pupuk');
@@ -621,9 +926,9 @@ const App = {
         <p class="muted tiny">Pilih satu atau beberapa pupuk dari Master Data. Masukkan berat masing-masing produk; sistem menjumlahkan kontribusi unsur dari seluruh pupuk.</p>
         ${ferts.length ? `
           <div id="ppm-products"></div>
-          <button type="button" class="btn secondary" id="ppm-add">+ Tambah Produk</button>
+          <button type="button" class="btn nutrition-add" id="ppm-add">+ Tambah Produk</button>
           <div class="field" style="margin-top:12px"><label>Volume air (liter)</label><input id="ppm-l" type="number" min="0.01" step="0.1" value="1"></div>
-          <button class="btn" id="ppm-go">Hitung Total PPM</button>
+          <button class="btn nutrition-cta" id="ppm-go">Hitung Total PPM</button>
           <div id="ppm-out"></div>
         ` : '<div class="notice">Belum ada produk pupuk di Master Data. Tambahkan produk melalui Master Data → Pupuk.</div>'}
       </div>`;
@@ -644,8 +949,30 @@ const App = {
       catch(err){ return toast(err.message || 'Perhitungan PPM gagal'); }
       const nutrientLabels = ['N','P','K','Ca','Mg','S','Fe','Mn','Zn','Cu','B','Mo'];
       const incompatibilities = NutritionEngine.checkIncompatibility(result.products.map(p=>p.name));
+      // Sederhanakan rasio berat dengan toleransi pembulatan input 0,01 g.
+      // Contoh 285,71 : 142,86 : 35,71 : 35,71 dikenali sebagai 8 : 4 : 1 : 1.
+      const ratioWeights = result.products.map(p=>Number(p.grams));
+      const gcd = (a,b) => b ? gcd(b,a%b) : a;
+      const lcm = (a,b) => Math.abs(a*b)/gcd(a,b);
+      const smallestWeight = Math.min(...ratioWeights);
+      const rationalParts = ratioWeights.map(weight=>{
+        const normalized = weight/smallestWeight;
+        let best = {numerator:Math.round(normalized),denominator:1,error:Infinity};
+        for(let denominator=1;denominator<=100;denominator++){
+          const numerator=Math.max(1,Math.round(normalized*denominator));
+          const error=Math.abs(normalized-numerator/denominator);
+          if(error<best.error) best={numerator,denominator,error};
+          if(error<=0.005) return {numerator,denominator};
+        }
+        return best;
+      });
+      const commonDenominator = rationalParts.reduce((value,part)=>lcm(value,part.denominator),1);
+      const integerParts = rationalParts.map(part=>part.numerator*(commonDenominator/part.denominator));
+      const ratioDivisor = integerParts.reduce((value,weight)=>gcd(value,weight),0) || 1;
+      const mixtureRatio = integerParts.map(weight=>String(weight/ratioDivisor)).join(' : ');
+      const ratioProductNames = result.products.map(p=>p.name).join(' : ');
       $('#ppm-out').innerHTML = `
-        <div class="green-notice notice">Total ${fmtNum(result.totalGrams,2)} g dalam ${fmtNum(liters,2)} L = ${fmtNum(result.gramsPerLiter,2)} g/L</div>
+        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small><small class="nutrition-summary-ratio" style="margin-top:6px;padding-top:6px;border-top:1px solid #cfe4d4;line-height:1.5"><b>Rasio pupuk: ${mixtureRatio}</b><br>${esc(ratioProductNames)}</small></div>
         <h4>Komposisi campuran</h4>
         ${result.products.map(p=>`<div class="list-row"><span>${esc(p.name)}</span><strong>${fmtNum(p.grams,2)} g</strong></div>`).join('')}
         <h4 style="margin-top:12px">Kontribusi PPM setiap produk (unsur murni)</h4>
@@ -675,9 +1002,9 @@ const App = {
         <p class="muted tiny">Masukkan target PPM bahan aktif dan volume air. Aplikasi menghitung otomatis kebutuhan ml produk berdasarkan konsentrasi yang tersimpan di Master Data → ZPT.</p>
         ${zpts.length?`
           <div id="ppm-zpt-products"></div>
-          <button type="button" class="btn secondary" id="ppm-zpt-add">+ Tambah Produk ZPT</button>
-          <div class="field" style="margin-top:12px"><label>Volume air (ml)</label><input id="ppm-zpt-volume" type="number" min="0.01" step="any" value="200"></div>
-          <button type="button" class="btn" id="ppm-zpt-go">Hitung Kebutuhan ZPT</button>
+          <button type="button" class="btn nutrition-add" id="ppm-zpt-add">+ Tambah Produk ZPT</button>
+          <div class="field" style="margin-top:12px"><label>Volume air</label><div class="nutrition-input-unit"><input id="ppm-zpt-volume" type="number" min="0.01" step="any" value="200"><span>ml</span></div></div>
+          <button type="button" class="btn nutrition-cta" id="ppm-zpt-go">Hitung Kebutuhan ZPT</button>
           <div id="ppm-zpt-out"></div>
         `:'<div class="notice">Belum ada produk ZPT di Master Data. Tambahkan melalui Master Data → ZPT.</div>'}
       </div>`;
@@ -688,9 +1015,9 @@ const App = {
       row.className='field-row ppm-zpt-product-row';
       row.style.cssText='margin-bottom:8px';
       row.innerHTML=`
-        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product><option value="">— Pilih ZPT —</option>${zpts.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
-        <div class="field" style="flex:1"><label>Target (ppm)</label><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"></div>
-        <button type="button" class="btn small danger" data-zpt-remove aria-label="Hapus ZPT">✕</button>`;
+        <div class="field" style="flex:2"><label>Produk ZPT</label><select data-zpt-product data-zpt-picker><option value="">Pilih ZPT</option>${zpts.map(z=>`<option value="${esc(z.id)}" data-zpt-name="${esc(z.name)}" data-zpt-concentration="${esc(z.concentration||'')}">${esc(z.name)} (${esc(z.concentration||'konsentrasi belum dicatat')})</option>`).join('')}</select></div>
+        <div class="field" style="flex:1"><label>Target</label><div class="nutrition-input-unit"><input data-zpt-target type="number" min="0.0001" step="any" value="${defaults.target??10}"><span>ppm</span></div></div>
+        <button type="button" class="btn small nutrition-trash" data-zpt-remove aria-label="Hapus ZPT" title="Hapus ZPT">▤</button>`;
       row.querySelector('[data-zpt-product]').value=defaults.zptId?String(defaults.zptId):'';
       row.querySelector('[data-zpt-remove]').onclick=()=>{if(list.children.length<=1)return toast('Minimal satu produk ZPT harus dipilih.');row.remove();};
       list.appendChild(row);
@@ -708,12 +1035,12 @@ const App = {
       let result;try{result=NutritionEngine.zptFromTargetPpm(items,volumeMl);}catch(error){return toast(error.message||'Perhitungan PPM ZPT gagal.');}
       const out=container.querySelector('#ppm-zpt-out');
       out.innerHTML=`
-        <div class="notice green-notice">Total kebutuhan produk: <strong>${fmtNum(result.totalProductMl,4)} ml</strong> untuk ${fmtNum(volumeMl,2)} ml air.</div>
+        <div class="notice green-notice nutrition-summary"><span>Total kebutuhan produk</span><strong>${fmtNum(result.totalProductMl,4)} ml</strong><small>Untuk ${fmtNum(volumeMl,2)} ml air</small></div>
         <h4>Rincian kebutuhan setiap produk</h4>
-        <div class="table-wrap"><table><thead><tr><th>Produk</th><th>Bahan aktif</th><th>Konsentrasi stok</th><th>Target</th><th>Kebutuhan produk</th></tr></thead><tbody>${result.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.activeIngredient)}</td><td>${fmtNum(p.concentrationValue,4)} ${esc(p.concentrationUnit)}</td><td>${fmtNum(p.targetPpm,4)} ppm</td><td><strong>${fmtNum(p.requiredMl,4)} ml</strong></td></tr>`).join('')}</tbody></table></div>
-        <div class="notice">Contoh pembacaan: konsentrasi stok 1.000 ppm, target 10 ppm, volume 200 ml → kebutuhan produk 2 ml.</div>
-        <p class="tiny muted">${esc(result.note)}</p>
-        ${season?'<button type="button" class="btn secondary" id="ppm-zpt-save-history">Simpan Riwayat ZPT</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
+        <div class="zpt-result-list">${result.products.map(p=>`<article class="zpt-result-card"><strong>${esc(p.name)}</strong><small>${esc(p.activeIngredient)} · Stok ${fmtNum(p.concentrationValue,4)} ${esc(p.concentrationUnit)} · Target ${fmtNum(p.targetPpm,4)} ppm</small><b>${fmtNum(p.requiredMl,4)} ml</b></article>`).join('')}</div>
+        <div class="nutrition-example">💡 Contoh: konsentrasi stok 1.000 ppm, target 10 ppm, volume 200 ml → kebutuhan produk 2 ml.</div>
+        <details class="nutrition-help"><summary><span>ⓘ</span> Catatan perhitungan</summary><div class="nutrition-help-body"><p>${esc(result.note)}</p></div></details>
+        ${season?'<button type="button" class="btn nutrition-save" id="ppm-zpt-save-history">▣ Simpan Riwayat ZPT</button>':'<p class="tiny muted">Pilih musim aktif untuk menyimpan riwayat.</p>'}`;
       if(season)out.querySelector('#ppm-zpt-save-history').onclick=async()=>{
         try{await NutritionEngine.saveHistory(season.id,{type:'ppm-zpt-target',volumeMl,products:result.products,result});toast('Riwayat PPM ZPT disimpan.');}
         catch(error){toast('Gagal menyimpan riwayat ZPT: '+(error.message||error));}
@@ -750,8 +1077,7 @@ const App = {
     $('#ab-go').onclick = async ()=>{
       const volA = num($('#ab-vol-a').value), volB = num($('#ab-vol-b').value), dilution = num($('#ab-dilution').value);
       const tN = num($('#ab-n').value), tP = num($('#ab-p').value), tK = num($('#ab-k').value);
-      const nA = num($('#ab-na').value), pA = num($('#ab-pa').value), kA = num($('#ab-ka').value);
-      const nB = num($('#ab-nb').value), pB = num($('#ab-pb').value), kB = num($('#ab-kb').value);
+      const nA = num($('#ab-na').value), pA = num($('#ab-pa').value), kA = num($('#ab-ka').value);      const nB = num($('#ab-nb').value), pB = num($('#ab-pb').value), kB = num($('#ab-kb').value);
       if(volA<=0 || volB<=0 || dilution<=0 || [tN,tP,tK,nA,pA,kA,nB,pB,kB].some(x=>x<0)) return toast('Volume stok dan faktor pengenceran harus > 0; nilai lain tidak boleh negatif');
       try {
         const r = NutritionEngine.abMix({stockVolumeA_L:volA,stockVolumeB_L:volB,dilutionFactor:dilution,targetPpmN:tN,targetPpmP:tP,targetPpmK:tK,
@@ -815,7 +1141,7 @@ const App = {
   async renderNutHistory(container, season){
     if(!season){ container.innerHTML = '<div class="notice">Pilih musim dulu.</div>'; return; }
     const list=sortBy(await NutritionEngine.history(season.id),'createdAt',-1);
-    const labels={'ppm-mixture':'Kalkulator PPM','multi-product-formula':'Multi-Produk','abmix-multi-product':'AB Mix Pro'};
+    const labels={'ppm-mixture':'Kalkulator PPM','ppm-zpt-target':'Kalkulator PPM ZPT','multi-product-formula':'Multi-Produk','abmix-multi-product':'AB Mix Pro'};
     const detail=h=>{
       const products=(h.products||[]).map(p=>`<div class="list-row"><span>${esc(p.name||p.product||'Produk')}${p.stock?` <small>Stok ${esc(p.stock)}</small>`:''}</span><strong>${fmtNum(p.grams??p.dose,3)} ${esc(p.unit||'g')}</strong></div>`).join('');
       const target=h.target||h.result?.target||{},actual=h.result?.actual||h.result?.nutrients||{};
@@ -823,14 +1149,16 @@ const App = {
       return `<div class="card" style="margin-top:8px"><h4>Detail ${esc(labels[h.type]||h.type||'Nutrisi')}</h4>${h.liters?`<div class="list-row"><span>Volume larutan</span><strong>${fmtNum(h.liters,2)} L</strong></div>`:''}${h.stockVolumeA_L?`<div class="list-row"><span>Volume stok A/B</span><strong>${fmtNum(h.stockVolumeA_L,2)} / ${fmtNum(h.stockVolumeB_L,2)} L</strong></div><div class="list-row"><span>Pengenceran</span><strong>1:${fmtNum(h.dilutionFactor,0)}</strong></div>`:''}${products||'<p class="muted tiny">Rincian produk tidak tersedia pada data ini.</p>'}${ppm}<p class="tiny muted">Disimpan: ${new Date(h.createdAt).toLocaleString('id-ID')}</p></div>`;
     };
     container.innerHTML=`<div class="card"><h3>Riwayat Perhitungan Nutrisi</h3>
-      ${list.length?list.map(h=>`<div class="list-row"><div><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>${new Date(h.createdAt).toLocaleString('id-ID')}</small></div><div class="btn-row"><button type="button" class="btn small secondary" data-history-open="${esc(h.id)}">Buka Detail</button><button type="button" class="btn small danger" data-history-delete="${esc(h.id)}">Hapus</button></div></div><div data-history-detail="${esc(h.id)}" hidden></div>`).join(''):'<div class="empty">Belum ada riwayat tersimpan.</div>'}
+      ${list.length?list.map(h=>`<article class="history-row" data-history-row="${esc(h.id)}" data-history-type="${esc(h.type)}"><button type="button" class="history-open" data-history-open="${esc(h.id)}"><span class="history-icon ${h.type==='abmix-multi-product'?'is-orange':''}">${h.type==='abmix-multi-product'?'⚗':h.type==='ppm-zpt-target'?'💧':h.type==='multi-product-formula'?'🧪':'▦'}</span><span class="history-copy"><strong>${esc(labels[h.type]||h.type||'Nutrisi')}</strong><small>▦ ${new Date(h.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${new Date(h.createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small><small class="history-summary">${h.liters?`Volume: ${fmtNum(h.liters,2)} L`:h.volumeMl?`Volume: ${fmtNum(h.volumeMl,1)} ml`:h.type==='abmix-multi-product'?'Formula Stok A/B':'Ringkasan perhitungan nutrisi'}</small></span><span class="history-chevron">›</span></button><button type="button" class="history-delete" data-history-delete="${esc(h.id)}" aria-label="Hapus riwayat">▤</button><div data-history-detail="${esc(h.id)}" hidden></div></article>`).join(''):'<div class="history-empty"><div class="history-empty-icon">▤</div><strong>Belum ada riwayat perhitungan</strong><p>Yuk, mulai hitung nutrisi pertamamu!</p><button type="button" class="btn nutrition-cta" id="history-start">Buka Kalkulator PPM</button></div>'}
     </div>`;
+    container.querySelector('#history-start')?.addEventListener('click',()=>container.querySelector('[data-tab="ppm"]')?.click());
     container.querySelectorAll('[data-history-open]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.historyOpen,box=[...container.querySelectorAll('[data-history-detail]')].find(el=>el.dataset.historyDetail===id),record=list.find(h=>String(h.id)===String(id));
       if(!box||!record)return;
-      if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.textContent='Tutup Detail';}
-      else{box.hidden=true;box.innerHTML='';btn.textContent='Buka Detail';}
+      if(box.hidden){box.innerHTML=detail(record);box.hidden=false;btn.setAttribute('aria-expanded','true');}
+      else{box.hidden=true;box.innerHTML='';btn.setAttribute('aria-expanded','false');}
     });
+    container.querySelectorAll('[data-history-row]').forEach(row=>row.addEventListener('click',e=>{if(e.target.closest('[data-history-delete]'))return;if(!e.target.closest('[data-history-open]'))row.querySelector('[data-history-open]')?.click();}));
     container.querySelectorAll('[data-history-delete]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.historyDelete;
       const record=list.find(h=>String(h.id)===String(id));
@@ -862,73 +1190,63 @@ const App = {
         <button class="btn" id="act-add">+ Manual</button>
         <button class="btn secondary" id="act-gen" ${sops.length?'':'disabled'}>Generate dari SOP</button>
       </div>
-      <div class="tabs">
-        <button data-f="all" class="active">Semua</button>
-        <button data-f="terjadwal">Terjadwal</button>
-        <button data-f="hariini">Hari ini</button>
-        <button data-f="terlambat">Terlambat</button>
-        <button data-f="selesai">Selesai</button>
+      <div class="tabs activity-tabs">
+        <button data-f="all" class="active">Semua <span class="activity-tab-count">${acts.length}</span></button>
+        <button data-f="terjadwal">Terjadwal <span class="activity-tab-count">${acts.filter(a=>a.status==='terjadwal').length}</span></button>
+        <button data-f="hariini">Hari ini <span class="activity-tab-count">${acts.filter(a=>a.status==='hariini').length}</span></button>
+        <button data-f="terlambat">Terlambat <span class="activity-tab-count">${acts.filter(a=>a.status==='terlambat').length}</span></button>
+        <button data-f="selesai">Selesai <span class="activity-tab-count">${acts.filter(a=>a.status==='selesai').length}</span></button>
       </div>
       <div id="act-list"></div>`;
     const formatFertilizerDetail = (a) => {
-      if(!a.dose && !a.waterVolume) return '';
-      const rows=[];
-      if(a.source==='recipe' || a.source==='sop' || a.source==='nutrition-formulator'){
-        (Array.isArray(a.products)?a.products:[]).forEach(product=>{
-          const ingredients=product.recipeSnapshot?.items;
-          if(Array.isArray(ingredients) && ingredients.length){
-            ingredients.forEach(item=>{
-              const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
-              rows.push({name:item.name,grams});
-            });
-          }else if(product.name){
-            const grams=Number(product.gramsTotal)>0?product.gramsTotal:product.plannedGrams;
-            if(Number(grams)>0) rows.push({name:product.name,grams});
-          }
-        });
-        if(!rows.length && a.mixedRecipeSnapshot?.items?.length){
-          a.mixedRecipeSnapshot.items.forEach(item=>{
-            const grams=Number(item.gramsTotal)>0?item.gramsTotal:item.plannedGrams;
-            rows.push({name:item.name,grams});
-          });
-        }
-        if(!rows.length && a.dose){
-          a.dose.split(/\\s*[|;,]\\s*/).forEach(part=>{
-            const match=part.match(/^(.+?):\\s*([\\d.,]+)\\s*g(?:\\s|$)/i);
-            if(match) rows.push({name:match[1].trim(),grams:match[2]});
-          });
-        }
-      }
-      const validRows=rows.filter(item=>Number(String(item.grams??'').replace(',','.'))>0);
-      const list=validRows.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;margin:7px 0 5px;font-size:12px;line-height:1.45">${validRows.map(item=>`<span style="color:var(--green);font-weight:600;overflow-wrap:anywhere">${esc(item.name)}</span><strong style="color:var(--blue,#2476b8);text-align:right;white-space:nowrap">${fmtNum(item.grams,2)} g</strong>`).join('')}</div>` : (a.dose ? `<div class="tiny muted" style="margin-top:5px">${esc(a.dose)}</div>` : '');
-      const water=a.waterVolume ? `<div class="tiny muted" style="margin-top:4px">${esc(a.waterVolume)}</div>` : '';
+      const hasSprayDetails=(Array.isArray(a.sprayRecipes)&&a.sprayRecipes.length>0)||(Array.isArray(a.products)&&a.products.some(product=>product?.sprayRecipeSnapshot?.items?.length));
+      if(!a.dose && !a.waterVolume && !hasSprayDetails) return '';
+      const isSpray=a.type==='Penyemprotan'||a.appType==='Semprot'||a.sprayRecipeSnapshot||(Array.isArray(a.sprayRecipes)&&a.sprayRecipes.length>0);
+      const rows=isSpray?activitySprayRows(a):activityFertilizerRows(a,season?.population||0);
+      const list=rows.length
+        ? `<ul class="activity-material-list">${rows.map(item=>`<li class="activity-material-row"><span>${esc(item.name)}</span><strong>${isSpray?`${fmtNum(item.quantity,3)} ${esc(item.unit)}`:`${fmtNum(item.grams,2)} g`}</strong></li>`).join('')}</ul>`
+        : (a.dose ? `<div class="activity-material-text">${esc(a.dose)}</div>` : '');
+      const nestedWater=a.sprayRecipeSnapshot?.waterVolumeL??a.sprayRecipes?.[0]?.waterVolumeL??(Array.isArray(a.products)?a.products.find(product=>product?.sprayRecipeSnapshot?.waterVolumeL)?.sprayRecipeSnapshot.waterVolumeL:null);
+      const rawWater=String(a.waterVolume||(nestedWater?`${fmtNum(nestedWater,2)} L`:'')).replace(/^volume air\\s*:?\\s*/i,'').replace(/\\s+air$/i,'').trim();
+      const water=rawWater ? `<div class="activity-water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 11a6 6 0 1 1-12 0c0-4.8 6-11 6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Volume air: ${esc(rawWater)}</span></div>` : '';
       return list+water;
     };
     const renderList = (f='all')=>{
       const filtered = acts.filter(a=>f==='all' || a.status===f);
+      const statusLabel = status => ({selesai:'Selesai',terjadwal:'Terjadwal',hariini:'Hari ini',terlambat:'Terlambat'}[status]||status);
+      const statusIcon = status => status==='selesai'?'✓':(status==='terlambat'?'!':'◷');
       $('#act-list').innerHTML = filtered.length ? filtered.map(a=>`
-        <div class="card" style="padding:12px">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-            <div style="flex:1">
-              <strong style="display:block;font-size:13px">${esc(a.title)}</strong>
-              <small class="muted">${esc(a.type)} · ${fmtDate(a.date)} · ${CropEngine.ageLabel(season)} ${a.hst}</small>
-              ${a.productName||a.dose||a.waterVolume ? formatFertilizerDetail(a) : ''}
-              ${a.realization ? `<div class="tiny muted" style="margin-top:4px">Realisasi: ${a.realization.inventoryUsages?.length||0} item stok · Biaya ${rupiah(a.realization.totalCost||0)}${a.realization.materialCost?` · Bahan ${rupiah(a.realization.materialCost)}`:''}</div>`:''}
-              <span class="badge ${a.status}">${esc(a.status)}</span>
-              ${a.source==='sop'?'<span class="badge terjadwal" style="margin-left:4px">dari SOP</span>':''}
+        <article class="card activity-card" data-status="${esc(a.status)}">
+          <div class="activity-card-head">
+            <div class="activity-card-heading">
+              <div class="activity-title-row">
+                <strong class="activity-title">${esc(a.title)}</strong>
+                <span class="badge activity-status ${esc(a.status)}"><span aria-hidden="true">${statusIcon(a.status)}</span> ${esc(statusLabel(a.status))}</span>
+              </div>
+              <div class="activity-meta">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${fmtDate(a.date)}</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 5c-5 0-7-3-7-7 5 0 7 3 7 7Zm0-3c0-5 3-7 7-7 0 5-2 7-7 7Z"/></svg>${CropEngine.ageLabel(season)} ${a.hst}</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 8 5 14a6 6 0 0 0 6 6c6 0 9-6 9-16Z"/><path d="M4 21c3-5 7-8 12-11"/></svg>${esc(a.type)}</span>
+                <div class="activity-meta-tools">
+                  ${a.source==='sop'?'<span class="badge activity-source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg> Dari SOP</span>':''}
+                  <button class="activity-delete" type="button" data-del="${a.id}" aria-label="Hapus kegiatan" title="Hapus kegiatan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button>
+                </div>
+              </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:4px">
-              ${a.status!=='selesai'?`<button class="btn small" data-real="${a.id}">Realisasi</button>`:''}
-              <button class="btn small danger" data-del="${a.id}">✕</button>
-            </div>
+            <div class="activity-card-tools"></div>
           </div>
-          ${a.note?`<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:'' }
-        </div>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
+          ${a.productName||a.dose||a.waterVolume ? `<div class="activity-details">${formatFertilizerDetail(a)}</div>` : ''}
+          ${a.realization ? `<div class="activity-realization-meta"><span>📦 <strong>${a.realization.inventoryUsages?.length||0}</strong> item stok digunakan</span></div>`:''}
+          <div class="activity-card-foot">
+            ${a.status!=='selesai'? `<button class="btn small activity-realize" data-real="${a.id}"><span aria-hidden="true">✓</span> Realisasi</button>`:''}
+          </div>
+          ${a.note? `<details class="activity-note"><summary>Catatan / estimasi</summary><div class="activity-note-body tiny muted">${esc(a.note)}</div></details>`:''}
+        </article>`).join('') : '<div class="empty">Tidak ada kegiatan pada filter ini.</div>';
       container.querySelectorAll('[data-real]').forEach(b=>b.onclick = ()=> App.realizeActivity(b.dataset.real, season));
-      container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan dan biaya realisasi terkait ikut dihapus.', async ()=>{
+      container.querySelectorAll('[data-del]').forEach(b=>b.onclick = ()=> confirmDialog('Hapus kegiatan? Jika sudah direalisasikan, stok inventory akan dikembalikan.', async ()=>{
         try{ await deleteActivityCascade(b.dataset.del);
           if(window.ActivityNotifications) await ActivityNotifications.reconcile();
-          toast('Kegiatan dihapus; stok dan biaya realisasi disesuaikan'); Router.render(); }
+          toast('Kegiatan dihapus; stok inventory disesuaikan'); Router.render(); }
         catch(error){ console.error(error); toast(error.message||'Gagal menghapus kegiatan'); }
       }));
     };
@@ -1062,9 +1380,24 @@ checkTypeVisibility();
         b.querySelector('#gen-go').onclick = async ()=>{
           const sopId = b.querySelector('#gen-sop').value;
           if(!sopId) return toast('Pilih SOP');
-          const added = await SopEngine.generateSchedule(season.id, sopId);
-          if(window.ActivityNotifications) await ActivityNotifications.reconcile();
-          close(); toast(`${added.length} jadwal dibuat`); Router.render();
+          const button=b.querySelector('#gen-go');
+          if(button.disabled) return;
+          button.disabled=true;
+          try{
+            const added = await SopEngine.generateSchedule(season.id, sopId);
+            if(window.ActivityNotifications) await ActivityNotifications.reconcile();
+            close();
+            if(added.length){
+              toast(`${added.length} jadwal berhasil dibuat`);
+            }else{
+              toast('Tidak ada jadwal baru. Semua kegiatan dari SOP ini mungkin sudah pernah dibuat.');
+            }
+            Router.render();
+          }catch(error){
+            console.error('Generate jadwal dari SOP gagal:',error);
+            toast('Generate gagal: '+(error?.message||'Terjadi kesalahan saat membuat jadwal.'));
+            button.disabled=false;
+          }
         };
       });
   },
@@ -1080,17 +1413,28 @@ checkTypeVisibility();
     const addRecipeItems=(recipeSnapshot, recipeLabel='Resep campuran')=>{
       (recipeSnapshot?.items||[]).forEach(item=>planned.push({
         name:item.name||'Bahan resep', productName:item.name||recipeLabel,
-        fertId:item.fertId??null, productId:item.productId||(item.fertId!==null&&item.fertId!==undefined?ProductMapping.key('fertilizer',item.fertId):''), plannedGrams:num(item.gramsTotal),
+        fertId:item.fertId??null, productId:item.productId||(item.fertId!==null&&item.fertId!==undefined?ProductMapping.key('fertilizer',item.fertId):''), plannedGrams:plannedFertilizerGrams(item,Number(recipeSnapshot.population)>0?recipeSnapshot.population:season?.population||0),
         dose:item.gramsPerPlant?`${fmtNum(item.gramsPerPlant,3)} g/tanaman`:''
+      }));
+    };
+    const addSprayRecipeItems=(snapshot,recipeLabel='Resep penyemprotan')=>{
+      (snapshot?.items||[]).forEach(item=>planned.push({
+        name:item.name||recipeLabel,productName:item.name||recipeLabel,
+        productId:item.productId||'',plannedQuantity:num(item.requiredQuantity),
+        plannedUnit:item.requiredUnit||'',plannedGrams:null,
+        dose:`${fmtNum(item.dosePerLiter,3)} ${item.doseUnit} · total ${fmtNum(item.requiredQuantity,3)} ${item.requiredUnit}`
       }));
     };
     if(Array.isArray(act.products) && act.products.length){
       act.products.forEach(product=>{
         if(product.recipeSnapshot?.items?.length) addRecipeItems(product.recipeSnapshot,product.name);
-        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:num(product.gramsTotal)>0?num(product.gramsTotal):null,dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
+        else if(product.sprayRecipeSnapshot?.items?.length) addSprayRecipeItems(product.sprayRecipeSnapshot,product.name);
+        else planned.push({name:product.name||'Produk kegiatan',productName:product.name||'',fertId:product.fertId??null,productId:product.productId||'',plannedGrams:plannedFertilizerGrams(product,season?.population||0)>0?plannedFertilizerGrams(product,season?.population||0):null,plannedQuantity:num(product.requiredQuantity)>0?num(product.requiredQuantity):null,plannedUnit:product.requiredUnit||'',dose:product.dose||(num(product.gramsPerPlant)>0?`${fmtNum(product.gramsPerPlant,3)} g/tanaman`: '')});
       });
     }else if(act.mixedRecipeSnapshot?.items?.length){
       addRecipeItems(act.mixedRecipeSnapshot,act.mixedRecipeSnapshot.recipeName||'Resep campuran');
+    }else if(act.sprayRecipeSnapshot?.items?.length){
+      addSprayRecipeItems(act.sprayRecipeSnapshot,act.sprayRecipeSnapshot.recipeName||'Resep penyemprotan');
     }else if(act.productName){
       planned.push({name:act.productName,productName:act.productName,plannedGrams:null,dose:act.dose||''});
     }
@@ -1098,6 +1442,9 @@ checkTypeVisibility();
     const unitForGrams=(grams, unit)=>{
       const u=String(unit||'').trim().toLowerCase();
       try{return UnitConversion.convert(grams,'g',u);}catch(_){return '';}
+    };
+    const unitForAmount=(amount,fromUnit,toUnit)=>{
+      try{return UnitConversion.convert(amount,fromUnit,toUnit);}catch(_){return '';}
     };
     const matchInventory=product=>{
       const key=product.productId||(product.fertId!==null&&product.fertId!==undefined?ProductMapping.key('fertilizer',product.fertId):'');
@@ -1110,13 +1457,13 @@ checkTypeVisibility();
     const rowHTML=(product,index)=>{
       const matched=matchInventory(product);
       const selected=matched?String(matched.id):'';
-      const suggested=matched && num(product.plannedGrams)>0 ? unitForGrams(num(product.plannedGrams),matched.unit) : '';
-      return `<div class="card" data-real-row style="padding:10px;margin:8px 0;border:1px solid var(--border,#ddd)">
+      const suggested=matched && num(product.plannedQuantity)>0 ? unitForAmount(num(product.plannedQuantity),product.plannedUnit,matched.unit) : (matched && num(product.plannedGrams)>0 ? unitForGrams(num(product.plannedGrams),matched.unit) : '');
+      return `<div class="card" data-real-row data-planned-index="${index}" style="padding:10px;margin:8px 0;border:1px solid var(--border,#ddd)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
           <strong>${esc(product.name||'Pemakaian bahan')}</strong>
           <button type="button" class="btn small danger" data-remove-usage>Hapus</button>
         </div>
-        ${product.dose?`<small class="muted">Rencana: ${esc(product.dose)}${num(product.plannedGrams)>0?` · Total resep ${fmtNum(product.plannedGrams,2)} g`:''}</small>`:''}
+        ${product.dose?`<small class="muted">Rencana: ${esc(product.dose)}${num(product.plannedQuantity)>0?` · Total resep ${fmtNum(product.plannedQuantity,3)} ${esc(product.plannedUnit)}`:(num(product.plannedGrams)>0?` · Total resep ${fmtNum(product.plannedGrams,2)} g`: '')}</small>`:''}
         ${!matched?'<div class="tiny muted" style="margin:4px 0;color:#a65b00">Belum ada pemetaan ID otomatis. Pilih barang Inventory secara manual.</div>':''}
         <div class="field"><label>Hubungkan dengan barang inventory</label>
           <select data-usage-inv><option value="">— Tidak mengurangi stok —</option>
@@ -1127,42 +1474,23 @@ checkTypeVisibility();
           <div class="field"><label>Jumlah aktual dipakai</label><input data-usage-qty type="number" min="0" step="0.0001" value="${suggested!==''?esc(suggested):''}" placeholder="0"></div>
           <div class="field"><label>Satuan stok (otomatis)</label><input data-usage-unit value="${matched?esc(matched.unit):''}" readonly placeholder="Pilih inventory"></div>
         </div>
-        <small class="muted" data-usage-cost>Estimasi biaya: Rp0</small>
+        <small class="tiny" data-usage-unit-warning style="display:block;color:#b45309"></small>
       </div>`;
     };
     let rows=planned.length?planned.map(rowHTML).join(''):rowHTML({name:'Pemakaian bahan tambahan',productName:'',plannedGrams:null},0);
     modal('Realisasi Kegiatan', `
       <h3>${esc(act.title)}</h3>
-      <p class="subtitle">Catat pemakaian aktual. Stok, transaksi inventory, dan biaya produksi akan diperbarui bersama dalam satu transaksi.</p>
+      <p class="subtitle">Catat pemakaian aktual. Stok dan riwayat pergerakan inventory diperbarui bersama dalam satu transaksi. Biaya dicatat terpisah melalui menu Keuangan.</p>
       <div class="field-row">
         <div class="field"><label>Dosis aktual / catatan dosis</label><input id="r-dose" value="${esc(act.dose||'')}"></div>
         <div class="field"><label>Tanggal realisasi</label><input id="r-date" type="date" value="${todayISO()}"></div>
       </div>
       <div class="section-head"><h4>Pemakaian Produk & Pupuk</h4><button type="button" class="btn small secondary" id="r-add-usage">+ Produk</button></div>
       <div id="r-usage-list">${rows}</div>
-      <div class="card" style="padding:10px">
-        <div class="list-row"><span>Estimasi biaya bahan inventory</span><strong id="r-material-cost">Rp0</strong></div>
-        <div class="field"><label>Biaya tambahan (tenaga kerja, transportasi, dll.) Rp</label><input id="r-extra-cost" type="number" min="0" step="1" value="0"></div>
-        <div class="list-row"><strong>Total estimasi biaya produksi</strong><strong id="r-total-cost">Rp0</strong></div>
-      </div>
       <div class="field"><label>Catatan realisasi</label><textarea id="r-note">${esc(act.note||'')}</textarea></div>
       <div class="notice">Barang inventory yang dipilih akan dikurangi sesuai jumlah aktual. Pastikan satuan jumlah sama dengan satuan stok. Jika tidak memilih inventory, aplikasi hanya mencatat realisasi tanpa mengurangi stok.</div>
       <button class="btn" id="r-save">Simpan Realisasi</button>`, async (b,close)=>{
         const list=b.querySelector('#r-usage-list');
-        const money=value=>'Rp'+Math.round(num(value)).toLocaleString('id-ID');
-        const updateCostPreview=()=>{
-          let material=0;
-          list.querySelectorAll('[data-real-row]').forEach(row=>{
-            const id=row.querySelector('[data-usage-inv]').value;
-            const qty=num(row.querySelector('[data-usage-qty]').value);
-            const item=invItems.find(x=>String(x.id)===String(id));
-            const amount=item && qty>0 ? qty*num(item.price) : 0;
-            material+=amount;
-            row.querySelector('[data-usage-cost]').textContent='Estimasi biaya: '+money(amount);
-          });
-          b.querySelector('#r-material-cost').textContent=money(material);
-          b.querySelector('#r-total-cost').textContent=money(material+num(b.querySelector('#r-extra-cost').value));
-        };
         const bindRows=()=>{
           list.querySelectorAll('[data-real-row]').forEach(row=>{
             const select=row.querySelector('[data-usage-inv]');
@@ -1171,25 +1499,28 @@ checkTypeVisibility();
             select.onchange=()=>{
               const item=invItems.find(x=>String(x.id)===String(select.value));
               unitInput.value=item?.unit||'';
-              if(item){
-                const label=row.querySelector('strong')?.textContent||'';
-                const source=planned.find(x=>x.name===label);
-                if(source && num(source.plannedGrams)>0){ const converted=unitForGrams(num(source.plannedGrams),item.unit); if(converted!=='') qtyInput.value=converted; }
+              const source=planned[Number(row.dataset.plannedIndex)];
+              const warning=row.querySelector('[data-usage-unit-warning]');
+              if(warning) warning.textContent='';
+              if(item && source){
+                let converted='';
+                if(num(source.plannedQuantity)>0) converted=unitForAmount(num(source.plannedQuantity),source.plannedUnit,item.unit);
+                else if(num(source.plannedGrams)>0) converted=unitForGrams(num(source.plannedGrams),item.unit);
+                if(converted===''){
+                  qtyInput.value='';
+                  if(warning) warning.textContent=`Satuan rencana (${source.plannedUnit||'g'}) tidak kompatibel dengan satuan stok (${item.unit}). Pilih inventory dengan satuan yang sesuai.`;
+                }else qtyInput.value=converted;
               }
-              updateCostPreview();
             };
-            qtyInput.oninput=updateCostPreview;
-            row.querySelector('[data-remove-usage]').onclick=()=>{row.remove();updateCostPreview();};
+            row.querySelector('[data-remove-usage]').onclick=()=>row.remove();
             if(select.value){const item=invItems.find(x=>String(x.id)===String(select.value));unitInput.value=item?.unit||'';}
           });
-          updateCostPreview();
         };
         bindRows();
         b.querySelector('#r-add-usage').onclick=()=>{
           list.insertAdjacentHTML('beforeend',rowHTML({name:'Produk tambahan',productName:'',plannedGrams:null,dose:''},list.children.length));
           bindRows();
         };
-        b.querySelector('#r-extra-cost').oninput=updateCostPreview;
         b.querySelector('#r-save').onclick=async()=>{
           const usages=[];
           for(const row of list.querySelectorAll('[data-real-row]')){
@@ -1199,16 +1530,19 @@ checkTypeVisibility();
             if(qty<=0) return toast('Jumlah aktual untuk inventory yang dipilih harus lebih dari nol');
             const item=invItems.find(x=>String(x.id)===String(invId));
             if(!item) return toast('Barang inventory tidak ditemukan');
+            const source=planned[Number(row.dataset.plannedIndex)];
+            if(source && num(source.plannedQuantity)>0 && unitForAmount(num(source.plannedQuantity),source.plannedUnit,item.unit)==='') return toast(`Satuan resep ${source.plannedUnit} tidak kompatibel dengan stok ${item.unit} untuk ${source.name}. Pilih barang Inventory dengan satuan yang sesuai.`);
+            if(source && num(source.plannedGrams)>0 && unitForGrams(num(source.plannedGrams),item.unit)==='') return toast(`Satuan rencana gram tidak kompatibel dengan stok ${item.unit} untuk ${source.name}.`);
             usages.push({inventoryId:item.id,productId:item.productId||'',qty,unit:item.unit,name:item.name,productName:row.querySelector('strong')?.textContent||item.name});
           }
           const saveButton=b.querySelector('#r-save'); if(saveButton.disabled) return; saveButton.disabled=true;
           try{
             const result=await completeActivityRealization({activityId:act.id,usages,
               date:b.querySelector('#r-date').value||todayISO(),doseActual:b.querySelector('#r-dose').value,
-              extraCost:num(b.querySelector('#r-extra-cost').value),note:b.querySelector('#r-note').value});
+              note:b.querySelector('#r-note').value});
             if(window.ActivityNotifications) await ActivityNotifications.reconcile();
             close();
-            toast(`Realisasi tersimpan · stok ${result.transactions} item · biaya ${money(result.totalCost)}`);
+            toast(`Realisasi tersimpan · stok ${result.transactions} item diperbarui`);
             Router.render();
           }catch(error){
             console.error('Gagal menyimpan realisasi:',error);

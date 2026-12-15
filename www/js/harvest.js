@@ -9,6 +9,8 @@ const Harvest = {
     const totalB = list.reduce((a,h)=>a+num(h.gradeB),0);
     const totalC = list.reduce((a,h)=>a+num(h.gradeC),0);
     const totalAf = list.reduce((a,h)=>a+num(h.afkir),0);
+    const initialPopulation = Number(s?.initialPopulation)>0 ? Number(s.initialPopulation) : num(s?.population);
+    const productivityPerInitialPlant = initialPopulation>0 ? totalKg/initialPopulation : null;
     container.innerHTML = `
       <h2 class="page-title">Panen</h2>
       <p class="subtitle">Catat transaksi panen & analisis produktivitas.</p>
@@ -26,7 +28,7 @@ const Harvest = {
         <div class="grid"><div class="metric">Afkir: ${fmtNum(totalAf,1)}</div>
           <div class="metric">Produktivitas: ${fmtNum(s.area?totalKg/s.area:0,2)} kg/m²</div>
         </div>
-        <div class="metric" style="margin-top:8px">Produktivitas per tanaman: ${fmtNum(s.population?totalKg/s.population:0,2)} kg</div>
+        <div class="metric" style="margin-top:8px">Produktivitas kumulatif per tanaman awal: ${productivityPerInitialPlant===null?'—':fmtNum(productivityPerInitialPlant,2)+' kg'}</div>
       </div>` : ''}
       <button class="btn" id="harv-add" style="margin-bottom:10px">+ Transaksi Panen</button>
       <div class="card">
@@ -36,6 +38,7 @@ const Harvest = {
             <div><strong>${fmtDate(h.date)}</strong>
               <small>${fmtNum(h.weightKg,1)} kg @ ${rupiah(h.pricePerKg)}/kg</small>
               <div class="tiny muted">A:${h.gradeA||0} B:${h.gradeB||0} C:${h.gradeC||0} Afkir:${h.afkir||0}</div>
+              ${Number(h.populationAtHarvest)>0?`<div class="tiny muted">Populasi saat panen: ${fmtNum(h.populationAtHarvest)} · ${fmtNum(num(h.weightKg)/Number(h.populationAtHarvest),3)} kg/tanaman</div>`:''}
             </div>
             <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(h.revenue||h.weightKg*h.pricePerKg)}</strong><button class="btn small danger" data-del="${h.id}">✕</button></div>
           </div>`).join('') : '<div class="empty">Belum ada transaksi.</div>'}

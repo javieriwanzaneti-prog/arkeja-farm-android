@@ -25,11 +25,12 @@ const Financial = {
     const season = await getOne('seasons', seasonId).catch(()=>null);
     const effectiveArea = num(season?.effectiveArea ?? season?.area);
     const population = num(season?.population);
+    const initialPopulation = Number(season?.initialPopulation)>0 ? Number(season.initialPopulation) : population;
     const averageHarvestPrice = totalKg>0 ? harvestRevenue/totalKg : 0;
     const breakEvenKg = averageHarvestPrice>0 ? totalCost/averageHarvestPrice : null;
     const costPerPlant = population>0 ? totalCost/population : null;
-    const revenuePerPlant = population>0 ? totalRevenue/population : null;
-    const profitPerPlant = population>0 ? profit/population : null;
+    const revenuePerPlant = initialPopulation>0 ? totalRevenue/initialPopulation : null;
+    const profitPerPlant = initialPopulation>0 ? profit/initialPopulation : null;
     const costPerM2 = effectiveArea>0 ? totalCost/effectiveArea : null;
     const revenuePerM2 = effectiveArea>0 ? totalRevenue/effectiveArea : null;
     const profitPerM2 = effectiveArea>0 ? profit/effectiveArea : null;
@@ -45,7 +46,7 @@ const Financial = {
     legacyRevenues.forEach(r=>addMonth(r.date,'revenue',r.amount??r.revenue??r.total??r.income??r.value));
     const monthlyCashflow=Object.values(monthly).sort((a,b)=>a.month.localeCompare(b.month)).map(m=>({...m,net:m.revenue-m.cost}));
     return { totalCost, totalRevenue, harvestRevenue, legacyRevenue, legacyRevenues, totalKg, profit, hpp, bepPrice, roi, margin, byCategory, costs, harvests,
-      effectiveArea, population, averageHarvestPrice, breakEvenKg, costPerPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
+      effectiveArea, population, initialPopulation, averageHarvestPrice, breakEvenKg, costPerPlant, revenuePerPlant, profitPerPlant, costPerM2, revenuePerM2, profitPerM2, monthlyCashflow };
   },
 
   async render(container, season){
@@ -65,27 +66,45 @@ const Financial = {
       });
     });
     const fertilizerUsage=[...fertilizerUsageMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'id'));
+    const displayCostNote=note=>{
+      const text=String(note||'');
+      // Format nominal biaya inventory di dalam catatan, meskipun ada teks tambahan.
+      return text.replace(/(Biaya bahan dari inventory)\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/ig,(match,label,raw)=>{
+        const amount=Number(raw);
+        return Number.isFinite(amount)?label+' '+rupiah(Math.round(amount)):match;
+      });
+    };
+    const categoryTone=category=>{
+      const key=String(category||'').toLocaleLowerCase('id-ID');
+      if(key.includes('bibit'))return 'seed';
+      if(key.includes('pupuk'))return 'fertilizer';
+      if(key.includes('pestisida'))return 'pesticide';
+      if(key.includes('zpt'))return 'zpt';
+      return 'other';
+    };
     container.innerHTML = `
       <h2 class="page-title">Keuangan Usaha Tani</h2>
       <p class="subtitle">Biaya, pendapatan, HPP, dan analisis laba.</p>
-      <div class="grid">
-        <div class="metric orange"><span>Total biaya</span><strong>${rupiah(sum.totalCost)}</strong></div>
-        <div class="metric green"><span>Total pendapatan</span><strong>${rupiah(sum.totalRevenue)}</strong></div>
-      </div>
-      <div class="kpi" style="margin-top:10px"><span>${sum.profit>=0?'Laba':'Rugi'}</span><strong>${rupiah(sum.profit)}</strong>
-        <small>ROI ${sum.roi.toFixed(1)}% · Margin ${sum.margin.toFixed(1)}% · HPP ${sum.hpp===null?'Belum tersedia (belum ada panen)':rupiah(sum.hpp)+'/kg'}</small>
+      <div class="fin-summary-grid">
+        <div class="fin-summary-card fin-cost"><span>Total biaya</span><strong class="fin-money">${rupiah(sum.totalCost)}</strong><svg class="fin-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3M7 3h10"/></svg></div>
+        <div class="fin-summary-card fin-revenue"><span>Total pendapatan</span><strong class="fin-money">${rupiah(sum.totalRevenue)}</strong><svg class="fin-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-8"/><path d="M14 7h6v6"/></svg></div>
+        <div class="fin-summary-card fin-profit ${sum.profit<0?'is-loss':'is-profit'}">
+          <span>${sum.profit>=0?'Laba':'Rugi'}</span><strong class="fin-money">${rupiah(sum.profit)}</strong>
+          <small class="fin-ratio-badge">ROI ${sum.roi.toFixed(1)}% <i>·</i> Margin ${sum.margin.toFixed(1)}% <i>·</i> HPP ${sum.hpp===null?'Belum tersedia':rupiah(sum.hpp)+'/kg'}</small>
+          <svg class="fin-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>
+        </div>
       </div>
       <div class="card">
         <h3>Analisis Keuangan Lanjutan</h3>
         <div class="grid">
           <div class="metric"><span>Harga jual rata-rata panen</span><strong>${sum.totalKg>0?rupiah(sum.averageHarvestPrice)+'/kg':'—'}</strong></div>
           <div class="metric"><span>BEP volume</span><strong>${sum.breakEvenKg===null?'—':fmtNum(sum.breakEvenKg,2)+' kg'}</strong></div>
-          <div class="metric"><span>Biaya per tanaman</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
+          <div class="metric"><span>Biaya per tanaman aktif</span><strong>${sum.costPerPlant===null?'—':rupiah(sum.costPerPlant)}</strong></div>
           <div class="metric"><span>Laba per m²</span><strong>${sum.profitPerM2===null?'—':rupiah(sum.profitPerM2)}</strong></div>
         </div>
-        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Jika belum ada panen atau harga valid, BEP volume tidak ditampilkan. Biaya per tanaman dihitung dari total biaya yang sudah tercatat dibagi populasi aktif; biaya per m² menggunakan luas efektif.</p>
+        <p class="tiny muted">HPP per kg baru tersedia setelah ada hasil panen. BEP volume dihitung dari total biaya dibagi harga jual rata-rata transaksi panen. Biaya per tanaman dihitung menggunakan populasi tanaman aktif saat ini. Biaya per m² menggunakan luas efektif.</p>
         <h4>Arus kas bulanan</h4>
-        ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="list-row"><div><strong>${esc(m.month)}</strong><small>Biaya ${rupiah(m.cost)} · Pendapatan ${rupiah(m.revenue)}</small></div><strong style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
+        ${sum.monthlyCashflow.length?sum.monthlyCashflow.map(m=>`<div class="fin-cashflow-row"><strong class="fin-cashflow-month">${esc(m.month)}</strong><div class="fin-cashflow-details"><span class="fin-cash-cost"><b aria-hidden="true">↓</b> Biaya <strong>${rupiah(m.cost)}</strong></span><span class="fin-cash-revenue"><b aria-hidden="true">↑</b> Pendapatan <strong>${rupiah(m.revenue)}</strong></span></div><strong class="fin-cash-net" style="color:${m.net>=0?'var(--green)':'#b45309'}">${rupiah(m.net)}</strong></div>`).join(''):'<div class="empty">Belum ada transaksi bertanggal.</div>'}
       </div>
       <div class="card">
         <h3>Total Penggunaan Pupuk</h3>
@@ -96,15 +115,15 @@ const Financial = {
         <div class="section-head"><h3>Biaya</h3><button class="btn small" id="fin-add-cost">+ Biaya</button></div>
         ${sum.costs.length ? sum.costs.map(c=>`
           <div class="list-row">
-            <div><strong>${esc(c.name)}</strong><small>${esc(c.category||'Lainnya')} · ${fmtDate(c.date)}${c.note?` · ${esc(c.note)}`:''}</small></div>
-            <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="tag">Dari realisasi</span>':`<button class="btn small danger" data-del-cost="${c.id}">✕</button>`}</div>
+            <div class="fin-cost-main"><strong>${esc(c.name)}</strong><small>${esc(c.category||'Lainnya')} · ${fmtDate(c.date)}${c.note?` · ${esc(displayCostNote(c.note))}`:''}</small></div>
+            <div class="fin-cost-actions"><strong class="fin-amount">${rupiah(c.amount)}</strong>${(c.source==='activity-realization'||c.activityId)?'<span class="fin-source-badge">Otomatis</span>':`<button class="fin-delete-cost" type="button" aria-label="Hapus biaya" data-del-cost="${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`}</div>
           </div>`).join('') : '<div class="empty">Belum ada biaya.</div>'}
       </div>
       <div class="card">
         <h3>Distribusi Biaya</h3>
         ${Object.keys(sum.byCategory).length ? Object.entries(sum.byCategory).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
-          <div style="margin:10px 0"><div class="list-row" style="padding:0;border:0"><span>${esc(k)}</span><strong>${rupiah(v)}</strong></div>
-          <div class="chartbar"><div style="width:${sum.totalCost?Math.min(100,v/sum.totalCost*100):0}%"></div></div></div>`).join('') : '<div class="empty">Belum ada data.</div>'}
+          <div class="fin-distribution-row"><div class="fin-distribution-head"><span>${esc(k)}</span><strong>${rupiah(v)}</strong></div>
+          <div class="fin-distribution-track"><div class="fin-distribution-fill tone-${categoryTone(k)}" style="width:${sum.totalCost?Math.min(100,v/sum.totalCost*100):0}%"></div></div></div>`).join('') : '<div class="empty">Belum ada data.</div>'}
       </div>
       <div class="card">
         <div class="section-head"><h3>Pendapatan Panen</h3></div>
@@ -115,12 +134,12 @@ const Financial = {
             <div style="display:flex;align-items:center;gap:6px"><strong>${rupiah(h.revenue||h.weightKg*h.pricePerKg)}</strong></div>
           </div>`).join('') : ''}
         ${sum.legacyRevenues.length ? `<h4>Pendapatan lama (kompatibilitas)</h4>${sum.legacyRevenues.map(r=>`<div class="list-row"><div><strong>${esc(r.name||r.description||'Pendapatan lama')}</strong><small>${fmtDate(r.date)} · Data warisan</small></div><strong>${rupiah(r.amount??r.revenue??r.total??r.income??r.value)}</strong></div>`).join('')}` : ''}
-        ${sum.harvests.length||sum.legacyRevenues.length?'':'<div class="empty">Belum ada pendapatan.</div>'}
+        ${sum.harvests.length||sum.legacyRevenues.length?'':'<div class="fin-empty-state"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 23H11L8 18Z"/><path d="M17 18a7 7 0 0 1 14 0M17 29h14M24 25v9"/></svg><strong>Belum ada panen</strong><span>Data pendapatan akan muncul di sini setelah Anda mencatat panen pertama.</span></div>'}
       </div>`;
     $('#fin-add-cost').onclick = () => modal('Tambah Biaya', `
       <div class="field"><label>Nama</label><input id="fc-name"></div>
       <div class="field"><label>Kategori</label><select id="fc-cat">
-        <option>Bibit</option><option>Pupuk</option><option>Pestisida</option><option>ZPT</option>
+        <option>Olah lahan</option><option>Bibit</option><option>Pupuk</option><option>Pestisida</option><option>ZPT</option>
         <option>Tenaga kerja</option><option>Irigasi</option><option>Transportasi</option>
         <option>Pengemasan</option><option>Modal lain</option></select></div>
       <div class="field"><label>Jumlah (Rp)</label><input id="fc-amt" type="number" min="0"></div>
