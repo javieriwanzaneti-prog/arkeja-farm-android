@@ -892,7 +892,7 @@ const App = {
       const mixtureRatio = ratioWeights.map(weight=>String(weight/ratioDivisor)).join(' : ');
       const ratioProductNames = result.products.map(p=>p.name).join(' : ');
       $('#ppm-out').innerHTML = `
-        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small><small class="nutrition-summary-ratio"><b>Rasio pupuk: ${mixtureRatio}</b><br>${esc(ratioProductNames)}</small></div>
+        <div class="notice green-notice nutrition-summary"><span>Total bahan</span><strong>${fmtNum(result.totalGrams,2)} g</strong><small>${fmtNum(liters,2)} L larutan · ${fmtNum(result.gramsPerLiter,2)} g/L</small><small class="nutrition-summary-ratio" style="margin-top:6px;padding-top:6px;border-top:1px solid #cfe4d4;line-height:1.5"><b>Rasio pupuk: ${mixtureRatio}</b><br>${esc(ratioProductNames)}</small></div>
         <h4>Komposisi campuran</h4>
         ${result.products.map(p=>`<div class="list-row"><span>${esc(p.name)}</span><strong>${fmtNum(p.grams,2)} g</strong></div>`).join('')}
         <h4 style="margin-top:12px">Kontribusi PPM setiap produk (unsur murni)</h4>
