@@ -10,6 +10,7 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.NoCredentialException;
 
 import com.getcapacitor.JSObject;
@@ -30,7 +31,7 @@ public class ArkejaGoogleAuthPlugin extends Plugin {
     @Override
     public void load() {
         credentialManager = CredentialManager.create(getContext());
-        mainExecutor = getActivity().getMainExecutor();
+        mainExecutor = command -> getActivity().runOnUiThread(command);
     }
 
     @PluginMethod
@@ -80,11 +81,14 @@ public class ArkejaGoogleAuthPlugin extends Plugin {
                         requestGoogleCredential(call, webClientId, false);
                         return;
                     }
-                    String message = error.getMessage();
-                    if (message == null || message.trim().isEmpty()) {
-                        message = "Login Google tidak berhasil. Silakan coba kembali.";
+                    if (error instanceof GetCredentialCancellationException) {
+                        call.reject("Login Google dibatalkan.", "LOGIN_CANCELLED");
+                        return;
                     }
-                    call.reject(message, error.getClass().getSimpleName());
+                    call.reject(
+                        "Login Google gagal. Periksa koneksi dan layanan Google, lalu coba kembali.",
+                        error.getClass().getSimpleName()
+                    );
                 }
             }
         );
