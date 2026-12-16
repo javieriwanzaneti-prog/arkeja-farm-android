@@ -173,10 +173,9 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:processDebugGoogleServices :app:processReleaseGoogleServices --no-daemon
           for variant in debug release; do
-            resource_dir="app/build/generated/res/google-services/${variant}"
-            resource="$(find "$resource_dir" -type f -name values.xml -print -quit 2>/dev/null || true)"
-            test -n "$resource" && test -s "$resource" || {
-              echo "::error::Resource Google Services values.xml untuk ${variant} tidak ditemukan di ${resource_dir}."
+            resource="app/build/generated/res/process${variant^}GoogleServices/values/values.xml"
+            test -s "$resource" || {
+              echo "::error::Resource Google Services values.xml untuk ${variant} tidak ditemukan di lokasi hasil Gradle: ${resource}."
               echo "Isi direktori hasil pemrosesan:"
               find app/build/generated -maxdepth 6 -type f -print | sort || true
               exit 1
