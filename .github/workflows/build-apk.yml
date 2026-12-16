@@ -145,25 +145,39 @@ jobs:
         if: env.DEBUG_KEYSTORE_B64 == ''
         run: echo "::warning::Secret ANDROID_DEBUG_KEYSTORE_BASE64 belum diisi. Tanda tangan APK berubah tiap build, sehingga update harus uninstall dulu (data lokal hilang). Lihat README."
 
-      - name: Tampilkan fingerprint debug untuk Firebase (sementara)
-        if: env.DEBUG_KEYSTORE_B64 != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s ~/.android/debug.keystore || { echo "::error::Debug keystore tidak ditemukan setelah decode."; exit 1; }
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -E '^[[:space:]]*(SHA1:|SHA256:)'
       - name: Sinkronisasi web ke Android
         run: npx cap sync android
 
-      - name: Audit konfigurasi Android hasil generate
+      - name: Audit konfigurasi Android dan integrasi Google Services
         working-directory: android
+        shell: bash
         run: |
+          set -euo pipefail
           echo "Gradle wrapper:"
           grep distributionUrl gradle/wrapper/gradle-wrapper.properties
           echo "Android Gradle Plugin:"
-          grep -R "com.android.tools.build:gradle" -n build.gradle
+          grep -n "com.android.tools.build:gradle" build.gradle
+          echo "Google Services Gradle Plugin:"
+          grep -n "com.google.gms:google-services" build.gradle
+          grep -q "com.google.gms:google-services" build.gradle
+          grep -q "apply plugin: 'com.google.gms.google-services'" app/build.gradle
+          test -s app/google-services.json
           echo "SDK configuration:"
-          grep -R "minSdkVersion\\|compileSdkVersion\\|targetSdkVersion" -n variables.gradle app/build.gradle
+          grep -nE "minSdkVersion|compileSdkVersion|targetSdkVersion" variables.gradle app/build.gradle
+
+      - name: Proses dan verifikasi Firebase untuk debug dan release
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:processDebugGoogleServices :app:processReleaseGoogleServices --no-daemon
+          for variant in debug release; do
+            resource="app/build/generated/res/google-services/${variant}/values/values.xml"
+            test -s "$resource" || { echo "::error::Resource Google Services untuk ${variant} tidak dihasilkan."; exit 1; }
+            grep -q 'name="google_app_id"' "$resource" || { echo "::error::google_app_id tidak ditemukan pada varian ${variant}."; exit 1; }
+            echo "Google Services berhasil diproses untuk varian ${variant}."
+          done
 
       - name: Validasi GitHub Secrets release
         run: |
