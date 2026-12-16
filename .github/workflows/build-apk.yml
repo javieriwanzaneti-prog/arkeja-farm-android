@@ -127,6 +127,13 @@ jobs:
         if: env.DEBUG_KEYSTORE_B64 == ''
         run: echo "::warning::Secret ANDROID_DEBUG_KEYSTORE_BASE64 belum diisi. Tanda tangan APK berubah tiap build, sehingga update harus uninstall dulu (data lokal hilang). Lihat README."
 
+      - name: Tampilkan fingerprint debug untuk Firebase (sementara)
+        if: env.DEBUG_KEYSTORE_B64 != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s ~/.android/debug.keystore || { echo "::error::Debug keystore tidak ditemukan setelah decode."; exit 1; }
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -E '^[[:space:]]*(SHA1:|SHA256:)'
       - name: Sinkronisasi web ke Android
         run: npx cap sync android
 
