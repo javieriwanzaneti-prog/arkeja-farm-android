@@ -207,17 +207,27 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     if(claimedBy && claimedBy!==value)throw new Error('Data lama sudah ditautkan ke akun lain. Migrasi otomatis ditolak.');
     const existingOwner=await getDatabaseMeta(legacy,'account_owner_uid');
     if(existingOwner && existingOwner!==value)throw new Error('Pemilik database lama berbeda. Migrasi ditolak.');
+    // Kunci sumber lebih dahulu agar akun lain tidak dapat mengklaimnya bila proses terhenti.
+    await new Promise((resolve,reject)=>{
+      const t=legacy.transaction(['meta'],'readwrite');
+      t.objectStore('meta').put({key:'account_claimed_by_uid',value});
+      t.objectStore('meta').put({key:'account_migration_state',value:'reserved'});
+      t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal mengunci sumber migrasi.'));
+    });
     const sourceData=await readAllStoresFromDB(legacy);
     target=await openNamedDatabase(targetName);
     const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
     if(targetOwner && targetOwner!==value)throw new Error('Database tujuan dimiliki akun lain.');
+    if(targetOwner===value && await databaseHasUserData(target)){
+      closeActiveDatabase();activeDBName=targetName;activeAccountUid=value;dbHandle=target;target=null;
+      return {uid:value,copied:false,alreadyMigrated:true,sourcePreserved:true,databaseName:targetName};
+    }
     if(await databaseHasUserData(target))throw new Error('Database akun tujuan sudah berisi data. Tidak dilakukan penggabungan otomatis.');
     await writeAccountData(target,sourceData,value);
-    // Penanda pada sumber mencegah database lama diklaim oleh akun lain.
     await new Promise((resolve,reject)=>{
       const t=legacy.transaction(['meta'],'readwrite');
-      t.objectStore('meta').put({key:'account_claimed_by_uid',value});
-      t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal menandai sumber migrasi.'));
+      t.objectStore('meta').put({key:'account_migration_state',value:'completed'});
+      t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal menyelesaikan penanda migrasi.'));
     });
     closeActiveDatabase();
     activeDBName=targetName;activeAccountUid=value;
