@@ -1131,17 +1131,21 @@ async function countStore(store){
 
 /* -------- Prefs (LocalStorage) -------- */
 const Prefs = {
-  get(k, d=null){ try{ const v = localStorage.getItem('af_pref_'+k); return v===null ? d : JSON.parse(v); }catch(_){ return d; } },
-  set(k, v){ try{ localStorage.setItem('af_pref_'+k, JSON.stringify(v)); }catch(_){} },
-  del(k){ try{ localStorage.removeItem('af_pref_'+k); }catch(_){} }
+  _key(k){ return activeAccountUid ? 'af_pref_'+encodeURIComponent(activeAccountUid)+'_'+k : 'af_pref_'+k; },
+  get(k, d=null){ try{ const v = localStorage.getItem(this._key(k)); return v===null ? d : JSON.parse(v); }catch(_){ return d; } },
+  set(k, v){ try{ localStorage.setItem(this._key(k), JSON.stringify(v)); }catch(_){} },
+  del(k){ try{ localStorage.removeItem(this._key(k)); }catch(_){} }
 };
 
 /* -------- Seed Contoh Data (ditandai [CONTOH]) -------- */
 async function seedIfEmpty(){
   const seeded = Prefs.get('seeded_v1', false);
   if(seeded) return;
-  const existing = await countStore('commodities');
-  if(existing > 0){ Prefs.set('seeded_v1', true); return; }
+  // Jangan memasukkan data contoh jika database sudah berisi data apa pun.
+  // Ini mencegah data parsial pengguna tertimpa/tercampur dengan seed contoh.
+  for(const storeName of Object.keys(STORES)){
+    if(await countStore(storeName)>0){ Prefs.set('seeded_v1', true); return; }
+  }
 
   const melon = {
     id: uid('com'), name:'Melon [CONTOH]', category:'Buah', scientific:'Cucumis melo L.',
