@@ -120,10 +120,13 @@ jobs:
           const fs = require('fs');
           const config = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
           const projectId = config.project_info?.project_id;
-          const packages = (config.client || []).map(c => c.client_info?.android_client_info?.package_name).filter(Boolean);
+          const clients = config.client || [];
+          const packages = clients.map(c => c.client_info?.android_client_info?.package_name).filter(Boolean);
+          const hasWebClient = clients.some(c => (c.oauth_client || []).some(o => o.client_type === 3 && typeof o.client_id === 'string' && o.client_id.endsWith('.apps.googleusercontent.com')));
           if (projectId !== 'arkeja-farm') throw new Error('Firebase project_id tidak sesuai.');
           if (!packages.includes('id.arkeja.farm')) throw new Error('Package id.arkeja.farm tidak ditemukan dalam google-services.json.');
-          console.log('Konfigurasi Firebase valid: project dan package cocok.');
+          if (!hasWebClient) throw new Error('OAuth Web Client ID (client_type 3) tidak ditemukan. Periksa provider Google dan unduh ulang google-services.json.');
+          console.log('Konfigurasi Firebase valid: project, package, dan OAuth Web Client ID tersedia.');
           NODE
 
       - name: Buat ikon launcher
@@ -184,7 +187,15 @@ jobs:
               echo "::error::google_app_id tidak ditemukan pada resource ${variant}."
               exit 1
             }
-            echo "Google Services berhasil diproses dan google_app_id ditemukan untuk varian ${variant}."
+            grep -q 'name="default_web_client_id"' "$resource" || {
+              echo "::error::default_web_client_id tidak ditemukan pada resource ${variant}. Google Sign-In native belum dapat digunakan."
+              exit 1
+            }
+            if grep -Eq 'name="default_web_client_id">[[:space:]]*</string>' "$resource"; then
+              echo "::error::default_web_client_id kosong pada resource ${variant}."
+              exit 1
+            fi
+            echo "Google Services dan OAuth Web Client ID berhasil diproses untuk varian ${variant}."
           done
 
       - name: Validasi GitHub Secrets release
