@@ -109,6 +109,9 @@ jobs:
       - name: Tambah platform Android (generate otomatis)
         run: npx cap add android
 
+      - name: Pasang native Google Credential Manager bridge
+        run: bash scripts/install-google-auth-android.sh
+
       - name: Siapkan konfigurasi Firebase Android (dari GitHub Secret)
         shell: bash
         run: |
