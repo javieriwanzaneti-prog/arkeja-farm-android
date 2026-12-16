@@ -76,7 +76,7 @@ function openDB(){
   });
 }
 
-async /* ============ Isolasi database lokal per akun ============ */
+/* ============ Isolasi database lokal per akun ============ */
 /*
  * Database lama (arkeja_farm_db) tidak pernah dihapus otomatis.
  * UID Firebase menjadi identitas pemilik; email/nama akun tidak digunakan.
@@ -234,7 +234,7 @@ function closeAccountDatabase(){
 }
 function getActiveAccountUid(){return activeAccountUid;}
 
-function tx(storeNames, mode='readonly'){
+async function tx(storeNames, mode='readonly'){
   const db = await openDB();
   return db.transaction(storeNames, mode);
 }
