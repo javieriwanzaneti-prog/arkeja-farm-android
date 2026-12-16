@@ -1,6 +1,9 @@
 /* ============ ARKEJA FARM — IndexedDB Database ============ */
 const DB_NAME = 'arkeja_farm_db';
 const DB_VERSION = 3;
+// Database aktif berubah hanya setelah identitas Firebase diverifikasi.
+let activeDBName = DB_NAME;
+let activeAccountUid = null;
 
 // PERBAIKAN: Membungkus array index ke dalam properti { indexes: [...] }
 const STORES = {
@@ -46,7 +49,7 @@ let dbHandle = null;
 function openDB(){
   return new Promise((resolve, reject) => {
     if (dbHandle) return resolve(dbHandle);
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(activeDBName, DB_VERSION);
 
     req.onupgradeneeded = e => {
       const db = e.target.result;
@@ -73,7 +76,165 @@ function openDB(){
   });
 }
 
-async function tx(storeNames, mode='readonly'){
+async /* ============ Isolasi database lokal per akun ============ */
+/*
+ * Database lama (arkeja_farm_db) tidak pernah dihapus otomatis.
+ * UID Firebase menjadi identitas pemilik; email/nama akun tidak digunakan.
+ * Migrasi database lama memerlukan persetujuan eksplisit dan konfirmasi backup.
+ */
+function accountDatabaseName(uid){
+  const value=String(uid||'').trim();
+  if(!value || value.length>256) throw new Error('UID akun tidak valid.');
+  // Firebase UID tidak mengandung karakter pemisah path; encode sebagai pertahanan tambahan.
+  return DB_NAME+'_account_'+encodeURIComponent(value);
+}
+function closeActiveDatabase(){
+  if(dbHandle){try{dbHandle.close();}catch(_){}dbHandle=null;}
+}
+function openNamedDatabase(name){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(name,DB_VERSION);
+    req.onupgradeneeded=e=>{
+      const db=e.target.result;
+      try{
+        for(const [storeName,cfg] of Object.entries(STORES)){
+          const store=db.objectStoreNames.contains(storeName)
+            ? e.target.transaction.objectStore(storeName)
+            : db.createObjectStore(storeName,{keyPath:cfg.keyPath});
+          for(const [indexName,keyPath] of (cfg.indexes||[])){
+            if(!store.indexNames.contains(indexName))store.createIndex(indexName,keyPath,{unique:false});
+          }
+        }
+      }catch(error){try{e.target.transaction.abort();}catch(_){}}
+    };
+    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+    req.onerror=()=>reject(req.error||new Error('Gagal membuka database akun.'));
+    req.onblocked=()=>reject(new Error('Database masih digunakan proses lain. Tutup aplikasi lain lalu coba lagi.'));
+  });
+}
+function readAllStoresFromDB(db){
+  return new Promise((resolve,reject)=>{
+    const names=Object.keys(STORES);
+    const t=db.transaction(names,'readonly');
+    const result={};
+    let remaining=names.length;
+    if(!remaining){resolve(result);return;}
+    for(const name of names){
+      const req=t.objectStore(name).getAll();
+      req.onsuccess=()=>{result[name]=req.result||[];if(--remaining===0)resolve(result);};
+      req.onerror=()=>reject(req.error||new Error('Gagal membaca data lokal.'));
+    }
+    t.onerror=()=>reject(t.error||new Error('Gagal membaca database lokal.'));
+  });
+}
+async function databaseHasUserData(db){
+  const stores=Object.keys(STORES).filter(name=>!['meta','prefs'].includes(name));
+  for(const name of stores){
+    const count=await new Promise((resolve,reject)=>{
+      const t=db.transaction([name],'readonly'),r=t.objectStore(name).count();
+      r.onsuccess=()=>resolve(r.result||0);r.onerror=()=>reject(r.error);
+    });
+    if(count>0)return true;
+  }
+  return false;
+}
+async function getDatabaseMeta(db,key){
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['meta'],'readonly'),r=t.objectStore('meta').get(key);
+    r.onsuccess=()=>resolve(r.result?.value??null);r.onerror=()=>reject(r.error);
+  });
+}
+async function writeAccountData(db,data,uid){
+  const names=Object.keys(STORES);
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(names,'readwrite');
+    try{
+      for(const name of names){
+        const store=t.objectStore(name);
+        for(const row of (data[name]||[])){
+          // Metadata kepemilikan tidak mengubah nilai bisnis atau transaksi keuangan.
+          store.put(row);
+        }
+      }
+      t.objectStore('meta').put({key:'account_owner_uid',value:uid});
+      t.objectStore('meta').put({key:'account_isolation_version',value:1});
+    }catch(error){try{t.abort();}catch(_){}reject(error);return;}
+    t.oncomplete=()=>resolve(true);t.onerror=()=>reject(t.error||new Error('Gagal menulis database akun.'));
+    t.onabort=()=>reject(t.error||new Error('Penyalinan database akun dibatalkan.'));
+  });
+}
+/**
+ * Aktifkan ruang database milik UID yang sudah diverifikasi Firebase.
+ * Database akun lain tidak pernah dibuka atau digabungkan.
+ */
+async function openDBForAccount(uid){
+  const targetName=accountDatabaseName(uid);
+  closeActiveDatabase();
+  activeDBName=targetName;
+  activeAccountUid=String(uid);
+  try{
+    const db=await openDB();
+    const owner=await getDatabaseMeta(db,'account_owner_uid');
+    if(owner && owner!==activeAccountUid)throw new Error('Database ini terikat pada akun lain. Data tidak dibuka.');
+    if(!owner && await databaseHasUserData(db))throw new Error('Database akun berisi data tanpa identitas pemilik. Akses ditahan untuk mencegah pencampuran data.');
+    if(!owner){
+      const t=db.transaction(['meta'],'readwrite');
+      t.objectStore('meta').put({key:'account_owner_uid',value:activeAccountUid});
+      t.objectStore('meta').put({key:'account_isolation_version',value:1});
+      await new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal mengunci database akun.'));});
+    }
+    return {uid:activeAccountUid,databaseName:targetName};
+  }catch(error){
+    closeActiveDatabase();activeDBName=DB_NAME;activeAccountUid=null;throw error;
+  }
+}
+/**
+ * Salin database lama ke ruang akun pertama.
+ * Wajib ada persetujuan pengguna dan backup yang sudah dibuat/diuji.
+ * Sumber lama dipertahankan utuh; tidak ada penghapusan data.
+ */
+async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
+  const value=String(uid||'').trim();
+  const targetName=accountDatabaseName(value);
+  if(confirmation.confirmed!==true || confirmation.backupConfirmed!==true){
+    throw new Error('Migrasi dibatalkan. Persetujuan dan konfirmasi backup yang sudah diverifikasi wajib diberikan.');
+  }
+  closeActiveDatabase();
+  const legacy=await openNamedDatabase(DB_NAME);
+  let target=null;
+  try{
+    const claimedBy=await getDatabaseMeta(legacy,'account_claimed_by_uid');
+    if(claimedBy && claimedBy!==value)throw new Error('Data lama sudah ditautkan ke akun lain. Migrasi otomatis ditolak.');
+    const existingOwner=await getDatabaseMeta(legacy,'account_owner_uid');
+    if(existingOwner && existingOwner!==value)throw new Error('Pemilik database lama berbeda. Migrasi ditolak.');
+    const sourceData=await readAllStoresFromDB(legacy);
+    target=await openNamedDatabase(targetName);
+    const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
+    if(targetOwner && targetOwner!==value)throw new Error('Database tujuan dimiliki akun lain.');
+    if(await databaseHasUserData(target))throw new Error('Database akun tujuan sudah berisi data. Tidak dilakukan penggabungan otomatis.');
+    await writeAccountData(target,sourceData,value);
+    // Penanda pada sumber mencegah database lama diklaim oleh akun lain.
+    await new Promise((resolve,reject)=>{
+      const t=legacy.transaction(['meta'],'readwrite');
+      t.objectStore('meta').put({key:'account_claimed_by_uid',value});
+      t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal menandai sumber migrasi.'));
+    });
+    closeActiveDatabase();
+    activeDBName=targetName;activeAccountUid=value;
+    dbHandle=target;target=null;
+    return {uid:value,copied:true,sourcePreserved:true,databaseName:targetName};
+  }finally{
+    try{legacy.close();}catch(_){}
+    if(target)try{target.close();}catch(_){}
+  }
+}
+/** Logout hanya menutup ruang aktif; isi database tetap tersimpan. */
+function closeAccountDatabase(){
+  closeActiveDatabase();activeDBName=DB_NAME;activeAccountUid=null;
+}
+function getActiveAccountUid(){return activeAccountUid;}
+
+function tx(storeNames, mode='readonly'){
   const db = await openDB();
   return db.transaction(storeNames, mode);
 }
