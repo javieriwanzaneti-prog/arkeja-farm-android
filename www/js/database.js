@@ -128,7 +128,7 @@ function readAllStoresFromDB(db){
   });
 }
 async function databaseHasUserData(db){
-  const stores=Object.keys(STORES).filter(name=>!['meta','prefs'].includes(name));
+  const stores=Object.keys(STORES).filter(name=>name!=='meta');
   for(const name of stores){
     const count=await new Promise((resolve,reject)=>{
       const t=db.transaction([name],'readonly'),r=t.objectStore(name).count();
