@@ -65,6 +65,7 @@ jobs:
     env:
       # Opsional: keystore debug tetap agar APK baru dapat dipasang sebagai update.
       DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+      FIREBASE_CONFIG_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
       RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
       RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
       RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
@@ -107,6 +108,23 @@ jobs:
 
       - name: Tambah platform Android (generate otomatis)
         run: npx cap add android
+
+      - name: Siapkan konfigurasi Firebase Android (dari GitHub Secret)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_CONFIG_B64" || { echo "::error::Secret FIREBASE_GOOGLE_SERVICES_JSON_BASE64 belum diatur."; exit 1; }
+          printf '%s' "$FIREBASE_CONFIG_B64" | tr -d '[:space:]' | base64 --decode > android/app/google-services.json
+          test -s android/app/google-services.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
+          const projectId = config.project_info?.project_id;
+          const packages = (config.client || []).map(c => c.client_info?.android_client_info?.package_name).filter(Boolean);
+          if (projectId !== 'arkeja-farm') throw new Error('Firebase project_id tidak sesuai.');
+          if (!packages.includes('id.arkeja.farm')) throw new Error('Package id.arkeja.farm tidak ditemukan dalam google-services.json.');
+          console.log('Konfigurasi Firebase valid: project dan package cocok.');
+          NODE
 
       - name: Buat ikon launcher
         run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
