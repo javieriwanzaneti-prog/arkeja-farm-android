@@ -346,13 +346,14 @@ const NutritionEngine = {
     const db=await openDB();
     return new Promise((resolve,reject)=>{
       let tx;
-      try{tx=db.transaction(['nutrition_hist'],'readwrite');}
+      try{tx=db.transaction(['nutrition_hist','sync_outbox'],'readwrite');}
       catch(err){reject(err);return;}
       const store=tx.objectStore('nutrition_hist');
       const request=store.get(id);
       request.onerror=()=>{try{tx.abort();}catch(_){}};
       request.onsuccess=()=>{
         if(!request.result){try{tx.abort();}catch(_){}reject(new Error('Riwayat tidak ditemukan.'));return;}
+        if(typeof enqueueSyncChangeInTransaction==='function')enqueueSyncChangeInTransaction(tx,'nutrition_hist','delete',id);
         store.delete(id);
       };
       tx.oncomplete=()=>resolve(true);
