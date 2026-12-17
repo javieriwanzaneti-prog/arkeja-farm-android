@@ -1487,21 +1487,30 @@ async function migrateLegacyLocalStorage(){
 async function clearAllData(){
   const db=await openDB();
   const names=Object.keys(STORES);
+  const accountUid=activeAccountUid;
   await new Promise((resolve,reject)=>{
     let transaction;
     try{transaction=db.transaction(names,'readwrite');}
     catch(error){reject(error);return;}
     for(const name of names) transaction.objectStore(name).clear();
+    // Reset data tidak boleh menghapus ikatan pemilik database akun.
+    if(accountUid){
+      transaction.objectStore('meta').put({key:'account_owner_uid',value:accountUid});
+      transaction.objectStore('meta').put({key:'account_isolation_version',value:1});
+    }
     transaction.oncomplete=()=>resolve();
     transaction.onerror=()=>reject(transaction.error||new Error('Reset data gagal'));
     transaction.onabort=()=>reject(transaction.error||new Error('Reset data dibatalkan'));
   });
-  // Hapus hanya preferensi milik ARKEJA FARM, bukan seluruh LocalStorage aplikasi lain.
+  // Hapus hanya preferensi ARKEJA FARM pada ruang akun yang sedang aktif.
+  const preferencePrefix=accountUid
+    ? 'af_pref_'+encodeURIComponent(accountUid)+'_'
+    : 'af_pref_';
   for(let i=localStorage.length-1;i>=0;i--){
     const key=localStorage.key(i);
-    if(key && key.startsWith('af_pref_')) localStorage.removeItem(key);
+    if(key && key.startsWith(preferencePrefix)) localStorage.removeItem(key);
   }
-  localStorage.removeItem('atk_demo_db');
+  if(!accountUid) localStorage.removeItem('atk_demo_db');
   // Penanda internal mencegah seed data contoh muncul kembali setelah reset kosong.
   Prefs.set('seeded_v1',true);
   Prefs.set('migrated_legacy',true);
@@ -1606,7 +1615,21 @@ async function restoreAll(payload){
   // Validasi struktur dan checksum penuh dilakukan sebelum transaksi database dimulai.
   validateBackupPayload(payload);
   await verifyBackupIntegrity(payload);
+  // Backup harus berasal dari ruang data yang sama. Backup lama tanpa UID
+  // hanya boleh dipulihkan ke database legacy, bukan ke ruang akun Google.
+  const backupOwnerRows=Array.isArray(payload?.data?.meta)?payload.data.meta.filter(row=>row?.key==='account_owner_uid'):[];
+  if(backupOwnerRows.length>1)throw new Error('Backup memiliki metadata pemilik akun ganda.');
+  const backupOwner=backupOwnerRows[0]?.value||null;
+  if(activeAccountUid){
+    if(backupOwner!==activeAccountUid)throw new Error('Restore ditolak: backup tidak terikat pada akun Google yang sedang aktif.');
+  }else if(backupOwner){
+    throw new Error('Restore ditolak: backup milik akun Google tidak dapat dipulihkan ke penyimpanan lokal umum.');
+  }
   const db = await openDB();
+  if(activeAccountUid){
+    const currentOwner=await getDatabaseMeta(db,'account_owner_uid');
+    if(currentOwner!==activeAccountUid)throw new Error('Restore ditolak: identitas pemilik database aktif tidak cocok.');
+  }
   const names = Object.keys(STORES);
   await new Promise((resolve, reject) => {
     let transaction;
