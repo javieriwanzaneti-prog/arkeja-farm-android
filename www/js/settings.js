@@ -145,9 +145,13 @@ const Settings = {
         catch(parseError){ throw new Error('Isi file backup bukan JSON yang valid atau file terpotong.'); }
         validateBackupPayload(data);
         const verification=await verifyBackupIntegrity(data), summary=verification.summary;
+        const relationAudit=auditBackupRelations(data);
+        const relationNotice=relationAudit.count
+          ? ` Ditemukan ${relationAudit.count} relasi yang tidak memiliki pasangan. Record terkait tetap dipertahankan dan tidak dihapus otomatis.`
+          : ' Relasi antar-data yang diperiksa konsisten.';
         const detail=`${summary.totalRecords} baris data dari ${summary.storeCount} kelompok penyimpanan. `+
           (verification.legacy?'Backup format lama (tanpa checksum SHA-256). ':'Checksum SHA-256 valid. ')+
-          'Restore akan mengganti seluruh data lokal. Lanjutkan?';
+          relationNotice+' Restore akan mengganti seluruh data lokal. Lanjutkan?';
         confirmDialog(detail, async ()=>{
           let safetyMessage=''; 
           try {
