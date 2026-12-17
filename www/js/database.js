@@ -1,10 +1,9 @@
 /* ============ ARKEJA FARM — IndexedDB Database ============ */
 const DB_NAME = 'arkeja_farm_db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 // Database aktif berubah hanya setelah identitas Firebase diverifikasi.
 let activeDBName = DB_NAME;
 let activeAccountUid = null;
-let syncCaptureSuppressed = false;
 
 // PERBAIKAN: Membungkus array index ke dalam properti { indexes: [...] }
 const STORES = {
@@ -49,9 +48,10 @@ const STORES = {
 // tidak ikut backup/restore data bisnis atau proses migrasi data lama.
 const INTERNAL_STORES = {
   sync_outbox: { keyPath:'id', indexes:[
-    ['uid','uid'], ['status','status'], ['createdAt','createdAt'],
+    ['uid','uid'], ['status','status'], ['createdAt','createdAt'], ['sequence','sequence'],
     ['store','store'], ['recordId','recordId']
-  ] }
+  ] },
+  sync_sequence: { keyPath:'uid', indexes:[] }
 };
 function ensureInternalStores(db, transaction){
   for(const [name,cfg] of Object.entries(INTERNAL_STORES)){
@@ -65,6 +65,7 @@ function ensureInternalStores(db, transaction){
 }
 
 let dbHandle = null;
+const syncSequenceQueues = new WeakMap();
 
 function openDB(){
   return new Promise((resolve, reject) => {
@@ -525,38 +526,70 @@ function createSyncOutboxEntry(storeName,operation,rowOrId){
   };
 }
 function enqueueSyncChangeInTransaction(transaction,storeName,operation,rowOrId){
-  if(!activeAccountUid||syncCaptureSuppressed||!syncEligibleStore(storeName)) return;
+  if(!activeAccountUid||!syncEligibleStore(storeName)) return;
   const entry=createSyncOutboxEntry(storeName,operation,rowOrId);
-  if(entry) transaction.objectStore('sync_outbox').put(entry);
+  if(!entry) return;
+  let queue=syncSequenceQueues.get(transaction);
+  if(!queue){queue={uid:entry.uid,entries:[],started:false};syncSequenceQueues.set(transaction,queue);}
+  queue.entries.push(entry);
+  if(queue.started) return;
+  queue.started=true;
+  const sequenceStore=transaction.objectStore('sync_sequence');
+  const sequenceRequest=sequenceStore.get(queue.uid);
+  sequenceRequest.onsuccess=()=>{
+    let next=Number(sequenceRequest.result?.value)||0;
+    for(const queuedEntry of queue.entries){
+      queuedEntry.sequence=++next;
+      transaction.objectStore('sync_outbox').put(queuedEntry);
+    }
+    sequenceStore.put({uid:queue.uid,value:next});
+  };
 }
 async function getPendingSyncChanges(limit=100){
   if(!activeAccountUid) return [];
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(['sync_outbox'],'readonly');
+    const t=db.transaction(['sync_outbox','sync_sequence'],'readonly');
     const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
     request.onsuccess=()=>{
       const rows=(request.result||[])
         .filter(row=>row.uid===activeAccountUid&&row.status==='pending')
-        .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+        .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)) || (Number(a.sequence)||0)-(Number(b.sequence)||0) || String(a.id).localeCompare(String(b.id)));
       resolve(rows.slice(0,Math.max(1,Math.min(500,Number(limit)||100))));
     };
     request.onerror=()=>reject(request.error||new Error('Gagal membaca antrean sinkronisasi.'));
   });
 }
-async function acknowledgeSyncChanges(ids){
-  if(!activeAccountUid||!Array.isArray(ids)||!ids.length) return 0;
+async function claimPendingSyncChanges(limit=100, leaseMs=60000){
+  if(!activeAccountUid)return [];
+  const uid=activeAccountUid,db=await openDB(),safeLimit=Math.max(1,Math.min(500,Number(limit)||100)),safeLease=Math.max(15000,Math.min(600000,Number(leaseMs)||60000));
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readwrite'),store=t.objectStore('sync_outbox');let claimed=[];
+    const req=store.index('uid').getAll(uid);
+    req.onsuccess=()=>{
+      const now=Date.now(),rows=(req.result||[]).filter(x=>x.uid===uid&&(x.status==='pending'||(x.status==='processing'&&Number(x.leaseUntil||0)<=now)))
+        .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||(Number(a.sequence)||0)-(Number(b.sequence)||0));
+      const token='lease_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
+      for(const row of rows.slice(0,safeLimit)){row.status='processing';row.leaseToken=token;row.leaseUntil=now+safeLease;row.updatedAt=new Date(now).toISOString();store.put(row);claimed.push(row);}
+    };
+    req.onerror=()=>{try{t.abort();}catch(_){}};
+    t.oncomplete=()=>resolve(claimed);t.onerror=()=>reject(t.error||new Error('Gagal mengambil antrean sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Pengambilan antrean sinkronisasi dibatalkan.'));
+  });
+}
+async function acknowledgeSyncChanges(ids,leaseToken){
+  if(!activeAccountUid||!Array.isArray(ids)||!ids.length||!leaseToken) return 0;
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(['sync_outbox'],'readwrite');
-    const store=t.objectStore('sync_outbox');
+    const t=db.transaction(['sync_outbox','sync_sequence'],'readwrite');
+    const store=t.objectStore('sync_outbox','sync_sequence');
     let removed=0,remaining=ids.length;
     if(!remaining){resolve(0);return;}
     for(const id of ids){
       const request=store.get(id);
       request.onsuccess=()=>{
         const row=request.result;
-        if(row&&row.uid===activeAccountUid){store.delete(id);removed++;}
+        if(row&&row.uid===activeAccountUid&&row.status==='processing'&&row.leaseToken===leaseToken){store.delete(id);removed++;}
         remaining--;
       };
       request.onerror=()=>{try{t.abort();}catch(_){}};
@@ -566,21 +599,21 @@ async function acknowledgeSyncChanges(ids){
     t.onabort=()=>reject(t.error||new Error('Penyelesaian antrean sinkronisasi dibatalkan.'));
   });
 }
-async function markSyncChangeFailed(id,error){
-  if(!activeAccountUid||!id) return false;
+async function markSyncChangeFailed(id,error,leaseToken){
+  if(!activeAccountUid||!id||!leaseToken) return false;
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(['sync_outbox'],'readwrite');
-    const store=t.objectStore('sync_outbox');
+    const t=db.transaction(['sync_outbox','sync_sequence'],'readwrite');
+    const store=t.objectStore('sync_outbox','sync_sequence');
     let updated=false;
     const request=store.get(id);
     request.onsuccess=()=>{
       const row=request.result;
-      if(row&&row.uid===activeAccountUid){
+      if(row&&row.uid===activeAccountUid&&row.status==='processing'&&row.leaseToken===leaseToken){
         row.retryCount=(Number(row.retryCount)||0)+1;
         row.lastError=String(error?.message||error||'Kesalahan sinkronisasi').slice(0,500);
         row.updatedAt=new Date().toISOString();
-        row.status='pending';
+        row.status='pending';row.leaseToken=null;row.leaseUntil=null;
         store.put(row);updated=true;
       }
     };
@@ -594,7 +627,7 @@ async function getSyncOutboxStats(){
   if(!activeAccountUid) return {uid:null,pending:0,total:0};
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(['sync_outbox'],'readonly');
+    const t=db.transaction(['sync_outbox','sync_sequence'],'readonly');
     const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
     request.onsuccess=()=>{
       const rows=request.result||[];
@@ -650,9 +683,9 @@ async function assertRecordWritable(store,objOrId){
   const row=typeof objOrId==='object'?objOrId:await getOne(store,objOrId);
   if(row?.seasonId!==undefined) await assertSeasonWritable(row.seasonId);
 }
-async function put(store, obj){
+async function put(store, obj, options={}){
   await assertRecordWritable(store,obj);
-  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox','sync_sequence']:[store]
   const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
@@ -660,7 +693,7 @@ async function put(store, obj){
     let r;
     try {
       r=t.objectStore(store).put(obj);
-      enqueueSyncChangeInTransaction(t,store,'upsert',obj);
+      if(options.sync!==false) enqueueSyncChangeInTransaction(t,store,'upsert',obj);
     } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
     r.onerror=()=>{ requestError=r.error; try{t.abort();}catch(_){} };
     t.oncomplete=()=>{ if(settled)return; settled=true; resolve(obj); };
@@ -669,17 +702,17 @@ async function put(store, obj){
   });
 }
 
-async function putMany(store, arr){
+async function putMany(store, arr, options={}){
   const rows=Array.isArray(arr)?arr:[];
   for(const row of rows) await assertRecordWritable(store,row);
-  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox','sync_sequence']:[store]
   const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
     const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Gagal menyimpan beberapa data')); };
     const os=t.objectStore(store);
     try {
-      for(const o of rows){os.put(o);enqueueSyncChangeInTransaction(t,store,'upsert',o);}
+      for(const o of rows){os.put(o);if(options.sync!==false) enqueueSyncChangeInTransaction(t,store,'upsert',o);}
     } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
     t.oncomplete=()=>{ if(settled)return; settled=true; resolve(rows); };
     t.onerror=()=>{ requestError=t.error; };
@@ -689,19 +722,23 @@ async function putMany(store, arr){
 
 async function del(store, id){
   await assertRecordWritable(store,id);
-  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox','sync_sequence']:[store];
   const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
-    let requestError=null, settled=false;
+    let requestError=null, settled=false, existed=false;
     const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Gagal menghapus data')); };
-    let r;
     try{
-      r=t.objectStore(store).delete(id);
-      enqueueSyncChangeInTransaction(t,store,'delete',id);
+      const os=t.objectStore(store), read=os.get(id);
+      read.onsuccess=()=>{
+        if(!read.result) return;
+        existed=true;
+        try{os.delete(id);if(activeAccountUid&&syncEligibleStore(store))enqueueSyncChangeInTransaction(t,store,'delete',id);}
+        catch(error){requestError=error;try{t.abort();}catch(_){}}
+      };
+      read.onerror=()=>{requestError=read.error;try{t.abort();}catch(_){}};
     }catch(error){try{t.abort();}catch(_){}fail(error);return;}
-    r.onerror=()=>{ requestError=r.error; try{t.abort();}catch(_){} };
-    t.oncomplete=()=>{ if(settled)return; settled=true; resolve(true); };
-    t.onerror=()=>{ requestError=requestError||t.error; };
+    t.oncomplete=()=>{if(settled)return;settled=true;resolve(existed);};
+    t.onerror=()=>{requestError=requestError||t.error;};
     t.onabort=()=>fail(requestError||t.error||new Error('Transaksi penghapusan dibatalkan'));
   });
 }
@@ -712,7 +749,7 @@ async function del(store, id){
 function deletePestIfUnreferenced(id){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null;
-    try{t=db.transaction(['pests','incidences','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['pests','incidences','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const master=t.objectStore('pests').get(id);
     master.onerror=()=>abort('Gagal membaca data hama/penyakit.');
@@ -766,7 +803,7 @@ function deleteMasterIfUnreferenced(storeName, id){
   if(!config) return Promise.reject(new Error('Jenis master tidak didukung untuk penghapusan aman.'));
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, found=false;
-    try{t=db.transaction([...config.stores,'sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction([...config.stores,'sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const masterReq=t.objectStore(storeName).get(id);
     let pending=config.checks.length;
@@ -794,7 +831,7 @@ function deleteMasterIfUnreferenced(storeName, id){
 function deleteArchivedInventoryIfUnused(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['inventory','inv_tx','activities','costs','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','activities','costs','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>abort('Gagal membaca barang Inventory.');
@@ -866,7 +903,7 @@ function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePo
 function saveMonitoringRecord(record){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null,updated=null;
-    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
     const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),sr=ss.get(record.seasonId);
     sr.onerror=()=>abort('Gagal membaca musim tanam.');
@@ -891,7 +928,7 @@ function saveMonitoringRecord(record){
 function deleteMonitoringRecord(recordId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
     const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),q=ms.getAll();
     q.onerror=()=>abort('Gagal membaca monitoring.');
@@ -915,7 +952,7 @@ function deleteMonitoringRecord(recordId){
 function archiveInventoryItem(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, item=null, hasHistory=false;
-    try{t=db.transaction(['inventory','inv_tx','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>abort('Gagal membaca barang Inventory.');
@@ -940,7 +977,7 @@ function archiveInventoryItem(inventoryId){
 function restoreInventoryItem(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, item=null;
-    try{t=db.transaction(['inventory','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};
     req.onsuccess=()=>{
@@ -958,7 +995,7 @@ function restoreInventoryItem(inventoryId){
 function deleteManualCost(costId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, cost=null;
-    try{t=db.transaction(['costs','seasons','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['costs','seasons','sync_outbox','sync_sequence'],'readwrite');}catch(error){reject(error);return;}
     const req=t.objectStore('costs').get(costId);
     req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};
     req.onsuccess=()=>{
@@ -980,7 +1017,7 @@ async function recordInventoryTransaction(payload){
   return new Promise((resolve,reject)=>{
     let t,failure=null,result=null,settled=false;
     const fail=err=>{if(settled)return;settled=true;reject(databaseError(err,'Transaksi Inventory gagal'));};
-    try{t=db.transaction(['inventory','inv_tx','seasons','sync_outbox'],'readwrite');}catch(error){fail(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','seasons','sync_outbox','sync_sequence'],'readwrite');}catch(error){fail(error);return;}
     const inventoryStore=t.objectStore('inventory');
     const processItem=itemReq=>{
       const item=itemReq.result,qty=Number(payload.qty);
@@ -1011,7 +1048,7 @@ function deleteActivityCascade(activityId){
   if(activityId===null||activityId===undefined||activityId==='') return Promise.reject(new Error('ID kegiatan tidak valid'));
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
-    try{transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons','sync_outbox'],'readwrite');}
+    try{transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons','sync_outbox','sync_sequence'],'readwrite');}
     catch(error){reject(error);return;}
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
@@ -1091,7 +1128,7 @@ function completeActivityRealization(payload){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
     try{
-      transaction=db.transaction(['activities','inventory','inv_tx','seasons','sync_outbox'],'readwrite');
+      transaction=db.transaction(['activities','inventory','inv_tx','seasons','sync_outbox','sync_sequence'],'readwrite');
     }catch(error){ reject(error); return; }
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
@@ -1277,7 +1314,7 @@ async function archiveSeason(seasonId){
   const db=await openDB();
   return new Promise((resolve,reject)=>{
     let failure=null;
-    const transaction=db.transaction(['seasons','sync_outbox'],'readwrite');
+    const transaction=db.transaction(['seasons','sync_outbox','sync_sequence'],'readwrite');
     const store=transaction.objectStore('seasons');
     const request=store.get(seasonId);
     request.onerror=()=>{failure=new Error('Gagal membaca musim tanam');try{transaction.abort();}catch(_){}};
@@ -1297,7 +1334,7 @@ async function deleteSeasonCascade(seasonId){
   if(seasonId === null || seasonId === undefined || seasonId === '')
     throw new Error('ID musim tanam tidak valid');
   const db = await openDB();
-  const stores = [...SEASON_CHILD_STORES, 'seasons', 'inventory', 'sync_outbox'];
+  const stores = [...SEASON_CHILD_STORES, 'seasons', 'inventory', 'sync_outbox','sync_sequence'];
   return new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(stores, 'readwrite'); }
@@ -1325,7 +1362,7 @@ async function deleteLandCascade(landId){
   if(landId === null || landId === undefined || landId === '')
     throw new Error('ID lahan tidak valid');
   const db = await openDB();
-  const stores = [...SEASON_CHILD_STORES, 'seasons', 'lands', 'inventory', 'sync_outbox'];
+  const stores = [...SEASON_CHILD_STORES, 'seasons', 'lands', 'inventory', 'sync_outbox','sync_sequence'];
   return new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(stores, 'readwrite'); }
@@ -1375,7 +1412,7 @@ function deleteSOPItemCascade(itemId){
     return openDB().then(db => new Promise((resolve,reject)=>{
     let transaction;
     try {
-      transaction = db.transaction(['sop_items','activities','sync_outbox'],'readwrite');
+      transaction = db.transaction(['sop_items','activities','sync_outbox','sync_sequence'],'readwrite');
       const itemStore = transaction.objectStore('sop_items');
       const activityStore = transaction.objectStore('activities');
       const item = target;
@@ -1410,7 +1447,7 @@ function deleteSOPCascade(sopId){
     return openDB().then(db => new Promise((resolve,reject)=>{
     let transaction;
     try {
-      transaction = db.transaction(['sops','sop_items','activities','sync_outbox'],'readwrite');
+      transaction = db.transaction(['sops','sop_items','activities','sync_outbox','sync_sequence'],'readwrite');
       const sopStore = transaction.objectStore('sops');
       const itemStore = transaction.objectStore('sop_items');
       const activityStore = transaction.objectStore('activities');
@@ -1508,9 +1545,8 @@ const Prefs = {
 
 /* -------- Seed Contoh Data (ditandai [CONTOH]) -------- */
 async function seedIfEmpty(){
-  const previousSuppression=syncCaptureSuppressed;
-  syncCaptureSuppressed=true;
-  try{
+  const seedPut=(...args)=>put(...args,{sync:false});
+  const seedPutMany=(...args)=>putMany(...args,{sync:false});
   const seeded = Prefs.get('seeded_v1', false);
   if(seeded) return;
   // Jangan memasukkan data contoh jika database sudah berisi data apa pun.
@@ -1544,22 +1580,22 @@ async function seedIfEmpty(){
       {name:'Panen', startDay:106, endDay:120}
     ]
   };
-  await putMany('commodities', [melon, cabai]);
+  await seedPutMany('commodities', [melon, cabai]);
 
   const varAmanda = {
     id: uid('var'), commodityId: melon.id, name:'Amanda Tavi F1 [CONTOH]',
     producer:'Contoh Produsen', characteristics:'Buah bulat, net tebal, daging oranye, manis 14-16 brix',
     harvestAgeDays: 72, targetProductionKg: 3.5
   };
-  await put('varieties', varAmanda);
+  await seedPut('varieties', varAmanda);
 
   // SOP contoh untuk Amanda
   const sopId = uid('sop');
-  await put('sops', {
+  await seedPut('sops', {
     id: sopId, name:'SOP Melon Amanda [CONTOH]', commodityId: melon.id, varietyId: varAmanda.id,
     description:'Template SOP contoh — dapat diedit/dihapus', isTemplate:true
   });
-  await putMany('sop_items', [
+  await seedPutMany('sop_items', [
     { id:uid('si'), sopId, name:'Pemupukan dasar', hstStart:3, hstEnd:3, phase:'Vegetatif awal', appType:'Kocor', productName:'NPK 16-16-16', dose:'5 g/L', frequency:'1x', waterVolume:'250 ml/tanaman', note:'Dasar' },
     { id:uid('si'), sopId, name:'Pemupukan susulan 1', hstStart:14, hstEnd:14, phase:'Vegetatif awal', appType:'Kocor', productName:'NPK 16-16-16', dose:'8 g/L', frequency:'1x', waterVolume:'300 ml/tanaman', note:'' },
     { id:uid('si'), sopId, name:'Pemupukan susulan 2', hstStart:24, hstEnd:24, phase:'Vegetatif', appType:'Kocor', productName:'NPK 12-12-17', dose:'8 g/L', frequency:'1x', waterVolume:'300 ml/tanaman', note:'' },
@@ -1569,10 +1605,10 @@ async function seedIfEmpty(){
 
   // Lahan contoh
   const landId = uid('land');
-  await put('lands', { id: landId, name:'Lahan Demo [CONTOH]', area: 1000, soilType:'Lempung berpasir', ph:6.5, ec:0.8, drainage:'Baik', waterSource:'Sumur', waterTds:420, irrigationSystem:'Fertigasi', photo:'' });
+  await seedPut('lands', { id: landId, name:'Lahan Demo [CONTOH]', area: 1000, soilType:'Lempung berpasir', ph:6.5, ec:0.8, drainage:'Baik', waterSource:'Sumur', waterTds:420, irrigationSystem:'Fertigasi', photo:'' });
 
   // Pupuk contoh
-  await putMany('fertilizers', [
+  await seedPutMany('fertilizers', [
     { id:uid('fer'), name:'NPK 16-16-16 [CONTOH]', producer:'Contoh Pabrik', N:16, P2O5:16, K2O:16, CaO:0, MgO:0, S:0, Fe:0, Mn:0, Zn:0, Cu:0, B:0, Mo:0, price:18000, packageWeightKg:1 },
     { id:uid('fer'), name:'NPK 12-12-17 [CONTOH]', producer:'Contoh Pabrik', N:12, P2O5:12, K2O:17, CaO:0, MgO:0, S:0, Fe:0, Mn:0, Zn:0, Cu:0, B:0, Mo:0, price:18500, packageWeightKg:1 },
     { id:uid('fer'), name:'KNO3 [CONTOH]', producer:'Contoh Pabrik', N:13, P2O5:0, K2O:46, CaO:0, MgO:0, S:0, Fe:0, Mn:0, Zn:0, Cu:0, B:0, Mo:0, price:25000, packageWeightKg:1 },
@@ -1580,24 +1616,24 @@ async function seedIfEmpty(){
   ]);
 
   // Pestisida contoh
-  await putMany('pesticides', [
+  await seedPutMany('pesticides', [
     { id:uid('pes'), name:'Abamektin 18 g/L [CONTOH]', activeIngredient:'Abamektin', concentration:'18 g/L', formulation:'EC', target:'Thrips, Tungau', labelDose:'0.5-1 ml/L', intervalDays:7, phiDays:3, safety:'Gunakan APD, hindari siang terik' }
   ]);
 
   // ZPT contoh
-  await putMany('zpts', [
+  await seedPutMany('zpts', [
     { id:uid('zpt'), name:'Atonik [CONTOH]', activeIngredient:'Natrium ortho nitrofenol', concentration:'0.5%', function:'Perangsang pertumbuhan akar dan buah', referenceDose:'1 ml/L' }
   ]);
 
   // Hama/Penyakit contoh
-  await putMany('pests', [
+  await seedPutMany('pests', [
     { id:uid('opt'), type:'Hama', name:'Thrips [CONTOH]', symptoms:'Daun keriting, mengkilap perak, adanya bercak', cause:'Serangan thrips', triggers:'Cuaca kering, suhu tinggi', hostPlants:'Cabai, melon, bawang', prevention:'Mulsa, sanitasi, perangkap kuning', control:'Insektisida sesuai label' },
     { id:uid('opt'), type:'Penyakit', name:'Antraknosa [CONTOH]', symptoms:'Bercak cokelat pada buah, batang, daun', cause:'Jamur Colletotrichum sp.', triggers:'Kelembapan tinggi, hujan terus-menerus', hostPlants:'Cabai, melon, tomat', prevention:'Rotasi tanam, benih sehat, drainase baik', control:'Fungisida sesuai label' }
   ]);
 
   // Musim contoh
   const seasonId = uid('season');
-  await put('seasons', {
+  await seedPut('seasons', {
     id: seasonId, name:'Musim Contoh [CONTOH]', landId, landName:'Lahan Demo [CONTOH]',
     commodityId: melon.id, commodityName:'Melon [CONTOH]',
     varietyId: varAmanda.id, varietyName:'Amanda Tavi F1 [CONTOH]',
@@ -1606,11 +1642,11 @@ async function seedIfEmpty(){
     targetHarvest:'3.5 kg/tanaman', weather:'Kemarau', cultivationMethod:'Bedengan + fertigasi',
     sopId: sopId, status:'aktif', createdAt: todayISO()
   });
-  await put('prefs', { key:'activeSeasonId', value: seasonId });
+  await seedPut('prefs', { key:'activeSeasonId', value: seasonId });
 
   Prefs.set('seeded_v1', true);
   console.log('[Seed] Data contoh dimuat');
-  } finally { syncCaptureSuppressed=previousSuppression; }
+
 }
 
 /* -------- Migrasi LocalStorage lama -------- */
@@ -1763,7 +1799,7 @@ async function convertLegacyDemoDataToDatabase(confirmation={}){
 
 async function clearAllData(){
   const db=await openDB();
-  const names=[...Object.keys(STORES),'sync_outbox'];
+  const names=[...Object.keys(STORES),'sync_outbox','sync_sequence'];
   const accountUid=activeAccountUid;
   await new Promise((resolve,reject)=>{
     let transaction;
@@ -1962,7 +1998,7 @@ async function restoreAll(payload){
     const currentOwner=await getDatabaseMeta(db,'account_owner_uid');
     if(currentOwner!==activeAccountUid)throw new Error('Restore ditolak: identitas pemilik database aktif tidak cocok.');
   }
-  const names = [...Object.keys(STORES),'sync_outbox'];
+  const names = [...Object.keys(STORES),'sync_outbox','sync_sequence'];
   await new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(names, 'readwrite'); }
