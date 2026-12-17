@@ -63,6 +63,7 @@ dependencies = [
     '    implementation "com.google.android.libraries.identity.googleid:googleid:1.2.1"',
     '    implementation platform("com.google.firebase:firebase-bom:34.1.0")',
     '    implementation "com.google.firebase:firebase-auth"',
+    '    implementation "com.google.firebase:firebase-firestore"',
 ]
 missing = [line for line in dependencies if line not in gradle]
 if missing:
