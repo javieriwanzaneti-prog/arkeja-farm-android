@@ -277,8 +277,14 @@ const App = {
       }
       // Migrasi LocalStorage lama hanya boleh berjalan pada mode lama.
       // Pada mode akun, sumber global tidak boleh otomatis disalin ke akun mana pun.
-      if(!accountMode) await migrateLegacyLocalStorage();
-      await seedIfEmpty();
+      let legacyMigrationBlocked=false;
+      if(!accountMode){
+        const migrationResult=await migrateLegacyLocalStorage();
+        legacyMigrationBlocked=!!(migrationResult?.failed||migrationResult?.needsExplicitConversion);
+      }
+      // Jangan menyisipkan data contoh jika konversi data lama gagal/tertunda.
+      // Data sumber tetap tersedia untuk konversi eksplisit atau percobaan ulang.
+      if(!legacyMigrationBlocked) await seedIfEmpty();
       // Sinkronisasi notifikasi bersifat tambahan; kegagalannya tidak boleh
       // menghentikan inisialisasi modul utama atau membuat data tidak dapat diakses.
       if(window.ActivityNotifications){
