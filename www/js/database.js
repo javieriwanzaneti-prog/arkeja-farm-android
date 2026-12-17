@@ -1964,7 +1964,11 @@ async function restoreAll(payload){
       for(const name of names){
         const store = transaction.objectStore(name);
         store.clear();
-        for(const row of payload.data[name]) store.put(row);
+        // sync_outbox adalah store internal dan sengaja tidak pernah masuk file backup.
+        // Restore harus mengosongkan antrean lama tanpa mencoba membaca payload.data.sync_outbox.
+        if(Object.prototype.hasOwnProperty.call(STORES,name)){
+          for(const row of payload.data[name]) store.put(row);
+        }
       }
     } catch(error){
       try { transaction.abort(); } catch(_){}
