@@ -282,7 +282,7 @@ const App = {
       // Pada mode akun, sumber global tidak boleh otomatis disalin ke akun mana pun.
       let legacyMigrationBlocked=false;
       let legacyMigrationWarning='';
-      if(!accountMode){
+      if(!accountMode&&!getActiveAccountUid()){
         try{
           const migrationResult=await migrateLegacyLocalStorage();
           legacyMigrationBlocked=!!(migrationResult?.failed||migrationResult?.needsExplicitConversion);
