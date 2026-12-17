@@ -192,7 +192,7 @@ async function openDBForAccount(uid){
  * Ringkasan migrasi sebelum meminta persetujuan pengguna.
  * Hanya metadata/jumlah yang dikembalikan; nilai preferensi tidak diekspos.
  */
-async async function inspectLegacyAccountMigration(uid){
+async function inspectLegacyAccountMigration(uid){
   const value=String(uid||'').trim();
   const targetName=accountDatabaseName(value);
   const legacy=await openNamedDatabase(DB_NAME);
