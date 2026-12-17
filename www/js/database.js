@@ -144,6 +144,51 @@ async function getDatabaseMeta(db,key){
     r.onsuccess=()=>resolve(r.result?.value??null);r.onerror=()=>reject(r.error);
   });
 }
+function migrationComparableRows(storeName,rows,side){
+  const operationalMeta=new Set([
+    'account_claimed_by_uid','account_migration_state','account_owner_uid',
+    'account_isolation_version','account_legacy_migration_verified','legacy_migration_status'
+  ]);
+  const keyPath=STORES[storeName].keyPath;
+  return [...(rows||[])]
+    .filter(row=>!(storeName==='meta'&&operationalMeta.has(row?.key)))
+    .sort((a,b)=>String(a?.[keyPath]).localeCompare(String(b?.[keyPath])));
+}
+async function verifyAccountCopyMatchesSource(sourceData,targetDb){
+  const targetData=await readAllStoresFromDB(targetDb);
+  for(const name of Object.keys(STORES)){
+    const sourceRows=migrationComparableRows(name,sourceData[name],'source');
+    const targetRows=migrationComparableRows(name,targetData[name],'target');
+    if(JSON.stringify(sourceRows)!==JSON.stringify(targetRows)){
+      throw new Error('Verifikasi salinan akun gagal pada store '+name+'. Sumber lokal tetap dipertahankan dan database tujuan tidak akan digunakan.');
+    }
+  }
+  return true;
+}
+async function setDatabaseMeta(db,key,value){
+  await new Promise((resolve,reject)=>{
+    const t=db.transaction(['meta'],'readwrite');
+    t.objectStore('meta').put({key,value});
+    t.oncomplete=resolve;t.onerror=()=>reject(t.error||new Error('Gagal menyimpan metadata migrasi.'));
+    t.onabort=()=>reject(t.error||new Error('Penyimpanan metadata migrasi dibatalkan.'));
+  });
+}
+async function isAccountDatabaseReady(uid){
+  const value=String(uid||'').trim();
+  if(!value)return false;
+  let db=null;
+  try{
+    db=await openNamedDatabase(accountDatabaseName(value));
+    const owner=await getDatabaseMeta(db,'account_owner_uid');
+    const verified=await getDatabaseMeta(db,'account_legacy_migration_verified');
+    const status=await getDatabaseMeta(db,'legacy_migration_status');
+    return owner===value&&verified===true&&status?.stage==='completed';
+  }catch(error){
+    console.warn('Pemeriksaan kesiapan database akun gagal:',error);
+    return false;
+  }finally{if(db)try{db.close();}catch(_){}}
+}
+
 async function writeAccountData(db,data,uid){
   const names=Object.keys(STORES);
   return new Promise((resolve,reject)=>{
@@ -254,6 +299,8 @@ async function inspectLegacyAccountMigration(uid){
       unsupportedLegacyData:hasLegacyDemoData?['atk_demo_db']:[],
       unsupportedLegacyPreferenceKeys,
       targetOwner,targetHasData,
+      targetMigrationVerified:await getDatabaseMeta(target,'account_legacy_migration_verified')===true,
+      targetMigrationStatus:await getDatabaseMeta(target,'legacy_migration_status'),
       canMigrate:preferenceScanAvailable&&!hasLegacyDemoData&&(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
     };
   }finally{
@@ -347,16 +394,12 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
     if(targetOwner && targetOwner!==value)throw new Error('Database tujuan dimiliki akun lain.');
     if(targetOwner===value && await databaseHasUserData(target)){
+      // Retry setelah aplikasi terhenti: jangan percaya penanda saja.
+      // Bandingkan seluruh store bisnis dengan snapshot sumber sebelum mengakui migrasi.
+      await verifyAccountCopyMatchesSource(sourceData,target);
       const migrationVerified=await getDatabaseMeta(target,'account_legacy_migration_verified');
-      if(migrationVerified!==true){
-        throw new Error('Database akun tujuan sudah berisi data tetapi tidak memiliki bukti migrasi lama yang terverifikasi. Tidak dilakukan penggabungan atau pengakuan migrasi otomatis.');
-      }
-      // Pulihkan status sumber jika aplikasi terhenti setelah salinan target commit.
-      await new Promise((resolve,reject)=>{
-        const t=legacy.transaction(['meta'],'readwrite');
-        t.objectStore('meta').put({key:'account_migration_state',value:'completed'});
-        t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal memperbarui status migrasi sumber.'));
-      });
+      if(migrationVerified!==true)await setDatabaseMeta(target,'account_legacy_migration_verified',true);
+      await setDatabaseMeta(legacy,'account_migration_state','completed');
       closeActiveDatabase();activeDBName=targetName;activeAccountUid=value;dbHandle=target;target=null;
       return {uid:value,copied:false,alreadyMigrated:true,sourcePreserved:true,backupVerified:true,databaseName:targetName};
     }
@@ -371,11 +414,11 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     });
 
     await writeAccountData(target,sourceData,value);
-    await new Promise((resolve,reject)=>{
-      const t=legacy.transaction(['meta'],'readwrite');
-      t.objectStore('meta').put({key:'account_migration_state',value:'completed'});
-      t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal menyelesaikan penanda migrasi.'));
-    });
+    // Baca ulang seluruh target setelah transaksi commit. Hanya hasil identik
+    // yang boleh ditandai selesai dan diaktifkan.
+    await verifyAccountCopyMatchesSource(sourceData,target);
+    await setDatabaseMeta(target,'account_legacy_migration_verified',true);
+    await setDatabaseMeta(legacy,'account_migration_state','completed');
     closeActiveDatabase();
     activeDBName=targetName;activeAccountUid=value;
     dbHandle=target;target=null;
