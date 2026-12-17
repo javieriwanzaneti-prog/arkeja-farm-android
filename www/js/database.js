@@ -189,6 +189,55 @@ async function openDBForAccount(uid){
   }
 }
 /**
+ * Ringkasan migrasi sebelum meminta persetujuan pengguna.
+ * Hanya metadata/jumlah yang dikembalikan; nilai preferensi tidak diekspos.
+ */
+async function inspectLegacyAccountMigration(uid){
+  const value=String(uid||'').trim();
+  const targetName=accountDatabaseName(value);
+  const legacy=await openNamedDatabase(DB_NAME);
+  let target=null;
+  try{
+    const claimedBy=await getDatabaseMeta(legacy,'account_claimed_by_uid');
+    const owner=await getDatabaseMeta(legacy,'account_owner_uid');
+    const state=await getDatabaseMeta(legacy,'account_migration_state');
+    const counts={};
+    let totalRows=0;
+    for(const name of Object.keys(STORES)){
+      const count=await new Promise((resolve,reject)=>{
+        const t=legacy.transaction([name],'readonly'),r=t.objectStore(name).count();
+        r.onsuccess=()=>resolve(r.result||0);r.onerror=()=>reject(r.error||new Error('Gagal menghitung data lama.'));
+      });
+      counts[name]=count;totalRows+=count;
+    }
+    const legacyPreferenceKeys=[];
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(key && key.startsWith('af_pref_') && !/^af_pref_[^_]+_.+/.test(key)){
+          const prefKey=key.slice('af_pref_'.length);
+          if(prefKey && !['seeded_v1','migrated_legacy'].includes(prefKey))legacyPreferenceKeys.push(prefKey);
+        }
+      }
+    }catch(_){}
+    target=await openNamedDatabase(targetName);
+    const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
+    const targetHasData=await databaseHasUserData(target);
+    return {
+      uid:value,sourceDatabase:DB_NAME,targetDatabase:targetName,
+      sourceOwner:owner,claimedBy,migrationState:state,
+      counts,totalRows,legacyPreferenceKeys,
+      hasLegacyData:totalRows>0 || legacyPreferenceKeys.length>0,
+      targetOwner,targetHasData,
+      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData
+    };
+  }finally{
+    try{legacy.close();}catch(_){}
+    if(target)try{target.close();}catch(_){}
+  }
+}
+
+/**
  * Salin database lama ke ruang akun pertama.
  * Wajib ada persetujuan pengguna dan backup yang sudah dibuat/diuji.
  * Sumber lama dipertahankan utuh; tidak ada penghapusan data.
