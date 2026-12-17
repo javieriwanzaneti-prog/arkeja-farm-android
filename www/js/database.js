@@ -210,13 +210,16 @@ async function inspectLegacyAccountMigration(uid){
       });
       counts[name]=count;totalRows+=count;
     }
-    const legacyPreferenceKeys=[];
+    const allowedLegacyPreferenceKeys=['activeSeasonId','activityNotificationsEnabled'];
+    const legacyPreferenceKeys=[],unsupportedLegacyPreferenceKeys=[];
     try{
       for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
         if(key && key.startsWith('af_pref_') && !/^af_pref_[A-Za-z0-9]{20,128}_.+/.test(key)){
           const prefKey=key.slice('af_pref_'.length);
-          if(prefKey && !['seeded_v1','migrated_legacy'].includes(prefKey))legacyPreferenceKeys.push(prefKey);
+          if(!prefKey || ['seeded_v1','migrated_legacy'].includes(prefKey))continue;
+          legacyPreferenceKeys.push(prefKey);
+          if(!allowedLegacyPreferenceKeys.includes(prefKey))unsupportedLegacyPreferenceKeys.push(prefKey);
         }
       }
     }catch(_){}
@@ -228,14 +231,39 @@ async function inspectLegacyAccountMigration(uid){
       sourceOwner:owner,claimedBy,migrationState:state,
       counts,totalRows,legacyPreferenceKeys,
       hasLegacyData:totalRows>0 || legacyPreferenceKeys.length>0,
-      preferencesNeedMigration:legacyPreferenceKeys.length>0,
+      preferencesNeedMigration:legacyPreferenceKeys.some(key=>allowedLegacyPreferenceKeys.includes(key)),\n      unsupportedLegacyPreferenceKeys,
       targetOwner,targetHasData,
-      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&legacyPreferenceKeys.length===0
+      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
     };
   }finally{
     try{legacy.close();}catch(_){}
     if(target)try{target.close();}catch(_){}
   }
+}
+
+/**
+ * Pindahkan hanya preferensi lama yang sudah diizinkan ke namespace akun.
+ * Nilai sumber tidak dihapus; proses aman diulang jika aplikasi tertutup.
+ */
+async function migrateLegacyPreferencesToAccount(uid,confirmation={}){
+  const value=String(uid||'').trim();
+  if(!value || value!==activeAccountUid)throw new Error('Ruang akun yang aktif tidak cocok. Preferensi tidak dipindahkan.');
+  if(confirmation.confirmed!==true)throw new Error('Pemindahan preferensi memerlukan persetujuan pengguna.');
+  const allowed=['activeSeasonId','activityNotificationsEnabled'];
+  const copied=[],skipped=[];
+  for(const key of allowed){
+    const sourceKey='af_pref_'+key;
+    const raw=localStorage.getItem(sourceKey);
+    if(raw===null){skipped.push(key);continue;}
+    // Validasi JSON sebelum menyalin agar nilai rusak tidak masuk ke namespace akun.
+    let parsed;
+    try{parsed=JSON.parse(raw);}catch(_){throw new Error('Preferensi lama "'+key+'" tidak valid. Data sumber tetap dipertahankan.');}
+    const destinationKey=Prefs._key(key);
+    if(localStorage.getItem(destinationKey)!==null){skipped.push(key);continue;}
+    localStorage.setItem(destinationKey,JSON.stringify(parsed));
+    copied.push(key);
+  }
+  return {uid:value,copied,skipped,sourcePreserved:true};
 }
 
 /**
