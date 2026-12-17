@@ -317,7 +317,7 @@ async function migrateLegacyPreferencesToAccount(uid,confirmation={}){
   const value=String(uid||'').trim();
   if(!value || value!==activeAccountUid)throw new Error('Ruang akun yang aktif tidak cocok. Preferensi tidak dipindahkan.');
   if(confirmation.confirmed!==true)throw new Error('Pemindahan preferensi memerlukan persetujuan pengguna.');
-  const allowed=['activeSeasonId','activityNotificationsEnabled'];
+  const allowed=['activeSeasonId','activityNotificationsEnabled','seeded_v1','migrated_legacy','legacyDemoSourceDigest'];
   const copied=[],skipped=[];
   for(const key of allowed){
     const sourceKey='af_pref_'+key;
