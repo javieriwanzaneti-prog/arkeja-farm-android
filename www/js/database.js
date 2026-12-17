@@ -530,19 +530,27 @@ function enqueueSyncChangeInTransaction(transaction,storeName,operation,rowOrId)
   const entry=createSyncOutboxEntry(storeName,operation,rowOrId);
   if(!entry) return;
   let queue=syncSequenceQueues.get(transaction);
-  if(!queue){queue={uid:entry.uid,entries:[],started:false};syncSequenceQueues.set(transaction,queue);}
+  if(!queue){queue={uid:entry.uid,entries:[],started:false,ready:false,next:0,sequenceStore:null};syncSequenceQueues.set(transaction,queue);}
+  if(queue.ready){
+    entry.sequence=++queue.next;
+    queue.sequenceStore.put({uid:queue.uid,value:queue.next});
+    transaction.objectStore('sync_outbox').put(entry);
+    return;
+  }
   queue.entries.push(entry);
   if(queue.started) return;
   queue.started=true;
-  const sequenceStore=transaction.objectStore('sync_sequence');
-  const sequenceRequest=sequenceStore.get(queue.uid);
+  queue.sequenceStore=transaction.objectStore('sync_sequence');
+  const sequenceRequest=queue.sequenceStore.get(queue.uid);
   sequenceRequest.onsuccess=()=>{
-    let next=Number(sequenceRequest.result?.value)||0;
+    queue.next=Number(sequenceRequest.result?.value)||0;
+    queue.ready=true;
     for(const queuedEntry of queue.entries){
-      queuedEntry.sequence=++next;
+      queuedEntry.sequence=++queue.next;
       transaction.objectStore('sync_outbox').put(queuedEntry);
     }
-    sequenceStore.put({uid:queue.uid,value:next});
+    queue.sequenceStore.put({uid:queue.uid,value:queue.next});
+    queue.entries.length=0;
   };
 }
 async function getPendingSyncChanges(limit=100){
@@ -582,7 +590,7 @@ async function acknowledgeSyncChanges(ids,leaseToken){
   const db=await openDB();
   return new Promise((resolve,reject)=>{
     const t=db.transaction(['sync_outbox','sync_sequence'],'readwrite');
-    const store=t.objectStore('sync_outbox','sync_sequence');
+    const store=t.objectStore('sync_outbox');
     let removed=0,remaining=ids.length;
     if(!remaining){resolve(0);return;}
     for(const id of ids){
@@ -604,7 +612,7 @@ async function markSyncChangeFailed(id,error,leaseToken){
   const db=await openDB();
   return new Promise((resolve,reject)=>{
     const t=db.transaction(['sync_outbox','sync_sequence'],'readwrite');
-    const store=t.objectStore('sync_outbox','sync_sequence');
+    const store=t.objectStore('sync_outbox');
     let updated=false;
     const request=store.get(id);
     request.onsuccess=()=>{
