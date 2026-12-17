@@ -214,8 +214,11 @@ async function inspectLegacyAccountMigration(uid){
     }
     const allowedLegacyPreferenceKeys=['activeSeasonId','activityNotificationsEnabled'];
     const legacyPreferenceKeys=[],unsupportedLegacyPreferenceKeys=[];
-    let preferenceScanAvailable=true,preferenceScanError=null;
+    let preferenceScanAvailable=true,preferenceScanError=null,hasLegacyDemoData=false;
     try{
+      // Data demo versi lama berada di localStorage, bukan di IndexedDB.
+      // Jangan biarkan migrasi akun tampak aman jika sumber ini belum dikonversi.
+      hasLegacyDemoData=localStorage.getItem('atk_demo_db')!==null;
       for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
         if(!key || !key.startsWith('af_pref_'))continue;
@@ -245,9 +248,11 @@ async function inspectLegacyAccountMigration(uid){
       counts,totalRows,legacyPreferenceKeys,
       hasLegacyData:totalRows>0 || legacyPreferenceKeys.length>0,
       preferencesNeedMigration:legacyPreferenceKeys.some(key=>allowedLegacyPreferenceKeys.includes(key)),
+      hasLegacyDemoData,
+      unsupportedLegacyData:hasLegacyDemoData?['atk_demo_db']:[],
       unsupportedLegacyPreferenceKeys,
       targetOwner,targetHasData,
-      canMigrate:preferenceScanAvailable&&(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
+      canMigrate:preferenceScanAvailable&&!hasLegacyDemoData&&(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
     };
   }finally{
     try{legacy.close();}catch(_){}
@@ -291,6 +296,14 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
   const backupPayload=confirmation.backupPayload;
   if(confirmation.confirmed!==true){
     throw new Error('Migrasi memerlukan persetujuan eksplisit pengguna.');
+  }
+  // Konversi atk_demo_db belum menjadi bagian snapshot IndexedDB terverifikasi.
+  // Tolak migrasi sampai data ini ditangani melalui alur konversi khusus.
+  let hasLegacyDemoData=false;
+  try{hasLegacyDemoData=localStorage.getItem('atk_demo_db')!==null;}
+  catch(_){throw new Error('Penyimpanan lokal lama tidak dapat diperiksa. Migrasi akun dihentikan demi keamanan data.');}
+  if(hasLegacyDemoData){
+    throw new Error('Data lama atk_demo_db belum dikonversi ke database ARKEJA FARM. Migrasi akun ditahan agar data tersebut tidak tertinggal.');
   }
   // Backup harus berupa file/objek backup ARKEJA FARM yang benar-benar lolos
   // validasi struktur dan checksum, bukan sekadar checkbox/boolean konfirmasi.
