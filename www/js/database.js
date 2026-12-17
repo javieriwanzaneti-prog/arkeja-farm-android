@@ -218,7 +218,9 @@ async function inspectLegacyAccountMigration(uid){
     try{
       // Data demo versi lama berada di localStorage, bukan di IndexedDB.
       // Jangan biarkan migrasi akun tampak aman jika sumber ini belum dikonversi.
-      hasLegacyDemoData=localStorage.getItem('atk_demo_db')!==null;
+      const legacyDemoRaw=localStorage.getItem('atk_demo_db');
+      const convertedDemoDigest=Prefs.get('legacyDemoSourceDigest',null);
+      hasLegacyDemoData=legacyDemoRaw!==null&&(!convertedDemoDigest||convertedDemoDigest!==await sha256Hex(legacyDemoRaw));
       for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
         if(!key || !key.startsWith('af_pref_'))continue;
@@ -300,7 +302,11 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
   // Konversi atk_demo_db belum menjadi bagian snapshot IndexedDB terverifikasi.
   // Tolak migrasi sampai data ini ditangani melalui alur konversi khusus.
   let hasLegacyDemoData=false;
-  try{hasLegacyDemoData=localStorage.getItem('atk_demo_db')!==null;}
+  try{
+    const legacyDemoRaw=localStorage.getItem('atk_demo_db');
+    const convertedDemoDigest=Prefs.get('legacyDemoSourceDigest',null);
+    hasLegacyDemoData=legacyDemoRaw!==null&&(!convertedDemoDigest||convertedDemoDigest!==await sha256Hex(legacyDemoRaw));
+  }
   catch(_){throw new Error('Penyimpanan lokal lama tidak dapat diperiksa. Migrasi akun dihentikan demi keamanan data.');}
   if(hasLegacyDemoData){
     throw new Error('Data lama atk_demo_db belum dikonversi ke database ARKEJA FARM. Migrasi akun ditahan agar data tersebut tidak tertinggal.');
@@ -1457,15 +1463,16 @@ function inspectLegacyDemoData(){
 
 async function migrateLegacyLocalStorage(options={}){
   if(activeAccountUid||activeDBName!==DB_NAME)throw new Error('Konversi data lama hanya boleh dilakukan pada database lokal umum, bukan database akun.');
-  const done=Prefs.get('migrated_legacy',false);
-  if(done)return {alreadyMigrated:true};
+  const done=Prefs.get('legacyDemoSourceDigest',null);
   const raw=localStorage.getItem('atk_demo_db');
+  if(done&&raw!==null&&done===await sha256Hex(raw))return {alreadyMigrated:true,sourcePreserved:true};
+  if(!raw&&Prefs.get('migrated_legacy',false))return {alreadyMigrated:true,present:false};
   if(!raw){Prefs.set('migrated_legacy',true);return {present:false,converted:0};}
   if(options.requireConfirmation&&options.confirmed!==true)throw new Error('Konversi atk_demo_db memerlukan persetujuan eksplisit.');
   const inspection=inspectLegacyDemoData();
   if(!inspection.valid)throw new Error('Data atk_demo_db belum lolos validasi: '+inspection.issues.join(' '));
   const old=JSON.parse(raw);
-  const legacyId=(type,row,index)=>row?.id!==undefined&&row?.id!==null&&row.id!==''?row.id:`legacy_migration_v2_${type}_${index}`;
+  const legacyId=(type,row,index)=>row?.id!==undefined&&row?.id!==null&&row.id!==''?row.id:`legacy_migration_v1_${type}_${index}`;
   const landMap=new Map(),seasonMap=new Map();
   (old.lands||[]).forEach((row,index)=>landMap.set(String(row?.id??legacyId('land',row,index)),legacyId('land',row,index)));
   (old.seasons||[]).forEach((row,index)=>seasonMap.set(String(row?.id??legacyId('season',row,index)),legacyId('season',row,index)));
@@ -1508,6 +1515,7 @@ async function migrateLegacyLocalStorage(options={}){
       const id=legacyId('activity',t,index);
       if(!(await getOne('activities',id)))await put('activities',{id,seasonId:mapRelation(seasonMap,t.seasonId),title:t.title||'Aktivitas lama',type:'Lainnya',date:t.date||todayISO(),time:t.time||'07:00',hst:num(t.hst),dose:t.dose||'',productId:null,productName:'',doseActual:'',note:'',cost:0,status:t.done?'selesai':'terjadwal',source:'manual'});
     }
+    Prefs.set('legacyDemoSourceDigest',await sha256Hex(raw));
     Prefs.set('migrated_legacy',true);
     return {present:true,converted:inspection.totalRecords,counts:inspection.counts,sourcePreserved:true};
   }catch(error){
