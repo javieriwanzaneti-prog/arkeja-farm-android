@@ -709,7 +709,7 @@ async function del(store, id){
 function deletePestIfUnreferenced(id){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null;
-    try{t=db.transaction(['pests','incidences'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['pests','incidences','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const master=t.objectStore('pests').get(id);
     master.onerror=()=>abort('Gagal membaca data hama/penyakit.');
@@ -719,7 +719,7 @@ function deletePestIfUnreferenced(id){
       req.onerror=()=>abort('Gagal memeriksa riwayat kejadian OPT.');
       req.onsuccess=()=>{
         if((req.result||[]).some(row=>String(row.refId)===String(id))){abort('Data masih digunakan dalam riwayat kejadian. Hapus atau ubah referensi kejadian terlebih dahulu.');return;}
-        t.objectStore('pests').delete(id);
+        enqueueSyncChangeInTransaction(t,'pests','delete',id);t.objectStore('pests').delete(id);
       };
     };
     t.oncomplete=()=>resolve(true);
@@ -763,7 +763,7 @@ function deleteMasterIfUnreferenced(storeName, id){
   if(!config) return Promise.reject(new Error('Jenis master tidak didukung untuk penghapusan aman.'));
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, found=false;
-    try{t=db.transaction(config.stores,'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction([...config.stores,'sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const masterReq=t.objectStore(storeName).get(id);
     let pending=config.checks.length;
@@ -771,14 +771,14 @@ function deleteMasterIfUnreferenced(storeName, id){
     masterReq.onsuccess=()=>{
       found=!!masterReq.result;
       if(!found){abort('Data master tidak ditemukan.');return;}
-      if(!pending){t.objectStore(storeName).delete(id);return;}
+      if(!pending){enqueueSyncChangeInTransaction(t,storeName,'delete',id);t.objectStore(storeName).delete(id);return;}
       for(const [relatedStore, predicate, message] of config.checks){
         const req=t.objectStore(relatedStore).getAll();
         req.onerror=()=>abort('Gagal memeriksa relasi '+relatedStore+'.');
         req.onsuccess=()=>{
           if(predicate(req.result||[])){abort(message);return;}
           pending--;
-          if(pending===0)t.objectStore(storeName).delete(id);
+          if(pending===0){enqueueSyncChangeInTransaction(t,storeName,'delete',id);t.objectStore(storeName).delete(id);}
         };
       }
     };
@@ -791,7 +791,7 @@ function deleteMasterIfUnreferenced(storeName, id){
 function deleteArchivedInventoryIfUnused(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['inventory','inv_tx','activities','costs'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','activities','costs','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>abort('Gagal membaca barang Inventory.');
@@ -800,7 +800,7 @@ function deleteArchivedInventoryIfUnused(inventoryId){
       if(!item){abort('Barang Inventory tidak ditemukan.');return;}
       if(item.active!==false&&item.archived!==true){abort('Barang harus diarsipkan sebelum dihapus permanen.');return;}
       let pending=3,used=false;
-      const finish=()=>{if(--pending!==0)return;if(used){abort('Barang sudah memiliki riwayat atau pernah digunakan. Data tidak boleh dihapus permanen.');return;}t.objectStore('inventory').delete(inventoryId);};
+      const finish=()=>{if(--pending!==0)return;if(used){abort('Barang sudah memiliki riwayat atau pernah digunakan. Data tidak boleh dihapus permanen.');return;}enqueueSyncChangeInTransaction(t,'inventory','delete',inventoryId);t.objectStore('inventory').delete(inventoryId);};
       const checks=[['inv_tx',rows=>rows.some(x=>String(x.inventoryId)===String(inventoryId))],['activities',rows=>rows.some(x=>(x.realization?.inventoryUsages||[]).some(u=>String(u.inventoryId)===String(inventoryId)))],['costs',rows=>rows.some(x=>(x.inventoryBreakdown||[]).some(u=>String(u.inventoryId)===String(inventoryId)))]];
       for(const [store,predicate] of checks){const q=t.objectStore(store).getAll();q.onerror=()=>abort('Gagal memeriksa riwayat '+store+'.');q.onsuccess=()=>{if(predicate(q.result||[]))used=true;finish();};}
     };
