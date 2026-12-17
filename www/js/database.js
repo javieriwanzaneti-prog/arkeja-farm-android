@@ -808,7 +808,7 @@ function deleteArchivedInventoryIfUnused(inventoryId){
   }));
 }
 
-function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePopulation){
+function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePopulation, syncTransaction=null){
   const request=activityStore.getAll();
   request.onerror=()=>{try{activityStore.transaction.abort();}catch(_){}};
   request.onsuccess=()=>{
@@ -855,7 +855,7 @@ function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePo
       const next={...activity,products:updatedProducts,mixedRecipes:recipes};
       if(doseText) next.dose=doseText;
       if(!activity.waterVolume || activity.waterVolume===oldWaterText) next.waterVolume=waterText;
-      activityStore.put(next);
+      activityStore.put(next);if(syncTransaction)enqueueSyncChangeInTransaction(syncTransaction,'activities','upsert',next);
     }
   };
 }
@@ -863,7 +863,7 @@ function recalculatePendingSOPRecipeActivities(activityStore, seasonId, activePo
 function saveMonitoringRecord(record){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null,updated=null;
-    try{t=db.transaction(['monitorings','seasons','activities'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
     const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),sr=ss.get(record.seasonId);
     sr.onerror=()=>abort('Gagal membaca musim tanam.');
@@ -878,7 +878,7 @@ function saveMonitoringRecord(record){
         const otherDeaths=others.reduce((n,x)=>n+Math.max(0,Number(x.deaths)||0),0);
         const initial=Number.isFinite(Number(season.initialPopulation))?Number(season.initialPopulation):(Number(season.population||0)+otherDeaths+Number(old?.deaths||0));
         if(otherDeaths+deaths>initial){abort('Jumlah tanaman mati melebihi populasi awal musim.');return;}
-        ms.put(record);updated={...season,initialPopulation:initial,population:initial-otherDeaths-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population);
+        ms.put(record);enqueueSyncChangeInTransaction(t,'monitorings','upsert',record);updated={...season,initialPopulation:initial,population:initial-otherDeaths-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);enqueueSyncChangeInTransaction(t,'seasons','upsert',updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population,t);
       };
     };
     t.oncomplete=()=>resolve({season:updated});t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>reject(databaseError(failure||t.error||new Error('Transaksi dibatalkan'),'Gagal menyimpan monitoring'));
@@ -888,7 +888,7 @@ function saveMonitoringRecord(record){
 function deleteMonitoringRecord(recordId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t,failure=null;
-    try{t=db.transaction(['monitorings','seasons','activities'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['monitorings','seasons','activities','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=m=>{failure=new Error(m);try{t.abort();}catch(_){}};
     const ms=t.objectStore('monitorings'),ss=t.objectStore('seasons'),as=t.objectStore('activities'),q=ms.getAll();
     q.onerror=()=>abort('Gagal membaca monitoring.');
@@ -902,7 +902,7 @@ function deleteMonitoringRecord(recordId){
         const deaths=remain.reduce((n,x)=>n+Math.max(0,Number(x.deaths)||0),0);
         const initial=Number.isFinite(Number(season.initialPopulation))?Number(season.initialPopulation):(Number(season.population||0)+deaths+Number(record.deaths||0));
         if(deaths>initial){abort('Rekonsiliasi populasi tidak valid.');return;}
-        ms.delete(recordId);const updated={...season,initialPopulation:initial,population:initial-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population);
+        enqueueSyncChangeInTransaction(t,'monitorings','delete',recordId);ms.delete(recordId);const updated={...season,initialPopulation:initial,population:initial-deaths,populationUpdatedAt:new Date().toISOString()};ss.put(updated);enqueueSyncChangeInTransaction(t,'seasons','upsert',updated);recalculatePendingSOPRecipeActivities(as,record.seasonId,updated.population,t);
       };
     };
     t.oncomplete=()=>resolve(true);t.onerror=()=>{failure=failure||t.error;};t.onabort=()=>reject(databaseError(failure||t.error||new Error('Transaksi dibatalkan'),'Gagal menghapus monitoring'));
