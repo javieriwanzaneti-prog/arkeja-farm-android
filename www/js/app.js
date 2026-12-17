@@ -260,19 +260,22 @@ function activityFertilizerRows(activity, fallbackPopulation=0){
 const App = {
   async init(){
     try {
-      // Mode akun hanya dapat diaktifkan setelah Firebase Auth memasok UID tervalidasi.
-      // Jika sesi tidak ada/gagal, seluruh modul pertanian tetap terkunci.
+      // Tahap 2: database akun hanya dibuka otomatis jika migrasi UID sudah
+      // diverifikasi selesai. Sebelum itu, data lama tetap dibuka di ruang legacy
+      // agar tidak tertinggal atau tercampur dengan database akun yang masih kosong.
       const accountMode=window.ARKEJA_REQUIRE_ACCOUNT_AUTH===true;
+      const user=window.ArkejaAuthSession?.currentUser;
+      if(accountMode&&!user?.uid){
+        $('#view').innerHTML = '<section class="notice"><h3>Login Google diperlukan</h3><p>Data pertanian dikunci sampai sesi akun berhasil diverifikasi. Data lokal tidak dihapus.</p></section>';
+        $('#main-nav').hidden=true;
+        return;
+      }
       if(accountMode){
-        const user=window.ArkejaAuthSession?.currentUser;
-        if(!user?.uid){
-          $('#view').innerHTML = '<section class="notice"><h3>Login Google diperlukan</h3><p>Data pertanian dikunci sampai sesi akun berhasil diverifikasi. Data lokal tidak dihapus.</p></section>';
-          $('#main-nav').hidden=true;
-          return;
-        }
         await openDBForAccount(user.uid);
         $('#main-nav').hidden=false;
-      } else {
+      }else if(user?.uid&&await isAccountDatabaseReady(user.uid)){
+        await openDBForAccount(user.uid);
+      }else{
         await openDB();
       }
       // Migrasi LocalStorage lama hanya boleh berjalan pada mode lama.
