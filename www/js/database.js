@@ -301,8 +301,11 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     const sourceData=await readAllStoresFromDB(legacy);
     for(const name of Object.keys(STORES)){
       const keyPath=STORES[name].keyPath;
-      const sourceRows=[...(sourceData[name]||[])].sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
-      const backupRows=[...(backupPayload.data[name]||[])].sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
+      // Penanda migrasi adalah metadata operasional yang memang berubah saat retry;
+      // semua metadata dan data bisnis lainnya tetap harus identik dengan backup.
+      const isMigrationMarker=row=>name==='meta' && ['account_claimed_by_uid','account_migration_state'].includes(row?.key);
+      const sourceRows=[...(sourceData[name]||[])].filter(row=>!isMigrationMarker(row)).sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
+      const backupRows=[...(backupPayload.data[name]||[])].filter(row=>!isMigrationMarker(row)).sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
       if(JSON.stringify(sourceRows)!==JSON.stringify(backupRows)){
         throw new Error('Backup tidak cocok dengan data sumber pada store '+name+'. Buat backup baru, lalu ulangi migrasi.');
       }
@@ -340,6 +343,47 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     if(target)try{target.close();}catch(_){}
   }
 }
+
+/**
+ * Orkestrasi migrasi data lokal satu kali untuk akun pertama.
+ * Tahap database dan preferensi dapat diulang; sumber lama tidak pernah dihapus.
+ * backupPayload wajib backup v2 yang telah diekspor/disimpan pengguna dan cocok
+ * dengan snapshot database lama. Panggil hanya setelah pengguna menyetujui migrasi.
+ */
+async function migrateLegacyDataToAccount(uid,confirmation={}){
+  const value=String(uid||'').trim();
+  if(!value || confirmation.confirmed!==true)throw new Error('Migrasi memerlukan akun terverifikasi dan persetujuan eksplisit pengguna.');
+  const preview=await inspectLegacyAccountMigration(value);
+  if(!preview.canMigrate && !(preview.targetOwner===value && preview.targetHasData)){
+    throw new Error('Pemeriksaan awal migrasi tidak lulus. Periksa kepemilikan database, data tujuan, atau preferensi lama yang belum didukung.');
+  }
+
+  const result=await migrateLegacyDatabaseToAccount(value,{
+    confirmed:true,
+    backupPayload:confirmation.backupPayload
+  });
+  if(activeAccountUid!==value)throw new Error('Database akun belum aktif setelah migrasi. Preferensi tidak dipindahkan.');
+
+  // Catat tahapan di database akun. Jika aplikasi berhenti di tengah,
+  // pemanggilan ulang akan melanjutkan dari operasi yang idempoten.
+  const setStage=async(stage,details={})=>{
+    const db=await openDB();
+    const t=db.transaction(['meta'],'readwrite');
+    t.objectStore('meta').put({key:'legacy_migration_status',value:{stage,updatedAt:new Date().toISOString(),...details}});
+    await new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal menyimpan status migrasi.'));});
+  };
+
+  await setStage('database_completed',{databaseName:result.databaseName});
+  const preferences=await migrateLegacyPreferencesToAccount(value,{confirmed:true});
+  await setStage('completed',{
+    databaseName:result.databaseName,
+    copiedPreferences:preferences.copied,
+    skippedPreferences:preferences.skipped,
+    sourcePreserved:true
+  });
+  return {uid:value,database:result,preferences,status:'completed',sourcePreserved:true};
+}
+
 /** Logout hanya menutup ruang aktif; isi database tetap tersimpan. */
 function closeAccountDatabase(){
   closeActiveDatabase();activeDBName=DB_NAME;activeAccountUid=null;
