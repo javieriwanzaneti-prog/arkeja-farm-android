@@ -575,7 +575,7 @@ async function claimPendingSyncChanges(limit=100, leaseMs=60000){
     const t=db.transaction(['sync_outbox'],'readwrite'),store=t.objectStore('sync_outbox');let claimed=[];
     const req=store.index('uid').getAll(uid);
     req.onsuccess=()=>{
-      const now=Date.now(),rows=(req.result||[]).filter(x=>x.uid===uid&&(x.status==='pending'||(x.status==='processing'&&Number(x.leaseUntil||0)<=now)))
+      const now=Date.now(),rows=(req.result||[]).filter(x=>x.uid===uid&&((x.status==='pending'&&Number(x.nextAttemptAt||0)<=now)||(x.status==='processing'&&Number(x.leaseUntil||0)<=now)))
         .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||(Number(a.sequence)||0)-(Number(b.sequence)||0));
       const token='lease_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
       for(const row of rows.slice(0,safeLimit)){row.status='processing';row.leaseToken=token;row.leaseUntil=now+safeLease;row.updatedAt=new Date(now).toISOString();store.put(row);claimed.push(row);}
@@ -620,6 +620,8 @@ async function markSyncChangeFailed(id,error,leaseToken){
       if(row&&row.uid===activeAccountUid&&row.status==='processing'&&row.leaseToken===leaseToken){
         row.retryCount=(Number(row.retryCount)||0)+1;
         row.lastError=String(error?.message||error||'Kesalahan sinkronisasi').slice(0,500);
+        const retryDelay=Math.min(60*60*1000,5000*Math.pow(2,Math.min(row.retryCount-1,10)));
+        row.nextAttemptAt=Date.now()+retryDelay;
         row.updatedAt=new Date().toISOString();
         row.status='pending';row.leaseToken=null;row.leaseUntil=null;
         store.put(row);updated=true;
