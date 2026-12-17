@@ -275,9 +275,18 @@ async function migrateLegacyPreferencesToAccount(uid,confirmation={}){
 async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
   const value=String(uid||'').trim();
   const targetName=accountDatabaseName(value);
-  if(confirmation.confirmed!==true || confirmation.backupConfirmed!==true){
-    throw new Error('Migrasi dibatalkan. Persetujuan dan konfirmasi backup yang sudah diverifikasi wajib diberikan.');
+  const backupPayload=confirmation.backupPayload;
+  if(confirmation.confirmed!==true){
+    throw new Error('Migrasi memerlukan persetujuan eksplisit pengguna.');
   }
+  // Backup harus berupa file/objek backup ARKEJA FARM yang benar-benar lolos
+  // validasi struktur dan checksum, bukan sekadar checkbox/boolean konfirmasi.
+  validateBackupPayload(backupPayload);
+  const backupVerification=await verifyBackupIntegrity(backupPayload);
+  if(!backupVerification.verified || backupVerification.legacy){
+    throw new Error('Backup migrasi harus menggunakan format terverifikasi SHA-256 versi 2.');
+  }
+
   closeActiveDatabase();
   const legacy=await openNamedDatabase(DB_NAME);
   let target=null;
@@ -286,22 +295,36 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     if(claimedBy && claimedBy!==value)throw new Error('Data lama sudah ditautkan ke akun lain. Migrasi otomatis ditolak.');
     const existingOwner=await getDatabaseMeta(legacy,'account_owner_uid');
     if(existingOwner && existingOwner!==value)throw new Error('Pemilik database lama berbeda. Migrasi ditolak.');
-    // Kunci sumber lebih dahulu agar akun lain tidak dapat mengklaimnya bila proses terhenti.
+
+    // Ambil snapshot sumber, lalu pastikan backup yang diberikan adalah snapshot
+    // persis dari database ini. Backup lama/tidak cocok tidak boleh mengesahkan migrasi.
+    const sourceData=await readAllStoresFromDB(legacy);
+    for(const name of Object.keys(STORES)){
+      const keyPath=STORES[name].keyPath;
+      const sourceRows=[...(sourceData[name]||[])].sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
+      const backupRows=[...(backupPayload.data[name]||[])].sort((a,b)=>String(a[keyPath]).localeCompare(String(b[keyPath])));
+      if(JSON.stringify(sourceRows)!==JSON.stringify(backupRows)){
+        throw new Error('Backup tidak cocok dengan data sumber pada store '+name+'. Buat backup baru, lalu ulangi migrasi.');
+      }
+    }
+
+    target=await openNamedDatabase(targetName);
+    const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
+    if(targetOwner && targetOwner!==value)throw new Error('Database tujuan dimiliki akun lain.');
+    if(targetOwner===value && await databaseHasUserData(target)){
+      closeActiveDatabase();activeDBName=targetName;activeAccountUid=value;dbHandle=target;target=null;
+      return {uid:value,copied:false,alreadyMigrated:true,sourcePreserved:true,backupVerified:true,databaseName:targetName};
+    }
+    if(await databaseHasUserData(target))throw new Error('Database akun tujuan sudah berisi data. Tidak dilakukan penggabungan otomatis.');
+
+    // Klaim sumber hanya setelah backup lolos dan cocok 100% dengan snapshot sumber.
     await new Promise((resolve,reject)=>{
       const t=legacy.transaction(['meta'],'readwrite');
       t.objectStore('meta').put({key:'account_claimed_by_uid',value});
       t.objectStore('meta').put({key:'account_migration_state',value:'reserved'});
       t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal mengunci sumber migrasi.'));
     });
-    const sourceData=await readAllStoresFromDB(legacy);
-    target=await openNamedDatabase(targetName);
-    const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
-    if(targetOwner && targetOwner!==value)throw new Error('Database tujuan dimiliki akun lain.');
-    if(targetOwner===value && await databaseHasUserData(target)){
-      closeActiveDatabase();activeDBName=targetName;activeAccountUid=value;dbHandle=target;target=null;
-      return {uid:value,copied:false,alreadyMigrated:true,sourcePreserved:true,databaseName:targetName};
-    }
-    if(await databaseHasUserData(target))throw new Error('Database akun tujuan sudah berisi data. Tidak dilakukan penggabungan otomatis.');
+
     await writeAccountData(target,sourceData,value);
     await new Promise((resolve,reject)=>{
       const t=legacy.transaction(['meta'],'readwrite');
@@ -311,7 +334,7 @@ async function migrateLegacyDatabaseToAccount(uid,confirmation={}){
     closeActiveDatabase();
     activeDBName=targetName;activeAccountUid=value;
     dbHandle=target;target=null;
-    return {uid:value,copied:true,sourcePreserved:true,databaseName:targetName};
+    return {uid:value,copied:true,sourcePreserved:true,backupVerified:true,databaseName:targetName};
   }finally{
     try{legacy.close();}catch(_){}
     if(target)try{target.close();}catch(_){}
