@@ -4,6 +4,7 @@ const DB_VERSION = 4;
 // Database aktif berubah hanya setelah identitas Firebase diverifikasi.
 let activeDBName = DB_NAME;
 let activeAccountUid = null;
+let syncCaptureSuppressed = false;
 
 // PERBAIKAN: Membungkus array index ke dalam properti { indexes: [...] }
 const STORES = {
@@ -522,7 +523,7 @@ function createSyncOutboxEntry(storeName,operation,rowOrId){
   };
 }
 function enqueueSyncChangeInTransaction(transaction,storeName,operation,rowOrId){
-  if(!activeAccountUid||!syncEligibleStore(storeName)) return;
+  if(!activeAccountUid||syncCaptureSuppressed||!syncEligibleStore(storeName)) return;
   const entry=createSyncOutboxEntry(storeName,operation,rowOrId);
   if(entry) transaction.objectStore('sync_outbox').put(entry);
 }
@@ -1505,6 +1506,9 @@ const Prefs = {
 
 /* -------- Seed Contoh Data (ditandai [CONTOH]) -------- */
 async function seedIfEmpty(){
+  const previousSuppression=syncCaptureSuppressed;
+  syncCaptureSuppressed=true;
+  try{
   const seeded = Prefs.get('seeded_v1', false);
   if(seeded) return;
   // Jangan memasukkan data contoh jika database sudah berisi data apa pun.
@@ -1604,6 +1608,7 @@ async function seedIfEmpty(){
 
   Prefs.set('seeded_v1', true);
   console.log('[Seed] Data contoh dimuat');
+  } finally { syncCaptureSuppressed=previousSuppression; }
 }
 
 /* -------- Migrasi LocalStorage lama -------- */
