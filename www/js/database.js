@@ -1008,7 +1008,7 @@ function deleteActivityCascade(activityId){
   if(activityId===null||activityId===undefined||activityId==='') return Promise.reject(new Error('ID kegiatan tidak valid'));
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
-    try{transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons'],'readwrite');}
+    try{transaction=db.transaction(['activities','inventory','inv_tx','costs','seasons','sync_outbox'],'readwrite');}
     catch(error){reject(error);return;}
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
@@ -1034,7 +1034,7 @@ function deleteActivityCascade(activityId){
       const req=txStore.openCursor();
       req.onsuccess=event=>{
         const cursor=event.target.result;
-        if(!cursor){removeCosts();return;}
+        if(!cursor){enqueueSyncChangeInTransaction(transaction,'activities','delete',activity.id);activityStore.delete(activity.id);return;}
         const row=cursor.value;
         if(!row||String(row.activityId)!==String(activity.id)||row.source!=='activity-realization'){
           cursor.continue();return;
@@ -1049,8 +1049,8 @@ function deleteActivityCascade(activityId){
           const stock=Number(item.stock)||0;
           const restored=row.type==='out'?stock+qty:(row.type==='in'?stock-qty:stock);
           if(restored<0){abortWith('Pembalikan transaksi akan membuat stok negatif');return;}
-          invCursor.update({...item,stock:restored,updatedAt:new Date().toISOString()});
-          cursor.delete();
+          const updatedItem={...item,stock:restored,updatedAt:new Date().toISOString()};invCursor.update(updatedItem);enqueueSyncChangeInTransaction(transaction,'inventory','upsert',updatedItem);
+          enqueueSyncChangeInTransaction(transaction,'inv_tx','delete',row.id);cursor.delete();
           cursor.continue();
         };
         invReq.onerror=()=>abortWith('Gagal membaca inventory untuk pembalikan stok');
@@ -1063,7 +1063,7 @@ function deleteActivityCascade(activityId){
         const cursor=event.target.result;
         if(!cursor){activityStore.delete(activity.id);return;}
         const row=cursor.value;
-        if(row&&(String(row.activityId)===String(activity.id)||String(row.id)==='realization_'+String(activity.id))) cursor.delete();
+        if(row&&(String(row.activityId)===String(activity.id)||String(row.id)==='realization_'+String(activity.id))){enqueueSyncChangeInTransaction(transaction,'costs','delete',row.id);cursor.delete();}
         cursor.continue();
       };
       req.onerror=()=>abortWith('Gagal menghapus biaya realisasi');
@@ -1088,7 +1088,7 @@ function completeActivityRealization(payload){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let transaction;
     try{
-      transaction=db.transaction(['activities','inventory','inv_tx','seasons'],'readwrite');
+      transaction=db.transaction(['activities','inventory','inv_tx','seasons','sync_outbox'],'readwrite');
     }catch(error){ reject(error); return; }
     const activityStore=transaction.objectStore('activities');
     const inventoryStore=transaction.objectStore('inventory');
@@ -1140,7 +1140,7 @@ function completeActivityRealization(payload){
         const currentStock=Number(item.stock)||0;
         if(currentStock+1e-9<requestedQty){abortWith('Stok '+item.name+' tidak cukup. Tersedia '+currentStock+' '+item.unit);return;}
         const updatedItem={...item,stock:currentStock-requestedQty,updatedAt:new Date().toISOString()};
-        cursor.update(updatedItem);
+        cursor.update(updatedItem);enqueueSyncChangeInTransaction(transaction,'inventory','upsert',updatedItem);
         transactionCount++;
         const txRow={
           id:uid('tx'), inventoryId:item.id, type:'out', qty:requestedQty,
@@ -1148,7 +1148,7 @@ function completeActivityRealization(payload){
           note:'Realisasi: '+(activity.title||'Kegiatan'), seasonId:activity.seasonId,
           source:'activity-realization', activityId:activity.id, productId:item.productId||usage.productId||''
         };
-        txStore.put(txRow);
+        txStore.put(txRow);enqueueSyncChangeInTransaction(transaction,'inv_tx','upsert',txRow);
         resolvedUsages.push({inventoryId:item.id,productId:item.productId||usage.productId||'',name:item.name,qty:requestedQty,unit:item.unit,productName:usage.productName||usage.name||item.name});
         processUsage(index+1);
       };
@@ -1160,7 +1160,7 @@ function completeActivityRealization(payload){
       updatedActivity={...activity,status:'selesai',doseActual:String(data.doseActual||activity.dose||''),
         note:String(data.note??activity.note??''),cost:0,realizedAt,
         realization:{date:data.date||todayISO(),inventoryUsages:resolvedUsages,transactionCount}};
-      activityStore.put(updatedActivity);
+      activityStore.put(updatedActivity);enqueueSyncChangeInTransaction(transaction,'activities','upsert',updatedActivity);
     }
 
     transaction.oncomplete=()=>resolve({activity:updatedActivity,transactions:transactionCount,usages:resolvedUsages});
@@ -1230,7 +1230,7 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
         if(reversedStock < -1e-9){
           abortDelete(transaction, state, 'Pembalikan riwayat ' + (item.name || item.id) + ' akan membuat stok negatif; penghapusan dibatalkan'); return;
         }
-        transaction.objectStore('inventory').put({...item, stock:Math.max(0,reversedStock), updatedAt:new Date().toISOString()});
+        const updatedItem={...item, stock:Math.max(0,reversedStock), updatedAt:new Date().toISOString()};transaction.objectStore('inventory').put(updatedItem);enqueueSyncChangeInTransaction(transaction,'inventory','upsert',updatedItem);
         matchedInventory.add(key);
       }
       for(const key of deltas.keys()){
@@ -1248,10 +1248,10 @@ function deleteSeasonChildrenAtomic(transaction, seasonIds, state, done){
             abortDelete(transaction, state, 'Data ' + storeName + ' tidak memiliki ID; penghapusan dibatalkan'); return;
           }
           if(storeName === 'inv_tx' && row.type === 'in'){
-            store.put({...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()});
+            const updatedRow={...row,deletedSeasonId:row.seasonId,seasonId:null,seasonDeletedAt:new Date().toISOString()};store.put(updatedRow);enqueueSyncChangeInTransaction(transaction,storeName,'upsert',updatedRow);
           }else{
             // Riwayat biaya yang terikat pada musim ikut dihapus bersama musim.
-            store.delete(row.id);
+            enqueueSyncChangeInTransaction(transaction,storeName,'delete',row.id);store.delete(row.id);
           }
         }
       }
@@ -1274,7 +1274,7 @@ async function archiveSeason(seasonId){
   const db=await openDB();
   return new Promise((resolve,reject)=>{
     let failure=null;
-    const transaction=db.transaction(['seasons'],'readwrite');
+    const transaction=db.transaction(['seasons','sync_outbox'],'readwrite');
     const store=transaction.objectStore('seasons');
     const request=store.get(seasonId);
     request.onerror=()=>{failure=new Error('Gagal membaca musim tanam');try{transaction.abort();}catch(_){}};
@@ -1282,7 +1282,7 @@ async function archiveSeason(seasonId){
       const season=request.result;
       if(!season){failure=new Error('Musim tanam tidak ditemukan');try{transaction.abort();}catch(_){}return;}
       if(season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim ini sudah diarsipkan');try{transaction.abort();}catch(_){}return;}
-      store.put({...season,status:'diarsipkan',archivedAt:new Date().toISOString(),completedDate:todayISO()});
+      const updated={...season,status:'diarsipkan',archivedAt:new Date().toISOString(),completedDate:todayISO()};store.put(updated);enqueueSyncChangeInTransaction(transaction,'seasons','upsert',updated);
     };
     transaction.oncomplete=()=>resolve(true);
     transaction.onerror=()=>reject(failure||transaction.error||new Error('Gagal mengarsipkan musim'));
@@ -1294,7 +1294,7 @@ async function deleteSeasonCascade(seasonId){
   if(seasonId === null || seasonId === undefined || seasonId === '')
     throw new Error('ID musim tanam tidak valid');
   const db = await openDB();
-  const stores = [...SEASON_CHILD_STORES, 'seasons', 'inventory'];
+  const stores = [...SEASON_CHILD_STORES, 'seasons', 'inventory', 'sync_outbox'];
   return new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(stores, 'readwrite'); }
@@ -1310,7 +1310,7 @@ async function deleteSeasonCascade(seasonId){
         cursor.continue(); return;
       }
       const season = cursor.value;
-      deleteSeasonChildrenAtomic(transaction, [season.id], state, () => seasonsStore.delete(season.id));
+      deleteSeasonChildrenAtomic(transaction, [season.id], state, () => {enqueueSyncChangeInTransaction(transaction,'seasons','delete',season.id);seasonsStore.delete(season.id);});
     };
     transaction.oncomplete = () => resolve(true);
     transaction.onerror = () => reject(state.error || transaction.error || new Error('Penghapusan musim gagal'));
@@ -1322,7 +1322,7 @@ async function deleteLandCascade(landId){
   if(landId === null || landId === undefined || landId === '')
     throw new Error('ID lahan tidak valid');
   const db = await openDB();
-  const stores = [...SEASON_CHILD_STORES, 'seasons', 'lands', 'inventory'];
+  const stores = [...SEASON_CHILD_STORES, 'seasons', 'lands', 'inventory', 'sync_outbox'];
   return new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(stores, 'readwrite'); }
@@ -1348,8 +1348,8 @@ async function deleteLandCascade(landId){
         deletedSeasons = linkedSeasons.length;
         const seasonIds = linkedSeasons.map(row => row.id);
         deleteSeasonChildrenAtomic(transaction, seasonIds, state, () => {
-          for(const season of linkedSeasons) seasonsStore.delete(season.id);
-          landsStore.delete(land.id);
+          for(const season of linkedSeasons){enqueueSyncChangeInTransaction(transaction,'seasons','delete',season.id);seasonsStore.delete(season.id);}
+          enqueueSyncChangeInTransaction(transaction,'lands','delete',land.id);landsStore.delete(land.id);
         });
       };
     };
@@ -1372,11 +1372,11 @@ function deleteSOPItemCascade(itemId){
     return openDB().then(db => new Promise((resolve,reject)=>{
     let transaction;
     try {
-      transaction = db.transaction(['sop_items','activities'],'readwrite');
+      transaction = db.transaction(['sop_items','activities','sync_outbox'],'readwrite');
       const itemStore = transaction.objectStore('sop_items');
       const activityStore = transaction.objectStore('activities');
       const item = target;
-      itemStore.delete(item.id);
+      enqueueSyncChangeInTransaction(transaction,'sop_items','delete',item.id);itemStore.delete(item.id);
         const cursorReq = activityStore.openCursor();
         cursorReq.onsuccess = event => {
           const cursor = event.target.result;
@@ -1385,7 +1385,7 @@ function deleteSOPItemCascade(itemId){
           if(row && row.sopItemId !== undefined && String(row.sopItemId) === String(item.id)) {
             row.sopItemId = null;
             row.source = 'sop-archived';
-            cursor.update(row);
+            cursor.update(row);enqueueSyncChangeInTransaction(transaction,'activities','upsert',row);
           }
           cursor.continue();
         };
@@ -1407,20 +1407,19 @@ function deleteSOPCascade(sopId){
     return openDB().then(db => new Promise((resolve,reject)=>{
     let transaction;
     try {
-      transaction = db.transaction(['sops','sop_items','activities'],'readwrite');
+      transaction = db.transaction(['sops','sop_items','activities','sync_outbox'],'readwrite');
       const sopStore = transaction.objectStore('sops');
       const itemStore = transaction.objectStore('sop_items');
       const activityStore = transaction.objectStore('activities');
       const sop = target;
-      sopStore.delete(sop.id);
+      enqueueSyncChangeInTransaction(transaction,'sops','delete',sop.id);sopStore.delete(sop.id);
         const deletedItemIds = new Set();
         const itemCursor = itemStore.openCursor();
         itemCursor.onsuccess = event => {
           const cursor = event.target.result;
           if(cursor){
             if(cursor.value && String(cursor.value.sopId) === String(sop.id)){
-              deletedItemIds.add(String(cursor.value.id));
-              cursor.delete();
+              deletedItemIds.add(String(cursor.value.id));enqueueSyncChangeInTransaction(transaction,'sop_items','delete',cursor.value.id);cursor.delete();
             }
             cursor.continue();
             return;
@@ -1438,7 +1437,7 @@ function deleteSOPCascade(sopId){
               row.sopId = null;
               row.sopItemId = null;
               row.source = 'sop-archived';
-              activity.update(row);
+              activity.update(row);enqueueSyncChangeInTransaction(transaction,'activities','upsert',row);
             }
             activity.continue();
           };
