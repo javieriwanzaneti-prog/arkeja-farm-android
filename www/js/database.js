@@ -1553,6 +1553,7 @@ async function migrateLegacyLocalStorage(options={}){
     audit.skippedDuplicateRevenueCount=audit.skippedDuplicateRevenueIds.length;
     // Digest dan laporan audit ditulis paling akhir; jika proses terhenti sebelum ini,
     // retry akan melanjutkan record yang belum ada tanpa menggandakan data.
+    if(localStorage.getItem('atk_demo_db')!==raw)throw new Error('Sumber atk_demo_db berubah selama proses migrasi. Penanda selesai tidak ditulis; ulangi setelah sumber stabil.');
     Prefs.set('legacyDemoMigrationAudit',audit);
     Prefs.set('legacyDemoSourceDigest',audit.sourceDigest);
     Prefs.set('migrated_legacy',true);
