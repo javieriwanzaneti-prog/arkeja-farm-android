@@ -1622,6 +1622,43 @@ function validateBackupPayload(payload){
   return true;
 }
 
+/**
+ * Audit relasi backup tanpa mengubah atau membuang record.
+ * Relasi yang tidak ditemukan dilaporkan agar pemulihan tetap non-destruktif.
+ */
+function auditBackupRelations(payload){
+  const data=payload?.data||{}, idSets={};
+  for(const name of Object.keys(STORES)){
+    idSets[name]=new Set((Array.isArray(data[name])?data[name]:[])
+      .map(row=>row?.[STORES[name].keyPath])
+      .filter(value=>value!==undefined&&value!==null&&value!=='')
+      .map(value=>String(value)));
+  }
+  const relations=[
+    ['seasons','landId','lands'],['seasons','commodityId','commodities'],
+    ['seasons','varietyId','varieties'],['seasons','sopId','sops'],
+    ['varieties','commodityId','commodities'],
+    ['sops','commodityId','commodities'],['sops','varietyId','varieties'],
+    ['sop_items','sopId','sops'],
+    ['activities','seasonId','seasons'],['monitorings','seasonId','seasons'],
+    ['incidences','seasonId','seasons'],['irrigations','seasonId','seasons'],
+    ['harvests','seasonId','seasons'],['costs','seasonId','seasons'],
+    ['revenues','seasonId','seasons'],['nutrition_hist','seasonId','seasons'],
+    ['inv_tx','inventoryId','inventory'],['inv_tx','seasonId','seasons']
+  ];
+  const issues=[];
+  for(const [sourceStore,field,targetStore] of relations){
+    for(const row of (Array.isArray(data[sourceStore])?data[sourceStore]:[])){
+      const value=row?.[field];
+      if(value===undefined||value===null||value==='')continue;
+      if(!idSets[targetStore]?.has(String(value))){
+        issues.push({store:sourceStore,id:row?.[STORES[sourceStore].keyPath],field,targetStore,targetId:value});
+      }
+    }
+  }
+  return {count:issues.length,issues};
+}
+
 async function restoreAll(payload){
   // Validasi struktur dan checksum penuh dilakukan sebelum transaksi database dimulai.
   validateBackupPayload(payload);
