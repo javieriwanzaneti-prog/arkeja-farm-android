@@ -1591,4 +1591,4 @@ checkTypeVisibility();
 };
 
 /* ============== BOOT ============== */
-document.addEventListener('DOMContentLoaded', ()=> App.init());
+document.addEventListener('DOMContentLoaded', async ()=>{\n  // Pulihkan sesi Firebase native sebelum modul aplikasi memeriksa mode akun.\n  if(window.ArkejaAuthSession) await window.ArkejaAuthSession.initialize();\n  App.init();\n});
