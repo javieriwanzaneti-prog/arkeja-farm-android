@@ -1,6 +1,6 @@
 /* ============ ARKEJA FARM — IndexedDB Database ============ */
 const DB_NAME = 'arkeja_farm_db';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 // Database aktif berubah hanya setelah identitas Firebase diverifikasi.
 let activeDBName = DB_NAME;
 let activeAccountUid = null;
@@ -44,6 +44,25 @@ const STORES = {
   mixed_recipes: { keyPath:'id', indexes:[] }
 };
 
+// Store internal untuk antrean sinkronisasi. Tidak dimasukkan ke STORES agar
+// tidak ikut backup/restore data bisnis atau proses migrasi data lama.
+const INTERNAL_STORES = {
+  sync_outbox: { keyPath:'id', indexes:[
+    ['uid','uid'], ['status','status'], ['createdAt','createdAt'],
+    ['store','store'], ['recordId','recordId']
+  ] }
+};
+function ensureInternalStores(db, transaction){
+  for(const [name,cfg] of Object.entries(INTERNAL_STORES)){
+    const store=db.objectStoreNames.contains(name)
+      ? transaction.objectStore(name)
+      : db.createObjectStore(name,{keyPath:cfg.keyPath});
+    for(const [indexName,keyPath] of cfg.indexes){
+      if(!store.indexNames.contains(indexName)) store.createIndex(indexName,keyPath,{unique:false});
+    }
+  }
+}
+
 let dbHandle = null;
 
 function openDB(){
@@ -64,6 +83,7 @@ function openDB(){
             if(!store.indexNames.contains(idx)) store.createIndex(idx, keyPath, { unique: false });
           }
         }
+        ensureInternalStores(db,e.target.transaction);
       } catch (err) {
         console.error('Error fatal di onupgradeneeded:', err);
         e.target.transaction.abort();
@@ -105,6 +125,7 @@ function openNamedDatabase(name){
             if(!store.indexNames.contains(indexName))store.createIndex(indexName,keyPath,{unique:false});
           }
         }
+        ensureInternalStores(db,e.target.transaction);
       }catch(error){try{e.target.transaction.abort();}catch(_){}}
     };
     req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
@@ -480,6 +501,101 @@ async function tx(storeNames, mode='readonly'){
   return db.transaction(storeNames, mode);
 }
 
+// Hanya record data milik akun aktif yang masuk antrean. Metadata internal,
+// preferensi UI, migrasi, seed, reset, dan restore tidak menjadi perubahan cloud.
+function syncEligibleStore(storeName){
+  return !!STORES[storeName] && !['meta','prefs'].includes(storeName);
+}
+function createSyncOutboxEntry(storeName,operation,rowOrId){
+  const keyPath=STORES[storeName]?.keyPath||'id';
+  const recordId=operation==='delete'
+    ? rowOrId
+    : rowOrId?.[keyPath];
+  if(recordId===undefined||recordId===null||recordId==='') return null;
+  const now=new Date().toISOString();
+  return {
+    id:'sync_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2),
+    uid:activeAccountUid, store:storeName, recordId:String(recordId),
+    operation, payload:operation==='upsert'?rowOrId:null,
+    status:'pending', retryCount:0, createdAt:now, updatedAt:now,
+    lastError:null
+  };
+}
+function enqueueSyncChangeInTransaction(transaction,storeName,operation,rowOrId){
+  if(!activeAccountUid||!syncEligibleStore(storeName)) return;
+  const entry=createSyncOutboxEntry(storeName,operation,rowOrId);
+  if(entry) transaction.objectStore('sync_outbox').put(entry);
+}
+async function getPendingSyncChanges(limit=100){
+  if(!activeAccountUid) return [];
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readonly');
+    const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
+    request.onsuccess=()=>{
+      const rows=(request.result||[])
+        .filter(row=>row.uid===activeAccountUid&&row.status==='pending')
+        .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+      resolve(rows.slice(0,Math.max(1,Math.min(500,Number(limit)||100))));
+    };
+    request.onerror=()=>reject(request.error||new Error('Gagal membaca antrean sinkronisasi.'));
+  });
+}
+async function acknowledgeSyncChanges(ids){
+  if(!activeAccountUid||!Array.isArray(ids)||!ids.length) return 0;
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readwrite');
+    const store=t.objectStore('sync_outbox');
+    let removed=0;
+    for(const id of ids){
+      const request=store.get(id);
+      request.onsuccess=()=>{
+        const row=request.result;
+        if(row&&row.uid===activeAccountUid){store.delete(id);removed++;}
+      };
+    }
+    t.oncomplete=()=>resolve(removed);
+    t.onerror=()=>reject(t.error||new Error('Gagal menyelesaikan antrean sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Penyelesaian antrean sinkronisasi dibatalkan.'));
+  });
+}
+async function markSyncChangeFailed(id,error){
+  if(!activeAccountUid||!id) return false;
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readwrite');
+    const store=t.objectStore('sync_outbox');
+    const request=store.get(id);
+    request.onsuccess=()=>{
+      const row=request.result;
+      if(!row||row.uid!==activeAccountUid){resolve(false);return;}
+      row.retryCount=(Number(row.retryCount)||0)+1;
+      row.lastError=String(error?.message||error||'Kesalahan sinkronisasi').slice(0,500);
+      row.updatedAt=new Date().toISOString();
+      row.status='pending';
+      store.put(row);
+    };
+    request.onerror=()=>{try{t.abort();}catch(_){}};
+    t.oncomplete=()=>resolve(true);
+    t.onerror=()=>reject(t.error||new Error('Gagal memperbarui antrean sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Pembaruan antrean sinkronisasi dibatalkan.'));
+  });
+}
+async function getSyncOutboxStats(){
+  if(!activeAccountUid) return {uid:null,pending:0,total:0};
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readonly');
+    const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
+    request.onsuccess=>{
+      const rows=request.result||[];
+      resolve({uid:activeAccountUid,total:rows.length,pending:rows.filter(x=>x.status==='pending').length});
+    };
+    request.onerror=()=>reject(request.error||new Error('Gagal membaca status antrean sinkronisasi.'));
+  });
+}
+
 async function getOne(store, id){
     if(id === null || id === undefined || id === '') {
     return null;
@@ -528,12 +644,16 @@ async function assertRecordWritable(store,objOrId){
 }
 async function put(store, obj){
   await assertRecordWritable(store,obj);
-  const t = await tx([store], 'readwrite');
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
     const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Gagal menyimpan data')); };
     let r;
-    try { r=t.objectStore(store).put(obj); } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
+    try {
+      r=t.objectStore(store).put(obj);
+      enqueueSyncChangeInTransaction(t,store,'upsert',obj);
+    } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
     r.onerror=()=>{ requestError=r.error; try{t.abort();}catch(_){} };
     t.oncomplete=()=>{ if(settled)return; settled=true; resolve(obj); };
     t.onabort=()=>fail(requestError||t.error||new Error('Transaksi penyimpanan dibatalkan'));
@@ -542,14 +662,18 @@ async function put(store, obj){
 }
 
 async function putMany(store, arr){
-  for(const row of (Array.isArray(arr)?arr:[])) await assertRecordWritable(store,row);
-  const t = await tx([store], 'readwrite');
+  const rows=Array.isArray(arr)?arr:[];
+  for(const row of rows) await assertRecordWritable(store,row);
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
     const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Gagal menyimpan beberapa data')); };
     const os=t.objectStore(store);
-    try { for(const o of arr) os.put(o); } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
-    t.oncomplete=()=>{ if(settled)return; settled=true; resolve(arr); };
+    try {
+      for(const o of rows){os.put(o);enqueueSyncChangeInTransaction(t,store,'upsert',o);}
+    } catch(error){ try{t.abort();}catch(_){} fail(error); return; }
+    t.oncomplete=()=>{ if(settled)return; settled=true; resolve(rows); };
     t.onerror=()=>{ requestError=t.error; };
     t.onabort=()=>fail(requestError||t.error||new Error('Transaksi penyimpanan dibatalkan'));
   });
@@ -557,11 +681,16 @@ async function putMany(store, arr){
 
 async function del(store, id){
   await assertRecordWritable(store,id);
-  const t = await tx([store], 'readwrite');
+  const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox']:[store];
+  const t = await tx(stores, 'readwrite');
   return new Promise((resolve, reject) => {
     let requestError=null, settled=false;
     const fail=err=>{ if(settled)return; settled=true; reject(databaseError(err,'Gagal menghapus data')); };
-    const r=t.objectStore(store).delete(id);
+    let r;
+    try{
+      r=t.objectStore(store).delete(id);
+      enqueueSyncChangeInTransaction(t,store,'delete',id);
+    }catch(error){try{t.abort();}catch(_){}fail(error);return;}
     r.onerror=()=>{ requestError=r.error; try{t.abort();}catch(_){} };
     t.oncomplete=()=>{ if(settled)return; settled=true; resolve(true); };
     t.onerror=()=>{ requestError=requestError||t.error; };
