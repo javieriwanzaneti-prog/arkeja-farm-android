@@ -92,8 +92,6 @@ const Settings = {
       }
     };
     renderAccountStatus();
-    const accountStateHandler=()=>renderAccountStatus();
-    window.addEventListener('arkeja:auth-state-changed',accountStateHandler,{once:false});
 
     const notificationButton=$('#set-notifications');
     if(notificationButton){
