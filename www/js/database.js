@@ -1756,13 +1756,15 @@ async function convertLegacyDemoDataToDatabase(confirmation={}){
 
 async function clearAllData(){
   const db=await openDB();
-  const names=Object.keys(STORES);
+  const names=[...Object.keys(STORES),'sync_outbox'];
   const accountUid=activeAccountUid;
   await new Promise((resolve,reject)=>{
     let transaction;
     try{transaction=db.transaction(names,'readwrite');}
     catch(error){reject(error);return;}
     for(const name of names) transaction.objectStore(name).clear();
+    // Reset hanya membersihkan antrean lokal yang merujuk data yang ikut direset.
+    // Tidak membuat tombstone dan tidak menghapus dokumen cloud.
     // Reset data tidak boleh menghapus ikatan pemilik database akun.
     if(accountUid){
       transaction.objectStore('meta').put({key:'account_owner_uid',value:accountUid});
@@ -1948,7 +1950,7 @@ async function restoreAll(payload){
     const currentOwner=await getDatabaseMeta(db,'account_owner_uid');
     if(currentOwner!==activeAccountUid)throw new Error('Restore ditolak: identitas pemilik database aktif tidak cocok.');
   }
-  const names = Object.keys(STORES);
+  const names = [...Object.keys(STORES),'sync_outbox'];
   await new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(names, 'readwrite'); }
