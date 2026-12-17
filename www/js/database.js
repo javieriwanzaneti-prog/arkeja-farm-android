@@ -1466,6 +1466,7 @@ async function migrateLegacyLocalStorage(options={}){
   const done=Prefs.get('legacyDemoSourceDigest',null);
   const raw=localStorage.getItem('atk_demo_db');
   if(done&&raw!==null&&done===await sha256Hex(raw))return {alreadyMigrated:true,sourcePreserved:true};
+  if(Prefs.get('migrated_legacy',false)&&raw!==null&&!options.requireConfirmation)return {needsExplicitConversion:true,sourcePreserved:true};
   if(!raw&&Prefs.get('migrated_legacy',false))return {alreadyMigrated:true,present:false};
   if(!raw){Prefs.set('migrated_legacy',true);return {present:false,converted:0};}
   if(options.requireConfirmation&&options.confirmed!==true)throw new Error('Konversi atk_demo_db memerlukan persetujuan eksplisit.');
@@ -1520,7 +1521,8 @@ async function migrateLegacyLocalStorage(options={}){
     return {present:true,converted:inspection.totalRecords,counts:inspection.counts,sourcePreserved:true};
   }catch(error){
     console.error('Migrasi gagal; sumber atk_demo_db tetap dipertahankan:',error);
-    throw error;
+    if(options.requireConfirmation)throw error;
+    return {failed:true,error:String(error?.message||error),sourcePreserved:true};
   }
 }
 
