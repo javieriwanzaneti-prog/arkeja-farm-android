@@ -912,7 +912,7 @@ function deleteMonitoringRecord(recordId){
 function archiveInventoryItem(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, item=null, hasHistory=false;
-    try{t=db.transaction(['inventory','inv_tx'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const abort=message=>{failure=new Error(message);try{t.abort();}catch(_){}};
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>abort('Gagal membaca barang Inventory.');
@@ -924,7 +924,8 @@ function archiveInventoryItem(inventoryId){
       txReq.onsuccess=()=>{
         hasHistory=(txReq.result||[]).length>0;
         // Selalu arsipkan, bukan hapus permanen, agar referensi riwayat tetap utuh.
-        t.objectStore('inventory').put({...item,active:false,archived:true,archivedAt:todayISO()});
+        const updated={...item,active:false,archived:true,archivedAt:todayISO()};
+        t.objectStore('inventory').put(updated);enqueueSyncChangeInTransaction(t,'inventory','upsert',updated);
       };
     };
     t.oncomplete=()=>resolve({item,hasHistory});
@@ -936,13 +937,14 @@ function archiveInventoryItem(inventoryId){
 function restoreInventoryItem(inventoryId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, item=null;
-    try{t=db.transaction(['inventory'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['inventory','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const req=t.objectStore('inventory').get(inventoryId);
     req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};
     req.onsuccess=()=>{
       item=req.result;
       if(!item){failure=new Error('Barang Inventory tidak ditemukan.');try{t.abort();}catch(_){}return;}
-      t.objectStore('inventory').put({...item,active:true,archived:false,restoredAt:todayISO()});
+      const updated={...item,active:true,archived:false,restoredAt:todayISO()};
+      t.objectStore('inventory').put(updated);enqueueSyncChangeInTransaction(t,'inventory','upsert',updated);
     };
     t.oncomplete=()=>resolve(item);
     t.onerror=()=>{failure=failure||t.error;};
@@ -953,15 +955,15 @@ function restoreInventoryItem(inventoryId){
 function deleteManualCost(costId){
   return openDB().then(db=>new Promise((resolve,reject)=>{
     let t, failure=null, cost=null;
-    try{t=db.transaction(['costs','seasons'],'readwrite');}catch(error){reject(error);return;}
+    try{t=db.transaction(['costs','seasons','sync_outbox'],'readwrite');}catch(error){reject(error);return;}
     const req=t.objectStore('costs').get(costId);
     req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};
     req.onsuccess=()=>{
       cost=req.result;
       if(!cost){failure=new Error('Catatan biaya tidak ditemukan.');try{t.abort();}catch(_){}return;}
       if(cost.source==='activity-realization'||cost.activityId){failure=new Error('Biaya ini berasal dari realisasi kegiatan. Hapus melalui pembatalan realisasi kegiatan agar stok, transaksi, dan biaya tetap konsisten.');try{t.abort();}catch(_){}return;}
-      if(cost.seasonId){const sr=t.objectStore('seasons').get(cost.seasonId);sr.onerror=()=>{failure=sr.error;try{t.abort();}catch(_){}};sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim sudah diarsipkan atau tidak ditemukan. Biaya hanya dapat dibaca.');try{t.abort();}catch(_){}return;}t.objectStore('costs').delete(costId);};}
-      else t.objectStore('costs').delete(costId);
+      if(cost.seasonId){const sr=t.objectStore('seasons').get(cost.seasonId);sr.onerror=()=>{failure=sr.error;try{t.abort();}catch(_){}};sr.onsuccess=()=>{const season=sr.result;if(!season||season.status==='diarsipkan'||season.archivedAt){failure=new Error('Musim sudah diarsipkan atau tidak ditemukan. Biaya hanya dapat dibaca.');try{t.abort();}catch(_){}return;}enqueueSyncChangeInTransaction(t,'costs','delete',costId);t.objectStore('costs').delete(costId);};}
+      else {enqueueSyncChangeInTransaction(t,'costs','delete',costId);t.objectStore('costs').delete(costId);}
     };
     t.oncomplete=()=>resolve(true);
     t.onerror=()=>{failure=failure||t.error;};
@@ -975,7 +977,7 @@ async function recordInventoryTransaction(payload){
   return new Promise((resolve,reject)=>{
     let t,failure=null,result=null,settled=false;
     const fail=err=>{if(settled)return;settled=true;reject(databaseError(err,'Transaksi Inventory gagal'));};
-    try{t=db.transaction(['inventory','inv_tx','seasons'],'readwrite');}catch(error){fail(error);return;}
+    try{t=db.transaction(['inventory','inv_tx','seasons','sync_outbox'],'readwrite');}catch(error){fail(error);return;}
     const inventoryStore=t.objectStore('inventory');
     const processItem=itemReq=>{
       const item=itemReq.result,qty=Number(payload.qty);
@@ -986,9 +988,9 @@ async function recordInventoryTransaction(payload){
       if(payload.type!=='in'&&payload.type!=='out'){failure=new Error('Jenis transaksi tidak valid');try{t.abort();}catch(_){}return;}
       if(newStock<0){failure=new Error('Stok tidak cukup. Transaksi dibatalkan.');try{t.abort();}catch(_){}return;}
       const updatedItem={...item,stock:newStock};
-      inventoryStore.put(updatedItem);
+      inventoryStore.put(updatedItem);enqueueSyncChangeInTransaction(t,'inventory','upsert',updatedItem);
       const row={id:uid('tx'),inventoryId:item.id,type:payload.type,qty,date:payload.date||todayISO(),note:payload.note||'',seasonId:payload.seasonId||null,source:'manual'};
-      t.objectStore('inv_tx').put(row);
+      t.objectStore('inv_tx').put(row);enqueueSyncChangeInTransaction(t,'inv_tx','upsert',row);
       result={item:updatedItem,transaction:row};
     };
     const loadItem=()=>{const req=inventoryStore.get(payload.inventoryId);req.onerror=()=>{failure=req.error;try{t.abort();}catch(_){}};req.onsuccess=()=>processItem(req);};
