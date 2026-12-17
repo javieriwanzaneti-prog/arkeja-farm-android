@@ -214,7 +214,7 @@ async function inspectLegacyAccountMigration(uid){
     try{
       for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
-        if(key && key.startsWith('af_pref_') && !/^af_pref_[^_]+_.+/.test(key)){
+        if(key && key.startsWith('af_pref_') && !/^af_pref_[A-Za-z0-9]{20,128}_.+/.test(key)){
           const prefKey=key.slice('af_pref_'.length);
           if(prefKey && !['seeded_v1','migrated_legacy'].includes(prefKey))legacyPreferenceKeys.push(prefKey);
         }
@@ -228,8 +228,9 @@ async function inspectLegacyAccountMigration(uid){
       sourceOwner:owner,claimedBy,migrationState:state,
       counts,totalRows,legacyPreferenceKeys,
       hasLegacyData:totalRows>0 || legacyPreferenceKeys.length>0,
+      preferencesNeedMigration:legacyPreferenceKeys.length>0,
       targetOwner,targetHasData,
-      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData
+      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&legacyPreferenceKeys.length===0
     };
   }finally{
     try{legacy.close();}catch(_){}
