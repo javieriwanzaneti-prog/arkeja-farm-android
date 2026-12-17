@@ -231,7 +231,8 @@ async function inspectLegacyAccountMigration(uid){
       sourceOwner:owner,claimedBy,migrationState:state,
       counts,totalRows,legacyPreferenceKeys,
       hasLegacyData:totalRows>0 || legacyPreferenceKeys.length>0,
-      preferencesNeedMigration:legacyPreferenceKeys.some(key=>allowedLegacyPreferenceKeys.includes(key)),\n      unsupportedLegacyPreferenceKeys,
+      preferencesNeedMigration:legacyPreferenceKeys.some(key=>allowedLegacyPreferenceKeys.includes(key)),
+      unsupportedLegacyPreferenceKeys,
       targetOwner,targetHasData,
       canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
     };
