@@ -1443,13 +1443,14 @@ function inspectLegacyDemoData(){
     if(!supported.includes(key))issues.push('Bagian data tidak didukung: '+key);
     else if(!Array.isArray(old[key]))issues.push('Bagian '+key+' harus berupa array.');
   }
+  const rowsByStore={};
   for(const key of supported){
     const rows=old[key]===undefined?[]:old[key];
     counts[key]=Array.isArray(rows)?rows.length:0;
     totalRecords+=counts[key];
-    if(!Array.isArray(rows))continue;
+    rowsByStore[key]=Array.isArray(rows)?rows:[];
     const ids=new Set();
-    rows.forEach((row,index)=>{
+    rowsByStore[key].forEach((row,index)=>{
       if(!row||typeof row!=='object'||Array.isArray(row)){issues.push(key+' baris '+(index+1)+' bukan objek valid.');return;}
       if(row.id!==undefined&&row.id!==null&&row.id!==''){
         const id=String(row.id);
@@ -1458,9 +1459,23 @@ function inspectLegacyDemoData(){
       }
     });
   }
+  // Periksa relasi hanya jika foreign key memang diisi; relasi kosong tetap sah
+  // untuk data lama yang memang tidak memiliki keterkaitan tersebut.
+  const idsOf=key=>new Set(rowsByStore[key].filter(row=>row&&typeof row==='object'&&!Array.isArray(row)&&row.id!==undefined&&row.id!==null&&row.id!=='').map(row=>String(row.id)));
+  const landIds=idsOf('lands'),seasonIds=idsOf('seasons');
+  const checkRelation=(store,field,allowed,label)=>{
+    rowsByStore[store].forEach((row,index)=>{
+      if(!row||typeof row!=='object'||Array.isArray(row))return;
+      const value=row[field];
+      if(value!==undefined&&value!==null&&value!==''&&!allowed.has(String(value))){
+        issues.push('Relasi '+store+'.'+field+' pada baris '+(index+1)+' tidak ditemukan: '+String(value)+'.');
+      }
+    });
+  };
+  checkRelation('seasons','landId',landIds,'Lahan');
+  for(const store of ['costs','harvests','revenues','tasks'])checkRelation(store,'seasonId',seasonIds,'Musim');
   return {present:true,valid:issues.length===0,counts,totalRecords,issues};
 }
-
 async function migrateLegacyLocalStorage(options={}){
   if(activeAccountUid||activeDBName!==DB_NAME)throw new Error('Konversi data lama hanya boleh dilakukan pada database lokal umum, bukan database akun.');
   const done=Prefs.get('legacyDemoSourceDigest',null);
@@ -1478,54 +1493,76 @@ async function migrateLegacyLocalStorage(options={}){
   (old.lands||[]).forEach((row,index)=>landMap.set(String(row?.id??legacyId('land',row,index)),legacyId('land',row,index)));
   (old.seasons||[]).forEach((row,index)=>seasonMap.set(String(row?.id??legacyId('season',row,index)),legacyId('season',row,index)));
   const mapRelation=(map,value)=>value===undefined||value===null||value===''?null:(map.get(String(value))??value);
+  const audit={sourceDigest:null,sourceRecords:inspection.totalRecords,sourceCounts:inspection.counts,insertedByStore:{},alreadyPresentByStore:{},skippedDuplicateRevenueIds:[],verified:false};
+  const insertOnce=async(store,row)=>{
+    const existing=await getOne(store,row.id);
+    if(existing){audit.alreadyPresentByStore[store]=(audit.alreadyPresentByStore[store]||0)+1;return;}
+    await put(store,row);
+    const saved=await getOne(store,row.id);
+    if(!saved)throw new Error('Verifikasi gagal setelah menyimpan '+store+' ID '+row.id+'.');
+    audit.insertedByStore[store]=(audit.insertedByStore[store]||0)+1;
+  };
   try{
     for(const [index,l] of (old.lands||[]).entries()){
       const id=legacyId('land',l,index);
-      if(!(await getOne('lands',id)))await put('lands',{id,name:l.name||'Lahan lama',area:num(l.area),soilType:l.type||'',ph:null,ec:null,drainage:'',waterSource:'',waterTds:null,irrigationSystem:'',photo:''});
+      await insertOnce('lands',{id,name:l.name||'Lahan lama',area:num(l.area),soilType:l.type||'',ph:null,ec:null,drainage:'',waterSource:'',waterTds:null,irrigationSystem:'',photo:''});
     }
     for(const [index,s] of (old.seasons||[]).entries()){
       const id=legacyId('season',s,index);
-      if(!(await getOne('seasons',id)))await put('seasons',{
-        id,name:s.crop||'Musim lama',landId:mapRelation(landMap,s.landId),landName:s.landName||'',
-        commodityId:null,commodityName:s.crop||'',varietyId:null,varietyName:'',
-        area:num(s.area),plantingDate:s.plantDate||todayISO(),transplantDate:'',population:null,
-        plantSpacing:'',effectiveArea:null,targetHarvest:'',weather:s.weather||'',
-        cultivationMethod:s.soil||'',sopId:null,status:'aktif',createdAt:todayISO()
-      });
+      await insertOnce('seasons',{id,name:s.crop||'Musim lama',landId:mapRelation(landMap,s.landId),landName:s.landName||'',commodityId:null,commodityName:s.crop||'',varietyId:null,varietyName:'',area:num(s.area),plantingDate:s.plantDate||todayISO(),transplantDate:'',population:null,plantSpacing:'',effectiveArea:null,targetHarvest:'',weather:s.weather||'',cultivationMethod:s.soil||'',sopId:null,status:'aktif',createdAt:todayISO()});
     }
     for(const [index,c] of (old.costs||[]).entries()){
       const id=legacyId('cost',c,index);
-      if(!(await getOne('costs',id)))await put('costs',{id,seasonId:mapRelation(seasonMap,c.seasonId),name:c.name||'Biaya lama',category:c.category||'Lainnya',amount:num(c.amount),date:c.date||todayISO(),note:''});
+      await insertOnce('costs',{id,seasonId:mapRelation(seasonMap,c.seasonId),name:c.name||'Biaya lama',category:c.category||'Lainnya',amount:num(c.amount),date:c.date||todayISO(),note:''});
     }
     for(const [index,h] of (old.harvests||[]).entries()){
       const id=legacyId('harvest',h,index);
-      if(!(await getOne('harvests',id)))await put('harvests',{id,seasonId:mapRelation(seasonMap,h.seasonId),date:h.date||todayISO(),fruitCount:0,weightKg:num(h.kg),gradeA:0,gradeB:0,gradeC:0,afkir:0,pricePerKg:num(h.price),revenue:num(h.kg)*num(h.price),note:h.note||''});
+      await insertOnce('harvests',{id,seasonId:mapRelation(seasonMap,h.seasonId),date:h.date||todayISO(),fruitCount:0,weightKg:num(h.kg),gradeA:0,gradeB:0,gradeC:0,afkir:0,pricePerKg:num(h.price),revenue:num(h.kg)*num(h.price),note:h.note||''});
     }
     for(const [index,r] of (old.revenues||[]).entries()){
       const id=legacyId('revenue',r,index);
-      if(await getOne('revenues',id))continue;
+      if(await getOne('revenues',id)){audit.alreadyPresentByStore.revenues=(audit.alreadyPresentByStore.revenues||0)+1;continue;}
       const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
-      if(!(amount>0))continue;
       const date=r.date||r.createdAt?.slice?.(0,10)||todayISO();
       const seasonId=mapRelation(seasonMap,r.seasonId);
       const linkedHarvests=seasonId?await getByIndex('harvests','seasonId',seasonId):[];
-      const duplicate=linkedHarvests.some(h=>String(h.date||'')===String(date)&&Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01);
-      if(!duplicate)await put('revenues',{id,seasonId,name:r.name||r.description||'Pendapatan lama',category:r.category||'Pendapatan lain',amount,date,note:r.note||'',source:'legacy-migration',legacy:true});
+      const duplicate=linkedHarvests.some(h=>String(h.date||'')===String(date)&&Math.abs(num(h.revenue??(num(h.weightKg)*num(h.pricePerKg)))-amount)<0.01);
+      if(duplicate){
+        audit.skippedDuplicateRevenueIds.push(String(id));
+        continue;
+      }
+      await insertOnce('revenues',{id,seasonId,name:r.name||r.description||'Pendapatan lama',category:r.category||'Pendapatan lain',amount,date,note:r.note||'',source:'legacy-migration',legacy:true});
     }
     for(const [index,t] of (old.tasks||[]).entries()){
       const id=legacyId('activity',t,index);
-      if(!(await getOne('activities',id)))await put('activities',{id,seasonId:mapRelation(seasonMap,t.seasonId),title:t.title||'Aktivitas lama',type:'Lainnya',date:t.date||todayISO(),time:t.time||'07:00',hst:num(t.hst),dose:t.dose||'',productId:null,productName:'',doseActual:'',note:'',cost:0,status:t.done?'selesai':'terjadwal',source:'manual'});
+      await insertOnce('activities',{id,seasonId:mapRelation(seasonMap,t.seasonId),title:t.title||'Aktivitas lama',type:'Lainnya',date:t.date||todayISO(),time:t.time||'07:00',hst:num(t.hst),dose:t.dose||'',productId:null,productName:'',doseActual:'',note:'',cost:0,status:t.done?'selesai':'terjadwal',source:'manual'});
     }
-    Prefs.set('legacyDemoSourceDigest',await sha256Hex(raw));
+    // Verifikasi ulang seluruh record target sebelum penanda selesai ditulis.
+    const expected=[
+      ...((old.lands||[]).map((row,index)=>['lands',legacyId('land',row,index)])),
+      ...((old.seasons||[]).map((row,index)=>['seasons',legacyId('season',row,index)])),
+      ...((old.costs||[]).map((row,index)=>['costs',legacyId('cost',row,index)])),
+      ...((old.harvests||[]).map((row,index)=>['harvests',legacyId('harvest',row,index)])),
+      ...((old.revenues||[]).map((row,index)=>['revenues',legacyId('revenue',row,index)]).filter(([,id])=>!audit.skippedDuplicateRevenueIds.includes(String(id)))),
+      ...((old.tasks||[]).map((row,index)=>['activities',legacyId('activity',row,index)]))
+    ];
+    for(const [store,id] of expected)if(!(await getOne(store,id)))throw new Error('Audit migrasi gagal: record '+store+' ID '+id+' tidak ditemukan.');
+    audit.verified=true;
+    audit.sourceDigest=await sha256Hex(raw);
+    audit.expectedTargetRecords=expected.length;
+    audit.skippedDuplicateRevenueCount=audit.skippedDuplicateRevenueIds.length;
+    // Digest dan laporan audit ditulis paling akhir; jika proses terhenti sebelum ini,
+    // retry akan melanjutkan record yang belum ada tanpa menggandakan data.
+    Prefs.set('legacyDemoMigrationAudit',audit);
+    Prefs.set('legacyDemoSourceDigest',audit.sourceDigest);
     Prefs.set('migrated_legacy',true);
-    return {present:true,converted:inspection.totalRecords,counts:inspection.counts,sourcePreserved:true};
+    return {present:true,converted:Object.values(audit.insertedByStore).reduce((sum,count)=>sum+count,0),alreadyPresent:Object.values(audit.alreadyPresentByStore).reduce((sum,count)=>sum+count,0),expectedTargetRecords:expected.length,skippedDuplicateRevenueCount:audit.skippedDuplicateRevenueCount,counts:inspection.counts,audit,sourcePreserved:localStorage.getItem('atk_demo_db')===raw};
   }catch(error){
     console.error('Migrasi gagal; sumber atk_demo_db tetap dipertahankan:',error);
     if(options.requireConfirmation)throw error;
-    return {failed:true,error:String(error?.message||error),sourcePreserved:true};
+    return {failed:true,error:String(error?.message||error),sourcePreserved:localStorage.getItem('atk_demo_db')===raw,audit};
   }
 }
-
 /** Jalur konversi eksplisit untuk data demo lama sebelum migrasi akun pertama. */
 async function convertLegacyDemoDataToDatabase(confirmation={}){
   if(confirmation.confirmed!==true)throw new Error('Konversi memerlukan persetujuan eksplisit pengguna.');
