@@ -5,6 +5,10 @@ const Settings = {
     container.innerHTML = `
       <h2 class="page-title">Pengaturan</h2>
       <p class="subtitle">Master data, identitas, dan preferensi.</p>
+      <section class="card settings-panel-card" id="settings-account-card" aria-live="polite">
+        <h3>Akun Google</h3>
+        <div id="settings-account-content"><p class="tiny muted">Memeriksa status autentikasi…</p></div>
+      </section>
       <div class="card settings-panel-card">
         <h3>Master Data</h3>
         <div class="settings-master-grid">
@@ -46,6 +50,50 @@ const Settings = {
         <p class="tiny muted">Data tersimpan secara lokal di perangkat Anda.</p>
       </div>`;
     container.querySelectorAll('[data-goto]').forEach(b=>b.onclick = ()=> Router.go(b.dataset.goto));
+
+    const accountCard=container.querySelector('#settings-account-content');
+    const renderAccountStatus=()=>{
+      if(!accountCard)return;
+      const session=window.ArkejaAuthSession;
+      const user=session?.currentUser||null;
+      const native=window.ArkejaGoogleAuthBridge?.isNative===true;
+      if(user){
+        accountCard.innerHTML=`
+          <p><strong>Terautentikasi dengan Firebase</strong></p>
+          <p class="tiny muted">${esc(user.displayName||'Akun Google')} · ${esc(user.email||'')}</p>
+          <p class="tiny muted" style="overflow-wrap:anywhere">UID: ${esc(user.uid)}</p>
+          <button class="btn secondary" id="settings-google-signout" type="button">Keluar dari Akun Google</button>
+          <p class="tiny muted" style="margin-top:9px">Status ini hanya menguji login Google dan Firebase. Data pertanian tetap menggunakan penyimpanan lokal; sinkronisasi cloud dan migrasi akun belum diaktifkan.</p>`;
+        const signOutButton=accountCard.querySelector('#settings-google-signout');
+        signOutButton.onclick=async()=>{
+          signOutButton.disabled=true;
+          try{await session.signOut();renderAccountStatus();toast('Logout berhasil. Data pertanian lokal tetap tersimpan.');}
+          catch(error){console.error('Logout Google gagal:',error);toast('Logout gagal: '+(error.message||error));signOutButton.disabled=false;}
+        };
+      }else{
+        accountCard.innerHTML=`
+          <p class="tiny muted">${native?'Belum ada akun Google yang terhubung pada perangkat ini.':'Login Google hanya tersedia pada aplikasi Android.'}</p>
+          <button class="btn" id="settings-google-signin" type="button" ${native?'':'disabled'}>Masuk dengan Google</button>
+          <p class="tiny muted" style="margin-top:9px">Login ini hanya untuk memverifikasi autentikasi Firebase. Tidak memindahkan, menghapus, atau menyinkronkan data pertanian.</p>`;
+        const signInButton=accountCard.querySelector('#settings-google-signin');
+        if(signInButton)signInButton.onclick=async()=>{
+          signInButton.disabled=true;signInButton.textContent='Menghubungkan akun…';
+          try{
+            const user=await session.signIn();
+            renderAccountStatus();
+            toast('Login Firebase berhasil: '+(user.email||user.uid));
+          }catch(error){
+            console.error('Login Google/Firebase gagal:',error);
+            const message=error?.message||String(error);
+            toast('Login gagal: '+message);
+            renderAccountStatus();
+          }
+        };
+      }
+    };
+    renderAccountStatus();
+    const accountStateHandler=()=>renderAccountStatus();
+    window.addEventListener('arkeja:auth-state-changed',accountStateHandler,{once:false});
 
     const notificationButton=$('#set-notifications');
     if(notificationButton){
