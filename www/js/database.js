@@ -1423,89 +1423,108 @@ async function seedIfEmpty(){
 }
 
 /* -------- Migrasi LocalStorage lama -------- */
-async function migrateLegacyLocalStorage(){
-  const done = Prefs.get('migrated_legacy', false);
-  if(done) return;
-  const raw = localStorage.getItem('atk_demo_db');
-  if(!raw){ Prefs.set('migrated_legacy', true); return; }
-  try {
-    const old = JSON.parse(raw);
-    // ID deterministik membuat migrasi tanpa ID sumber aman diulang setelah proses terhenti.
-    // Prefix khusus menghindari benturan dengan ID yang dibuat oleh aplikasi.
-    const legacyId=(type,row,index)=>row?.id || `legacy_migration_v1_${type}_${index}`;
-    // Migrasi lands
-    if(Array.isArray(old.lands)){
-      for(const [index,l] of old.lands.entries()){
-        const landId = legacyId('land',l,index);
-        if(!(await getOne('lands', landId))){
-          await put('lands', { id: landId, name: l.name || 'Lahan lama', area: num(l.area), soilType: l.type || '', ph:null, ec:null, drainage:'', waterSource:'', waterTds:null, irrigationSystem:'', photo:'' });
-        }
-      }
-    }
-    if(Array.isArray(old.seasons)){
-      for(const [index,s] of old.seasons.entries()){
-        const seasonId = legacyId('season',s,index);
-        if(!(await getOne('seasons', seasonId))){
-          await put('seasons', {
-            id: seasonId, name: s.crop || 'Musim lama', landId: s.landId, landName: s.landName || '',
-            commodityId:null, commodityName: s.crop || '', varietyId:null, varietyName:'',
-            area: num(s.area), plantingDate: s.plantDate || todayISO(),
-            transplantDate:'', population:null, plantSpacing:'', effectiveArea:null,
-            targetHarvest:'', weather: s.weather || '', cultivationMethod: s.soil || '',
-            sopId:null, status:'aktif', createdAt: todayISO()
-          });
-        }
-      }
-    }
-    if(Array.isArray(old.costs)){
-      for(const [index,c] of old.costs.entries()){
-        const cid = legacyId('cost',c,index);
-        if(!(await getOne('costs', cid))){
-          await put('costs', { id: cid, seasonId: c.seasonId, name:c.name, category:c.category||'Lainnya', amount:num(c.amount), date:c.date||todayISO(), note:'' });
-        }
-      }
-    }
-    if(Array.isArray(old.harvests)){
-      for(const [index,h] of old.harvests.entries()){
-        const hid = legacyId('harvest',h,index);
-        if(!(await getOne('harvests', hid))){
-          await put('harvests', { id: hid, seasonId:h.seasonId, date: h.date||todayISO(), fruitCount:0, weightKg:num(h.kg), gradeA:0, gradeB:0, gradeC:0, afkir:0, pricePerKg:num(h.price), revenue:num(h.kg)*num(h.price), note:h.note||'' });
-        }
-      }
-    }
-    if(Array.isArray(old.revenues)){
-      for(const [index,r] of old.revenues.entries()){
-        const rid=legacyId('revenue',r,index);
-        if(await getOne('revenues',rid)) continue;
-        const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
-        if(!(amount>0)) continue;
-        const date=r.date||r.createdAt?.slice?.(0,10)||todayISO();
-        const seasonId=r.seasonId||null;
-        // Cegah migrasi pendapatan yang sebenarnya sudah tercakup dalam transaksi panen.
-        const linkedHarvests=seasonId?await getByIndex('harvests','seasonId',seasonId):[];
-        const duplicate=linkedHarvests.some(h=>String(h.date||'')===String(date) && Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01);
-        if(!duplicate) await put('revenues',{id:rid,seasonId,date,amount,name:r.name||r.description||'Pendapatan lama',category:r.category||'Pendapatan lain',note:r.note||'',source:'legacy-migration',legacy:true});
-      }
-    }
-    if(Array.isArray(old.tasks)){
-      for(const [index,t] of old.tasks.entries()){
-        const tid = legacyId('activity',t,index);
-        if(!(await getOne('activities', tid))){
-          await put('activities', {
-            id: tid, seasonId:t.seasonId, title:t.title, type:'Lainnya',
-            date: t.date || todayISO(), time: t.time || '07:00', hst: num(t.hst),
-            dose: t.dose || '', productId:null, productName:'', doseActual:'',
-            note:'', cost:0, status: t.done ? 'selesai' : 'terjadwal', source:'manual'
-          });
-        }
-      }
-    }
-    console.log('[Migrasi] Data LocalStorage lama dipindahkan');
-    // JANGAN hapus localStorage lama sampai user memverifikasi
-    Prefs.set('migrated_legacy', true);
-  } catch(e){
-    console.error('Migrasi gagal:', e);
+/* -------- Migrasi LocalStorage lama -------- */
+function inspectLegacyDemoData(){
+  const raw=localStorage.getItem('atk_demo_db');
+  if(raw===null)return {present:false,valid:true,counts:{},totalRecords:0,issues:[]};
+  let old;
+  try{old=JSON.parse(raw);}catch(_){return {present:true,valid:false,counts:{},totalRecords:0,issues:['JSON atk_demo_db tidak valid.']};}
+  if(!old||typeof old!=='object'||Array.isArray(old))return {present:true,valid:false,counts:{},totalRecords:0,issues:['Struktur atk_demo_db harus berupa objek.']};
+  const supported=['lands','seasons','costs','harvests','revenues','tasks'];
+  const counts={},issues=[];
+  let totalRecords=0;
+  for(const key of Object.keys(old)){
+    if(!supported.includes(key))issues.push('Bagian data tidak didukung: '+key);
+    else if(!Array.isArray(old[key]))issues.push('Bagian '+key+' harus berupa array.');
   }
+  for(const key of supported){
+    const rows=old[key]===undefined?[]:old[key];
+    counts[key]=Array.isArray(rows)?rows.length:0;
+    totalRecords+=counts[key];
+    if(!Array.isArray(rows))continue;
+    const ids=new Set();
+    rows.forEach((row,index)=>{
+      if(!row||typeof row!=='object'||Array.isArray(row)){issues.push(key+' baris '+(index+1)+' bukan objek valid.');return;}
+      if(row.id!==undefined&&row.id!==null&&row.id!==''){
+        const id=String(row.id);
+        if(ids.has(id))issues.push('ID duplikat pada '+key+': '+id);
+        ids.add(id);
+      }
+    });
+  }
+  return {present:true,valid:issues.length===0,counts,totalRecords,issues};
+}
+
+async function migrateLegacyLocalStorage(options={}){
+  if(activeAccountUid||activeDBName!==DB_NAME)throw new Error('Konversi data lama hanya boleh dilakukan pada database lokal umum, bukan database akun.');
+  const done=Prefs.get('migrated_legacy',false);
+  if(done)return {alreadyMigrated:true};
+  const raw=localStorage.getItem('atk_demo_db');
+  if(!raw){Prefs.set('migrated_legacy',true);return {present:false,converted:0};}
+  if(options.requireConfirmation&&options.confirmed!==true)throw new Error('Konversi atk_demo_db memerlukan persetujuan eksplisit.');
+  const inspection=inspectLegacyDemoData();
+  if(!inspection.valid)throw new Error('Data atk_demo_db belum lolos validasi: '+inspection.issues.join(' '));
+  const old=JSON.parse(raw);
+  const legacyId=(type,row,index)=>row?.id!==undefined&&row?.id!==null&&row.id!==''?row.id:`legacy_migration_v2_${type}_${index}`;
+  const landMap=new Map(),seasonMap=new Map();
+  (old.lands||[]).forEach((row,index)=>landMap.set(String(row?.id??legacyId('land',row,index)),legacyId('land',row,index)));
+  (old.seasons||[]).forEach((row,index)=>seasonMap.set(String(row?.id??legacyId('season',row,index)),legacyId('season',row,index)));
+  const mapRelation=(map,value)=>value===undefined||value===null||value===''?null:(map.get(String(value))??value);
+  try{
+    for(const [index,l] of (old.lands||[]).entries()){
+      const id=legacyId('land',l,index);
+      if(!(await getOne('lands',id)))await put('lands',{id,name:l.name||'Lahan lama',area:num(l.area),soilType:l.type||'',ph:null,ec:null,drainage:'',waterSource:'',waterTds:null,irrigationSystem:'',photo:''});
+    }
+    for(const [index,s] of (old.seasons||[]).entries()){
+      const id=legacyId('season',s,index);
+      if(!(await getOne('seasons',id)))await put('seasons',{
+        id,name:s.crop||'Musim lama',landId:mapRelation(landMap,s.landId),landName:s.landName||'',
+        commodityId:null,commodityName:s.crop||'',varietyId:null,varietyName:'',
+        area:num(s.area),plantingDate:s.plantDate||todayISO(),transplantDate:'',population:null,
+        plantSpacing:'',effectiveArea:null,targetHarvest:'',weather:s.weather||'',
+        cultivationMethod:s.soil||'',sopId:null,status:'aktif',createdAt:todayISO()
+      });
+    }
+    for(const [index,c] of (old.costs||[]).entries()){
+      const id=legacyId('cost',c,index);
+      if(!(await getOne('costs',id)))await put('costs',{id,seasonId:mapRelation(seasonMap,c.seasonId),name:c.name||'Biaya lama',category:c.category||'Lainnya',amount:num(c.amount),date:c.date||todayISO(),note:''});
+    }
+    for(const [index,h] of (old.harvests||[]).entries()){
+      const id=legacyId('harvest',h,index);
+      if(!(await getOne('harvests',id)))await put('harvests',{id,seasonId:mapRelation(seasonMap,h.seasonId),date:h.date||todayISO(),fruitCount:0,weightKg:num(h.kg),gradeA:0,gradeB:0,gradeC:0,afkir:0,pricePerKg:num(h.price),revenue:num(h.kg)*num(h.price),note:h.note||''});
+    }
+    for(const [index,r] of (old.revenues||[]).entries()){
+      const id=legacyId('revenue',r,index);
+      if(await getOne('revenues',id))continue;
+      const amount=num(r.amount??r.revenue??r.total??r.income??r.value);
+      if(!(amount>0))continue;
+      const date=r.date||r.createdAt?.slice?.(0,10)||todayISO();
+      const seasonId=mapRelation(seasonMap,r.seasonId);
+      const linkedHarvests=seasonId?await getByIndex('harvests','seasonId',seasonId):[];
+      const duplicate=linkedHarvests.some(h=>String(h.date||'')===String(date)&&Math.abs(num(h.revenue||num(h.weightKg)*num(h.pricePerKg))-amount)<0.01);
+      if(!duplicate)await put('revenues',{id,seasonId,name:r.name||r.description||'Pendapatan lama',category:r.category||'Pendapatan lain',amount,date,note:r.note||'',source:'legacy-migration',legacy:true});
+    }
+    for(const [index,t] of (old.tasks||[]).entries()){
+      const id=legacyId('activity',t,index);
+      if(!(await getOne('activities',id)))await put('activities',{id,seasonId:mapRelation(seasonMap,t.seasonId),title:t.title||'Aktivitas lama',type:'Lainnya',date:t.date||todayISO(),time:t.time||'07:00',hst:num(t.hst),dose:t.dose||'',productId:null,productName:'',doseActual:'',note:'',cost:0,status:t.done?'selesai':'terjadwal',source:'manual'});
+    }
+    Prefs.set('migrated_legacy',true);
+    return {present:true,converted:inspection.totalRecords,counts:inspection.counts,sourcePreserved:true};
+  }catch(error){
+    console.error('Migrasi gagal; sumber atk_demo_db tetap dipertahankan:',error);
+    throw error;
+  }
+}
+
+/** Jalur konversi eksplisit untuk data demo lama sebelum migrasi akun pertama. */
+async function convertLegacyDemoDataToDatabase(confirmation={}){
+  if(confirmation.confirmed!==true)throw new Error('Konversi memerlukan persetujuan eksplisit pengguna.');
+  if(activeAccountUid||activeDBName!==DB_NAME)throw new Error('Keluar dari ruang akun sebelum mengonversi data lama.');
+  const preview=inspectLegacyDemoData();
+  if(!preview.present)return {present:false,converted:0};
+  if(!preview.valid)throw new Error('Konversi dihentikan: '+preview.issues.join(' '));
+  const result=await migrateLegacyLocalStorage({requireConfirmation:true,confirmed:true});
+  return {...result,verifiedSourcePreserved:localStorage.getItem('atk_demo_db')!==null};
 }
 
 
