@@ -212,17 +212,28 @@ async function inspectLegacyAccountMigration(uid){
     }
     const allowedLegacyPreferenceKeys=['activeSeasonId','activityNotificationsEnabled'];
     const legacyPreferenceKeys=[],unsupportedLegacyPreferenceKeys=[];
+    let preferenceScanAvailable=true,preferenceScanError=null;
     try{
       for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
-        if(key && key.startsWith('af_pref_') && !/^af_pref_[A-Za-z0-9]{20,128}_.+/.test(key)){
-          const prefKey=key.slice('af_pref_'.length);
-          if(!prefKey || ['seeded_v1','migrated_legacy'].includes(prefKey))continue;
-          legacyPreferenceKeys.push(prefKey);
-          if(!allowedLegacyPreferenceKeys.includes(prefKey))unsupportedLegacyPreferenceKeys.push(prefKey);
-        }
+        if(!key || !key.startsWith('af_pref_'))continue;
+        const remainder=key.slice('af_pref_'.length);
+        if(!remainder || ['seeded_v1','migrated_legacy'].includes(remainder))continue;
+        // Preferensi akun menggunakan format af_pref_<encoded UID>_<nama>.
+        // UID Firebase dapat memuat tanda '-'/'_', jadi jangan membatasi pola UID
+        // hanya pada huruf dan angka.
+        const isAccountScoped=allowedLegacyPreferenceKeys.some(prefKey=>
+          remainder.endsWith('_'+prefKey) && remainder.length>prefKey.length+1
+        );
+        if(isAccountScoped)continue;
+        legacyPreferenceKeys.push(remainder);
+        if(!allowedLegacyPreferenceKeys.includes(remainder))unsupportedLegacyPreferenceKeys.push(remainder);
       }
-    }catch(_){}
+    }catch(error){
+      // Tidak boleh menganggap pemindaian yang gagal sebagai tidak adanya preferensi lama.
+      preferenceScanAvailable=false;
+      preferenceScanError=String(error?.message||'Penyimpanan preferensi tidak dapat diperiksa.');
+    }
     target=await openNamedDatabase(targetName);
     const targetOwner=await getDatabaseMeta(target,'account_owner_uid');
     const targetHasData=await databaseHasUserData(target);
