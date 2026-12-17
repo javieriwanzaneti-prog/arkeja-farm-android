@@ -1503,12 +1503,23 @@ async function clearAllData(){
     transaction.onabort=()=>reject(transaction.error||new Error('Reset data dibatalkan'));
   });
   // Hapus hanya preferensi ARKEJA FARM pada ruang akun yang sedang aktif.
-  const preferencePrefix=accountUid
+  // Dalam mode akun, hapus hanya preferensi milik UID aktif.
+  // Dalam mode legacy, hapus hanya kunci global yang dikenal; jangan menyapu
+  // seluruh prefix karena penyimpanan dapat berisi namespace akun lain.
+  const legacyPreferenceKeys=new Set([
+    'af_pref_seeded_v1',
+    'af_pref_migrated_legacy',
+    'af_pref_activeSeasonId',
+    'af_pref_activityNotificationsEnabled'
+  ]);
+  const accountPreferencePrefix=accountUid
     ? 'af_pref_'+encodeURIComponent(accountUid)+'_'
-    : 'af_pref_';
+    : null;
   for(let i=localStorage.length-1;i>=0;i--){
     const key=localStorage.key(i);
-    if(key && key.startsWith(preferencePrefix)) localStorage.removeItem(key);
+    const ownedByActiveAccount=!!accountPreferencePrefix && key?.startsWith(accountPreferencePrefix);
+    const knownLegacyPreference=!accountUid && legacyPreferenceKeys.has(key);
+    if(ownedByActiveAccount || knownLegacyPreference) localStorage.removeItem(key);
   }
   if(!accountUid) localStorage.removeItem('atk_demo_db');
   // Penanda internal mencegah seed data contoh muncul kembali setelah reset kosong.
