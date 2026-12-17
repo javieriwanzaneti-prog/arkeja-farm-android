@@ -279,7 +279,9 @@ async function inspectLegacyAccountMigration(uid){
       });
       counts[name]=count;totalRows+=count;
     }
-    const allowedLegacyPreferenceKeys=['activeSeasonId','activityNotificationsEnabled'];
+    // Penanda operasional yang sudah berada di namespace UID bukan preferensi bisnis
+    // dan tidak perlu disalin dari namespace global saat migrasi.
+    const allowedLegacyPreferenceKeys=['activeSeasonId','activityNotificationsEnabled','seeded_v1','migrated_legacy','legacyDemoSourceDigest'];
     const legacyPreferenceKeys=[],unsupportedLegacyPreferenceKeys=[];
     let preferenceScanAvailable=true,preferenceScanError=null,hasLegacyDemoData=false;
     try{
