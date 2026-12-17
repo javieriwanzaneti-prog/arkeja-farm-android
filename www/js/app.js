@@ -1591,4 +1591,21 @@ checkTypeVisibility();
 };
 
 /* ============== BOOT ============== */
-document.addEventListener('DOMContentLoaded', async ()=>{\n  // Pulihkan sesi Firebase native sebelum modul aplikasi memeriksa mode akun.\n  if(window.ArkejaAuthSession) await window.ArkejaAuthSession.initialize();\n  App.init();\n});
+document.addEventListener('DOMContentLoaded', async ()=>{
+  // Pemulihan sesi native tidak boleh menahan akses ke database lokal.
+  // Jika bridge native tidak merespons, aplikasi tetap memulai mode lokal.
+  if(window.ArkejaAuthSession){
+    let timeoutId;
+    try{
+      await Promise.race([
+        window.ArkejaAuthSession.initialize(),
+        new Promise(resolve=>{timeoutId=setTimeout(resolve,5000);})
+      ]);
+    }catch(error){
+      console.warn('Pemulihan sesi Firebase dilewati; aplikasi tetap dimulai:',error);
+    }finally{
+      if(timeoutId) clearTimeout(timeoutId);
+    }
+  }
+  await App.init();
+});
