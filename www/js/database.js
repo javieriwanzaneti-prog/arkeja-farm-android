@@ -1870,8 +1870,13 @@ function validateBackupPayload(payload){
   if(payload.formatVersion !== undefined && ![1,2].includes(payload.formatVersion))
     throw new Error('Versi format backup tidak didukung');
   const schemaVersion = payload.schemaVersion ?? payload.version;
-  if(schemaVersion !== DB_VERSION)
-    throw new Error('Versi database backup tidak cocok. Diperlukan versi ' + DB_VERSION + ', ditemukan ' + String(schemaVersion));
+  // Schema v4 hanya menambahkan sync_outbox internal. Store bisnis dan
+  // struktur record backup tetap kompatibel dengan backup v3.
+  // Tetap batasi versi yang diterima secara eksplisit; versi lebih lama/baru
+  // tidak boleh dipulihkan tanpa migrasi skema yang teruji.
+  const supportedBackupSchemaVersions = [3, DB_VERSION];
+  if(!supportedBackupSchemaVersions.includes(schemaVersion))
+    throw new Error('Versi database backup tidak cocok. Diperlukan versi 3 atau ' + DB_VERSION + ', ditemukan ' + String(schemaVersion));
 
   const expected = Object.keys(STORES).sort();
   const actual = Object.keys(payload.data).sort();
