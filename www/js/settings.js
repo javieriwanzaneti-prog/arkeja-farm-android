@@ -62,30 +62,104 @@ const Settings = {
           <p><strong>Terautentikasi dengan Firebase</strong></p>
           <p class="tiny muted">${esc(user.displayName||'Akun Google')} · ${esc(user.email||'')}</p>
           <p class="tiny muted" style="overflow-wrap:anywhere">UID: ${esc(user.uid)}</p>
+          <div id="settings-account-migration-status"><p class="tiny muted">Memeriksa database lokal dan akun…</p></div>
           <button class="btn secondary" id="settings-google-signout" type="button">Keluar dari Akun Google</button>
-          <p class="tiny muted" style="margin-top:9px">Status ini hanya menguji login Google dan Firebase. Data pertanian tetap menggunakan penyimpanan lokal; sinkronisasi cloud dan migrasi akun belum diaktifkan.</p>`;
+          <p class="tiny muted" style="margin-top:9px">Migrasi hanya menyalin data lokal ke ruang database UID ini setelah backup SHA-256 tersimpan dan persetujuan diberikan. Data sumber tetap dipertahankan. Sinkronisasi cloud belum diaktifkan.</p>`;
+        const status=accountCard.querySelector('#settings-account-migration-status');
         const signOutButton=accountCard.querySelector('#settings-google-signout');
         signOutButton.onclick=async()=>{
           signOutButton.disabled=true;
-          try{await session.signOut();renderAccountStatus();toast('Logout berhasil. Data pertanian lokal tetap tersimpan.');}
-          catch(error){console.error('Logout Google gagal:',error);toast('Logout gagal: '+(error.message||error));signOutButton.disabled=false;}
+          try{
+            await session.signOut();
+            toast('Logout berhasil. Data lokal dan database akun tetap tersimpan.');
+            location.reload();
+          }catch(error){console.error('Logout Google gagal:',error);toast('Logout gagal: '+(error.message||error));signOutButton.disabled=false;}
         };
+        (async()=>{
+          try{
+            if(await isAccountDatabaseReady(user.uid)){
+              status.innerHTML='<p><strong>Database akun siap digunakan.</strong></p><p class="tiny muted">Data sudah terikat pada UID ini dan hasil migrasinya terverifikasi.</p><button class="btn" id="settings-open-account-db" type="button">Gunakan Database Akun</button>';
+              status.querySelector('#settings-open-account-db').onclick=async()=>{
+                try{await openDBForAccount(user.uid);toast('Database akun aktif.');location.reload();}
+                catch(error){toast('Database akun tidak dapat dibuka: '+(error.message||error));}
+              };
+              return;
+            }
+            const preview=await inspectLegacyAccountMigration(user.uid);
+            if(preview.sourceOwner&&preview.sourceOwner!==user.uid)throw new Error('Database lokal sudah terikat pada UID lain. Migrasi otomatis ditolak.');
+            if(preview.claimedBy&&preview.claimedBy!==user.uid)throw new Error('Data lokal sudah diklaim akun lain. Tidak ada data yang dipindahkan.');
+            if(preview.hasLegacyDemoData){
+              status.innerHTML='<p class="tiny muted">Migrasi ditahan: data atk_demo_db belum dikonversi ke database utama. Konversikan data lama terlebih dahulu; sumber tidak dihapus.</p>';
+              return;
+            }
+            if(preview.unsupportedLegacyPreferenceKeys?.length){
+              status.innerHTML='<p class="tiny muted">Migrasi ditahan karena ada preferensi lama yang belum didukung: '+esc(preview.unsupportedLegacyPreferenceKeys.join(', '))+'.</p>';
+              return;
+            }
+            if(!preview.canMigrate && !(preview.targetOwner===user.uid&&preview.targetHasData)){
+              status.innerHTML='<p class="tiny muted">Pemeriksaan keamanan belum lulus. Data sumber dan tujuan tidak diubah.</p>';
+              return;
+            }
+            const rowCount=preview.totalRows||0;
+            const prefCount=(preview.legacyPreferenceKeys||[]).length;
+            status.innerHTML=`
+              <p><strong>Database akun belum selesai disiapkan.</strong></p>
+              <p class="tiny muted">Data lokal: ${rowCount} record · Preferensi lama: ${prefCount}. Data akan disalin, bukan digabungkan. Biaya, pendapatan, stok, dan riwayat transaksi dipertahankan apa adanya.</p>
+              <button class="btn" id="settings-migrate-account" type="button">Backup & Pindahkan Data ke Akun Ini</button>`;
+            const migrateButton=status.querySelector('#settings-migrate-account');
+            migrateButton.onclick=async()=>{
+              migrateButton.disabled=true;migrateButton.textContent='Membuat backup terverifikasi…';
+              try{
+                const fresh=await inspectLegacyAccountMigration(user.uid);
+                if(!fresh.canMigrate && !(fresh.targetOwner===user.uid&&fresh.targetHasData))throw new Error('Pemeriksaan ulang migrasi tidak lulus. Tidak ada data yang dipindahkan.');
+                const backup=await backupAll();
+                validateBackupPayload(backup);
+                const verification=await verifyBackupIntegrity(backup);
+                if(!verification.verified)throw new Error('Backup tidak lolos verifikasi SHA-256.');
+                const saved=await saveBackupFile(backup,'arkeja-migrasi-'+todayISO()+'.json');
+                const summary=verification.summary;
+                confirmDialog(
+                  'Backup SHA-256 valid dan file telah disiapkan di '+(saved.location||'Download')+'. Pastikan file backup sudah tersimpan. Migrasi akan menyalin '+summary.totalRecords+' record ke database akun '+user.uid+'. Data lokal sumber tidak dihapus. Lanjutkan?',
+                  async()=>{
+                    try{
+                      migrateButton.textContent='Memverifikasi dan menyalin data…';
+                      await migrateLegacyDataToAccount(user.uid,{confirmed:true,backupPayload:backup});
+                      toast('Migrasi database akun selesai dan terverifikasi. Data sumber tetap tersimpan.');
+                      location.reload();
+                    }catch(error){
+                      console.error('Migrasi database akun gagal:',error);
+                      toast('Migrasi dihentikan: '+(error.message||error));
+                      migrateButton.disabled=false;migrateButton.textContent='Backup & Pindahkan Data ke Akun Ini';
+                    }
+                  }
+                );
+                migrateButton.disabled=false;migrateButton.textContent='Menunggu persetujuan migrasi…';
+              }catch(error){
+                console.error('Persiapan migrasi akun gagal:',error);
+                toast('Migrasi belum dapat dilakukan: '+(error.message||error));
+                migrateButton.disabled=false;migrateButton.textContent='Backup & Pindahkan Data ke Akun Ini';
+              }
+            };
+          }catch(error){
+            console.error('Pemeriksaan migrasi akun gagal:',error);
+            status.innerHTML='<p class="tiny muted">Pemeriksaan migrasi gagal: '+esc(error.message||error)+'. Data sumber tidak diubah.</p>';
+          }
+        })();
       }else{
         accountCard.innerHTML=`
           <p class="tiny muted">${native?'Belum ada akun Google yang terhubung pada perangkat ini.':'Login Google hanya tersedia pada aplikasi Android.'}</p>
           <button class="btn" id="settings-google-signin" type="button" ${native?'':'disabled'}>Masuk dengan Google</button>
-          <p class="tiny muted" style="margin-top:9px">Login ini hanya untuk memverifikasi autentikasi Firebase. Tidak memindahkan, menghapus, atau menyinkronkan data pertanian.</p>`;
+          <p class="tiny muted" style="margin-top:9px">Login memverifikasi autentikasi Firebase. Data pertanian tidak dipindahkan sebelum pemeriksaan, backup, dan persetujuan migrasi.</p>`;
         const signInButton=accountCard.querySelector('#settings-google-signin');
         if(signInButton)signInButton.onclick=async()=>{
           signInButton.disabled=true;signInButton.textContent='Menghubungkan akun…';
           try{
-            const user=await session.signIn();
+            const signedInUser=await session.signIn();
             renderAccountStatus();
-            toast('Login Firebase berhasil: '+(user.email||user.uid));
+            toast('Login Firebase berhasil: '+(signedInUser.email||signedInUser.uid));
           }catch(error){
             console.error('Login Google/Firebase gagal:',error);
-            const message=error?.message||String(error);
-            toast('Login gagal: '+message);
+            toast('Login gagal: '+(error?.message||String(error)));
             renderAccountStatus();
           }
         };
