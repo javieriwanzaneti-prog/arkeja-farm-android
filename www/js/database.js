@@ -245,7 +245,7 @@ async function inspectLegacyAccountMigration(uid){
       preferencesNeedMigration:legacyPreferenceKeys.some(key=>allowedLegacyPreferenceKeys.includes(key)),
       unsupportedLegacyPreferenceKeys,
       targetOwner,targetHasData,
-      canMigrate:(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
+      canMigrate:preferenceScanAvailable&&(!claimedBy||claimedBy===value)&&(!owner||owner===value)&&(!targetOwner||targetOwner===value)&&!targetHasData&&unsupportedLegacyPreferenceKeys.length===0
     };
   }finally{
     try{legacy.close();}catch(_){}
