@@ -278,9 +278,20 @@ const App = {
       // Migrasi LocalStorage lama hanya boleh berjalan pada mode lama.
       // Pada mode akun, sumber global tidak boleh otomatis disalin ke akun mana pun.
       let legacyMigrationBlocked=false;
+      let legacyMigrationWarning='';
       if(!accountMode){
-        const migrationResult=await migrateLegacyLocalStorage();
-        legacyMigrationBlocked=!!(migrationResult?.failed||migrationResult?.needsExplicitConversion);
+        try{
+          const migrationResult=await migrateLegacyLocalStorage();
+          legacyMigrationBlocked=!!(migrationResult?.failed||migrationResult?.needsExplicitConversion);
+          if(migrationResult?.failed)legacyMigrationWarning=migrationResult.error||'Konversi data lama gagal.';
+          else if(migrationResult?.needsExplicitConversion)legacyMigrationWarning='Data lama menunggu konversi eksplisit. Sumber tetap dipertahankan.';
+        }catch(migrationError){
+          // Data rusak/tidak didukung tidak boleh menghentikan akses ke database
+          // yang sudah ada, tetapi juga tidak boleh memicu seed data contoh.
+          legacyMigrationBlocked=true;
+          legacyMigrationWarning=String(migrationError?.message||migrationError);
+          console.error('Migrasi data lama ditahan:',migrationError);
+        }
       }
       // Jangan menyisipkan data contoh jika konversi data lama gagal/tertunda.
       // Data sumber tetap tersedia untuk konversi eksplisit atau percobaan ulang.
@@ -303,6 +314,7 @@ const App = {
       $$('#main-nav button').forEach(b=>b.onclick = ()=> Router.go(b.dataset.page));
       await this.updateHeader();
       await Router.go('home');
+      if(legacyMigrationBlocked)toast('Migrasi data lama ditahan: '+legacyMigrationWarning);
       if('serviceWorker' in navigator){
         try { await navigator.serviceWorker.register('sw.js'); } catch(e){ console.warn('SW:', e); }
       }
