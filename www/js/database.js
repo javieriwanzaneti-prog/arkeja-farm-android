@@ -547,13 +547,16 @@ async function acknowledgeSyncChanges(ids){
   return new Promise((resolve,reject)=>{
     const t=db.transaction(['sync_outbox'],'readwrite');
     const store=t.objectStore('sync_outbox');
-    let removed=0;
+    let removed=0,remaining=ids.length;
+    if(!remaining){resolve(0);return;}
     for(const id of ids){
       const request=store.get(id);
       request.onsuccess=()=>{
         const row=request.result;
         if(row&&row.uid===activeAccountUid){store.delete(id);removed++;}
+        remaining--;
       };
+      request.onerror=()=>{try{t.abort();}catch(_){}};
     }
     t.oncomplete=()=>resolve(removed);
     t.onerror=()=>reject(t.error||new Error('Gagal menyelesaikan antrean sinkronisasi.'));
@@ -566,18 +569,20 @@ async function markSyncChangeFailed(id,error){
   return new Promise((resolve,reject)=>{
     const t=db.transaction(['sync_outbox'],'readwrite');
     const store=t.objectStore('sync_outbox');
+    let updated=false;
     const request=store.get(id);
     request.onsuccess=()=>{
       const row=request.result;
-      if(!row||row.uid!==activeAccountUid){resolve(false);return;}
-      row.retryCount=(Number(row.retryCount)||0)+1;
-      row.lastError=String(error?.message||error||'Kesalahan sinkronisasi').slice(0,500);
-      row.updatedAt=new Date().toISOString();
-      row.status='pending';
-      store.put(row);
+      if(row&&row.uid===activeAccountUid){
+        row.retryCount=(Number(row.retryCount)||0)+1;
+        row.lastError=String(error?.message||error||'Kesalahan sinkronisasi').slice(0,500);
+        row.updatedAt=new Date().toISOString();
+        row.status='pending';
+        store.put(row);updated=true;
+      }
     };
     request.onerror=()=>{try{t.abort();}catch(_){}};
-    t.oncomplete=()=>resolve(true);
+    t.oncomplete=()=>resolve(updated);
     t.onerror=()=>reject(t.error||new Error('Gagal memperbarui antrean sinkronisasi.'));
     t.onabort=()=>reject(t.error||new Error('Pembaruan antrean sinkronisasi dibatalkan.'));
   });
@@ -588,7 +593,7 @@ async function getSyncOutboxStats(){
   return new Promise((resolve,reject)=>{
     const t=db.transaction(['sync_outbox'],'readonly');
     const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
-    request.onsuccess=>{
+    request.onsuccess=()=>{
       const rows=request.result||[];
       resolve({uid:activeAccountUid,total:rows.length,pending:rows.filter(x=>x.status==='pending').length});
     };
