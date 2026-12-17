@@ -225,7 +225,7 @@ async function inspectLegacyAccountMigration(uid){
         const key=localStorage.key(i);
         if(!key || !key.startsWith('af_pref_'))continue;
         const remainder=key.slice('af_pref_'.length);
-        if(!remainder || ['seeded_v1','migrated_legacy'].includes(remainder))continue;
+        if(!remainder || ['seeded_v1','migrated_legacy','legacyDemoSourceDigest'].includes(remainder))continue;
         // Preferensi akun menggunakan format af_pref_<encoded UID>_<nama>.
         // UID Firebase dapat memuat tanda '-'/'_', jadi jangan membatasi pola UID
         // hanya pada huruf dan angka.
