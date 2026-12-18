@@ -385,3 +385,30 @@ test('conflicted outbox records are excluded from automatic retry claims', () =>
   assert.match(claim,/x\.status==='pending'/);
   assert.doesNotMatch(claim,/x\.status==='conflict'/);
 });
+
+
+test('legacy migration backup snapshots the legacy DB, never the active UID database', () => {
+  const database=fs.readFileSync('www/js/database.js','utf8');
+  const start=database.indexOf('async function backupLegacyDatabaseAll()');
+  const end=database.indexOf('async function backupAll()',start);
+  assert.ok(start>=0&&end>start,'legacy backup helper exists');
+  const helper=database.slice(start,end);
+  assert.match(helper,/openNamedDatabase\(DB_NAME\)/);
+  assert.match(helper,/readAllStoresFromDB\(legacy\)/);
+  assert.doesNotMatch(helper,/openDB\(\)/);
+  assert.match(helper,/backupDigestInput\(payload\)/);
+  const settings=fs.readFileSync('www/js/settings.js','utf8');
+  assert.match(settings,/const backup=await backupLegacyDatabaseAll\(\)/);
+});
+
+test('restore rejects dangling relations before opening or mutating the active database', () => {
+  const database=fs.readFileSync('www/js/database.js','utf8');
+  const start=database.indexOf('async function restoreAll(payload)');
+  assert.ok(start>=0,'restoreAll exists');
+  const implementation=database.slice(start);
+  const audit=implementation.indexOf('auditBackupRelations(payload)');
+  const open=implementation.indexOf('const db = await openDB()');
+  const transaction=implementation.indexOf("db.transaction(names, 'readwrite')");
+  assert.ok(audit>=0&&open>audit&&transaction>audit,'relation audit must run before DB access and write transaction');
+  assert.match(implementation,/Restore ditolak: ditemukan .*relasi data tidak valid/);
+});
