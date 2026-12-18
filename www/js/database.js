@@ -1877,7 +1877,7 @@ async function convertLegacyDemoDataToDatabase(confirmation={}){
 
 async function clearAllData(){
   const db=await openDB();
-  const names=[...Object.keys(STORES),'sync_outbox','sync_sequence'];
+  const names=[...Object.keys(STORES),'sync_outbox','sync_sequence','sync_baseline'];
   const accountUid=activeAccountUid;
   await new Promise((resolve,reject)=>{
     let transaction;
