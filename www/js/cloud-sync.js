@@ -250,10 +250,15 @@
         if(removed!==1) throw new Error('Konfirmasi antrean lokal tidak cocok dengan lease aktif.');
         result.uploaded++;
       }catch(error){
-        await fail(change.id,error,leaseToken);
-        result.failed++;
-        if(String(error?.code||'').includes('CONFLICT')||String(error?.message||'').includes('SYNC_REVISION_CONFLICT'))
+        const isConflict=String(error?.code||'').includes('CONFLICT')||
+          String(error?.message||'').includes('SYNC_REVISION_CONFLICT');
+        if(isConflict&&typeof window.markSyncChangeConflict==='function'){
+          await window.markSyncChangeConflict(change.id,error,leaseToken,error?.remoteRevision??null);
           result.conflicts++;
+        }else{
+          await fail(change.id,error,leaseToken);
+          result.failed++;
+        }
       }
     }
     return result;
@@ -297,8 +302,53 @@
     return {uid,records,pages,snapshotComplete:true,mutated:false};
   }
 
+  let autoSyncTimer=null,autoSyncRunning=null,autoSyncStarted=false;
+  async function requestAutoSync(reason='manual'){
+    if(autoSyncRunning)return autoSyncRunning;
+    autoSyncRunning=(async()=>{
+      const uid=window.getActiveAccountUid?.()||null;
+      if(!uid)return {status:'unauthenticated',reason};
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)return {status:'offline',reason,uid};
+      if(!SECURITY_GATE_PASSED)return {status:'security_gate_closed',reason,uid};
+      try{
+        const result=await syncPendingChanges(50);
+        return {status:'completed',reason,...result};
+      }catch(error){
+        return {status:'error',reason,uid,error:String(error?.message||error)};
+      }
+    })();
+    try{return await autoSyncRunning;}finally{autoSyncRunning=null;}
+  }
+  function startAutoSync(){
+    if(autoSyncStarted)return;
+    autoSyncStarted=true;
+    const trigger=reason=>{
+      if(autoSyncTimer!==null)clearTimeout(autoSyncTimer);
+      autoSyncTimer=setTimeout(()=>{autoSyncTimer=null;requestAutoSync(reason);},1200);
+    };
+    if(typeof window.addEventListener==='function'){
+      window.addEventListener('online',()=>trigger('network-restored'));
+      window.addEventListener('arkeja:auth-state-changed',()=>trigger('auth-changed'));
+      window.addEventListener('focus',()=>trigger('app-focus'));
+    }
+    if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')trigger('app-visible');});
+    }
+    if(typeof setInterval==='function'){
+      setInterval(()=>{if(typeof document==='undefined'||document.visibilityState==='visible')trigger('periodic-recovery');},60000);
+    }
+    trigger('startup');
+  }
+  function stopAutoSync(){
+    if(autoSyncTimer!==null)clearTimeout(autoSyncTimer);
+    autoSyncTimer=null;autoSyncStarted=false;
+  }
+
   const CloudSync={
     get enabled(){return false;},
+    requestAutoSync,
+    startAutoSync,
+    stopAutoSync,
     validateChange,
     auditRelations,
     classifyConflict,
@@ -315,9 +365,11 @@
         authenticated:Boolean(uid),
         firestoreWritesEnabled:false,
         status:'adapter_implemented_security_gate_closed',
-        outbox:stats
+        outbox:stats,
+        automaticSync:'security_gate_closed'
       };
     }
   };
   window.ArkejaCloudSync=Object.freeze(CloudSync);
+  startAutoSync();
 })();

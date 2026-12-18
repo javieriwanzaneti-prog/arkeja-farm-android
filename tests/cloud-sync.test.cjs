@@ -356,3 +356,32 @@ test('cloud pagination reader returns a complete snapshot only after the final p
   assert.equal(result.records.length,2);
   assert.deepEqual(calls,[null,'cursor-1']);
 });
+
+test('auto sync scheduler is wired to startup, reconnect, auth, focus and visibility events', () => {
+  const source=fs.readFileSync('www/js/cloud-sync.js','utf8');
+  assert.match(source,/function startAutoSync\(\)/);
+  assert.match(source,/addEventListener\('online'/);
+  assert.match(source,/addEventListener\('arkeja:auth-state-changed'/);
+  assert.match(source,/visibilitychange/);
+  assert.match(source,/periodic-recovery/);
+  assert.match(source,/status:'security_gate_closed'/);
+});
+
+test('revision conflicts are quarantined instead of retried as network failures', () => {
+  const database=fs.readFileSync('www/js/database.js','utf8');
+  assert.match(database,/async function markSyncChangeConflict\(/);
+  assert.match(database,/row\.status='conflict'/);
+  assert.match(database,/async function listSyncConflicts\(/);
+  assert.match(database,/conflicts:rows\.filter\(x=>x\.status==='conflict'\)\.length/);
+  const cloud=fs.readFileSync('www/js/cloud-sync.js','utf8');
+  assert.match(cloud,/window\.markSyncChangeConflict\(change\.id,error,leaseToken/);
+});
+
+test('conflicted outbox records are excluded from automatic retry claims', () => {
+  const database=fs.readFileSync('www/js/database.js','utf8');
+  const start=database.indexOf('async function claimPendingSyncChanges');
+  const end=database.indexOf('async function acknowledgeSyncChanges',start);
+  const claim=database.slice(start,end);
+  assert.match(claim,/x\.status==='pending'/);
+  assert.doesNotMatch(claim,/x\.status==='conflict'/);
+});

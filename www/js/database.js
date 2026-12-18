@@ -652,7 +652,7 @@ async function markSyncChangeFailed(id,error,leaseToken){
   if(!activeAccountUid||!id||!leaseToken) return false;
   const db=await openDB();
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(['sync_outbox','sync_sequence'],'readwrite');
+    const t=db.transaction(['sync_outbox'],'readwrite');
     const store=t.objectStore('sync_outbox');
     let updated=false;
     const request=store.get(id);
@@ -674,6 +674,45 @@ async function markSyncChangeFailed(id,error,leaseToken){
     t.onabort=()=>reject(t.error||new Error('Pembaruan antrean sinkronisasi dibatalkan.'));
   });
 }
+// Konflik revisi bukan kegagalan jaringan: karantina permanen sampai resolusi
+// eksplisit agar retry otomatis tidak menimpa perubahan perangkat lain.
+async function markSyncChangeConflict(id,error,leaseToken,remoteRevision=null){
+  if(!activeAccountUid||!id||!leaseToken)return false;
+  const uid=activeAccountUid,db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readwrite'),store=t.objectStore('sync_outbox');
+    let updated=false;
+    const request=store.get(id);
+    request.onsuccess=()=>{
+      const row=request.result;
+      if(row&&row.uid===uid&&row.status==='processing'&&row.leaseToken===leaseToken){
+        row.status='conflict';row.lastError=String(error?.message||error||'Konflik revisi cloud').slice(0,500);
+        row.conflictAt=new Date().toISOString();row.remoteRevision=remoteRevision;
+        row.leaseToken=null;row.leaseUntil=null;row.updatedAt=new Date().toISOString();
+        store.put(row);updated=true;
+      }
+    };
+    request.onerror=()=>{try{t.abort();}catch(_){}};
+    t.oncomplete=()=>resolve(updated);
+    t.onerror=()=>reject(t.error||new Error('Gagal mengarantina konflik sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Karantina konflik sinkronisasi dibatalkan.'));
+  });
+}
+async function listSyncConflicts(limit=100){
+  if(!activeAccountUid)return [];
+  const uid=activeAccountUid,db=await openDB(),safeLimit=Math.max(1,Math.min(500,Number(limit)||100));
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_outbox'],'readonly');
+    const request=t.objectStore('sync_outbox').index('uid').getAll(uid);
+    request.onsuccess=()=>resolve((request.result||[])
+      .filter(row=>row.uid===uid&&row.status==='conflict')
+      .sort((a,b)=>String(a.conflictAt||'').localeCompare(String(b.conflictAt||'')))
+      .slice(0,safeLimit));
+    request.onerror=()=>reject(request.error||new Error('Gagal membaca konflik sinkronisasi.'));
+  });
+}
+window.markSyncChangeConflict=markSyncChangeConflict;
+window.listSyncConflicts=listSyncConflicts;
 function syncBaselineId(uid,storeName,recordId){
   return JSON.stringify([uid,storeName,String(recordId)]);
 }
@@ -748,7 +787,7 @@ async function getSyncOutboxStats(){
     const request=t.objectStore('sync_outbox').index('uid').getAll(activeAccountUid);
     request.onsuccess=()=>{
       const rows=request.result||[];
-      resolve({uid:activeAccountUid,total:rows.length,pending:rows.filter(x=>x.status==='pending').length});
+      resolve({uid:activeAccountUid,total:rows.length,pending:rows.filter(x=>x.status==='pending').length,processing:rows.filter(x=>x.status==='processing').length,conflicts:rows.filter(x=>x.status==='conflict').length});
     };
     request.onerror=()=>reject(request.error||new Error('Gagal membaca status antrean sinkronisasi.'));
   });
