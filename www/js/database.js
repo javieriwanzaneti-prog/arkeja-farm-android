@@ -1,6 +1,6 @@
 /* ============ ARKEJA FARM — IndexedDB Database ============ */
 const DB_NAME = 'arkeja_farm_db';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 // Database aktif berubah hanya setelah identitas Firebase diverifikasi.
 let activeDBName = DB_NAME;
 let activeAccountUid = null;
@@ -51,7 +51,9 @@ const INTERNAL_STORES = {
     ['uid','uid'], ['status','status'], ['createdAt','createdAt'], ['sequence','sequence'],
     ['store','store'], ['recordId','recordId']
   ] },
-  sync_sequence: { keyPath:'uid', indexes:[] }
+  sync_sequence: { keyPath:'uid', indexes:[] },
+  // Snapshot server terakhir yang telah dikonfirmasi; internal dan tidak masuk backup.
+  sync_baseline: { keyPath:'id', indexes:[['uid','uid'],['store','store'],['recordId','recordId']] }
 };
 function ensureInternalStores(db, transaction){
   for(const [name,cfg] of Object.entries(INTERNAL_STORES)){
@@ -633,6 +635,72 @@ async function markSyncChangeFailed(id,error,leaseToken){
     t.onabort=()=>reject(t.error||new Error('Pembaruan antrean sinkronisasi dibatalkan.'));
   });
 }
+function syncBaselineId(uid,storeName,recordId){
+  return JSON.stringify([uid,storeName,String(recordId)]);
+}
+
+/** Baseline hanya boleh ditulis setelah server mengonfirmasi versi remote. */
+async function putSyncBaseline(storeName,recordId,remoteRecord,remoteVersion=null,remoteUpdatedAt=null){
+  if(!activeAccountUid)throw new Error('Akun Firebase belum aktif.');
+  if(!syncEligibleStore(storeName))throw new Error('Store tidak diizinkan untuk baseline sinkronisasi.');
+  if(typeof recordId!=='string'||!recordId)throw new Error('ID record baseline tidak valid.');
+  if(remoteRecord!==null){
+    if(!remoteRecord||typeof remoteRecord!=='object'||Array.isArray(remoteRecord))
+      throw new Error('Snapshot baseline tidak valid.');
+    const keyPath=STORES[storeName].keyPath;
+    if(remoteRecord[keyPath]===undefined||String(remoteRecord[keyPath])!==recordId)
+      throw new Error('ID snapshot baseline tidak cocok.');
+  }
+  const uid=activeAccountUid,db=await openDB();
+  const row={id:syncBaselineId(uid,storeName,recordId),uid,store:storeName,recordId,
+    snapshot:remoteRecord===null?null:remoteRecord,remoteVersion:remoteVersion===undefined?null:remoteVersion,
+    remoteUpdatedAt:remoteUpdatedAt||null,confirmedAt:new Date().toISOString()};
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_baseline'],'readwrite');
+    t.objectStore('sync_baseline').put(row);
+    t.oncomplete=()=>resolve(row);
+    t.onerror=()=>reject(t.error||new Error('Gagal menyimpan baseline sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Penyimpanan baseline dibatalkan.'));
+  });
+}
+async function getSyncBaseline(storeName,recordId){
+  if(!activeAccountUid)return null;
+  if(!syncEligibleStore(storeName))throw new Error('Store tidak diizinkan untuk baseline sinkronisasi.');
+  const uid=activeAccountUid,db=await openDB(),id=syncBaselineId(uid,storeName,String(recordId));
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_baseline'],'readonly');
+    const request=t.objectStore('sync_baseline').get(id);
+    request.onsuccess=()=>{const row=request.result;resolve(row&&row.uid===uid?row:null);};
+    request.onerror=()=>reject(request.error||new Error('Gagal membaca baseline sinkronisasi.'));
+  });
+}
+async function deleteSyncBaseline(storeName,recordId){
+  if(!activeAccountUid)return false;
+  if(!syncEligibleStore(storeName))throw new Error('Store tidak diizinkan untuk baseline sinkronisasi.');
+  const uid=activeAccountUid,db=await openDB(),id=syncBaselineId(uid,storeName,String(recordId));
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_baseline'],'readwrite');
+    t.objectStore('sync_baseline').delete(id);
+    t.oncomplete=()=>resolve(true);
+    t.onerror=()=>reject(t.error||new Error('Gagal menghapus baseline sinkronisasi.'));
+    t.onabort=()=>reject(t.error||new Error('Penghapusan baseline dibatalkan.'));
+  });
+}
+async function listSyncBaselines(storeName=null,limit=500){
+  if(!activeAccountUid)return [];
+  if(storeName!==null&&!syncEligibleStore(storeName))throw new Error('Store tidak diizinkan untuk baseline sinkronisasi.');
+  const uid=activeAccountUid,db=await openDB(),safeLimit=Math.max(1,Math.min(2000,Number(limit)||500));
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['sync_baseline'],'readonly');
+    const request=t.objectStore('sync_baseline').index('uid').getAll(uid);
+    request.onsuccess=()=>resolve((request.result||[])
+      .filter(row=>row.uid===uid&&(!storeName||row.store===storeName))
+      .sort((a,b)=>String(a.store).localeCompare(String(b.store))||String(a.recordId).localeCompare(String(b.recordId)))
+      .slice(0,safeLimit));
+    request.onerror=()=>reject(request.error||new Error('Gagal membaca daftar baseline sinkronisasi.'));
+  });
+}
+
 async function getSyncOutboxStats(){
   if(!activeAccountUid) return {uid:null,pending:0,total:0};
   const db=await openDB();
@@ -2007,7 +2075,7 @@ async function restoreAll(payload){
     const currentOwner=await getDatabaseMeta(db,'account_owner_uid');
     if(currentOwner!==activeAccountUid)throw new Error('Restore ditolak: identitas pemilik database aktif tidak cocok.');
   }
-  const names = [...Object.keys(STORES),'sync_outbox','sync_sequence'];
+  const names = [...Object.keys(STORES),'sync_outbox','sync_sequence','sync_baseline'];
   await new Promise((resolve, reject) => {
     let transaction;
     try { transaction = db.transaction(names, 'readwrite'); }
