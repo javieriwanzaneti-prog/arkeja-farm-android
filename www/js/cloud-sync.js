@@ -35,10 +35,10 @@
 
   function documentId(store, recordId){
     // Base64 URL-safe deterministik; UID tidak pernah menjadi bagian ID dokumen.
-    const bytes=new TextEncoder().encode(String(store)+'\\u0000'+String(recordId));
+    const bytes=new TextEncoder().encode(String(store)+'\u0000'+String(recordId));
     let binary='';
     bytes.forEach(byte=>{binary+=String.fromCharCode(byte);});
-    return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+    return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }
 
   const CloudSync={
