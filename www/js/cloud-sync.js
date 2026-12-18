@@ -12,6 +12,12 @@
     'harvests','costs','revenues','inventory','inv_tx','nutrition_hist','mixed_recipes'
   ]);
   const MAX_RECORD_BYTES = 900 * 1024;
+  const RECORD_KEY_PATH = Object.freeze({
+    commodities:'id', varieties:'id', fertilizers:'id', pesticides:'id', zpts:'id',
+    lands:'id', seasons:'id', sops:'id', sop_items:'id', activities:'id',
+    monitorings:'id', pests:'id', incidences:'id', irrigations:'id', harvests:'id',
+    costs:'id', revenues:'id', inventory:'id', inv_tx:'id', nutrition_hist:'id', mixed_recipes:'id'
+  });
 
   function validateChange(change, expectedUid){
     if(!change || typeof change!=='object') throw new Error('Perubahan sinkronisasi tidak valid.');
@@ -24,6 +30,9 @@
     if(change.operation==='upsert'){
       if(!change.payload || typeof change.payload!=='object' || Array.isArray(change.payload))
         throw new Error('Payload record sinkronisasi tidak valid.');
+      const keyPath=RECORD_KEY_PATH[change.store];
+      if(!keyPath || change.payload[keyPath]===undefined || change.payload[keyPath]===null || String(change.payload[keyPath])!==change.recordId)
+        throw new Error('ID payload tidak cocok dengan ID record antrean.');
       const serialized=JSON.stringify(change.payload);
       if(new TextEncoder().encode(serialized).length>MAX_RECORD_BYTES)
         throw new Error('Record terlalu besar untuk dikirim sebagai satu dokumen cloud.');
