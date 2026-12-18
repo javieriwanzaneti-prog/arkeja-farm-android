@@ -45,8 +45,9 @@ jobs:
             echo "::error::Audit menemukan kerentanan moderate atau lebih tinggi. Lihat artifact npm-audit.json."
             exit "$audit_status"
           fi
-      - name: Pemeriksaan sintaks modul JavaScript
+      - name: Pemeriksaan sintaks modul JavaScript dan whitespace patch
         run: |
+          git diff --check HEAD^ HEAD
           node --check www/js/database.js
           node --check www/js/cloud-sync.js
           node --check www/js/google-auth-bridge-entry.js
