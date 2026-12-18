@@ -323,7 +323,8 @@
     if(autoSyncStarted)return;
     autoSyncStarted=true;
     const trigger=reason=>{
-      if(autoSyncTimer!==null)clearTimeout(autoSyncTimer);
+      if(autoSyncTimer!==null&&typeof clearTimeout==='function')clearTimeout(autoSyncTimer);
+      if(typeof setTimeout!=='function'){autoSyncTimer=null;requestAutoSync(reason);return;}
       autoSyncTimer=setTimeout(()=>{autoSyncTimer=null;requestAutoSync(reason);},1200);
     };
     if(typeof window.addEventListener==='function'){
