@@ -67,6 +67,36 @@ test('document IDs are deterministic and URL-safe', () => {
   assert.match(id, /^[A-Za-z0-9_-]+$/);
 });
 
+test('audits a consistent multi-store dataset', () => {
+  const result = sync.auditRelations({
+    lands: [{ id: 'land-1' }],
+    commodities: [{ id: 'crop-1' }],
+    seasons: [{ id: 'season-1', landId: 'land-1', commodityId: 'crop-1' }],
+    activities: [{ id: 'activity-1', seasonId: 'season-1' }]
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.count, 0);
+});
+
+test('reports orphaned references without modifying the dataset', () => {
+  const data = {
+    lands: [{ id: 'land-1' }],
+    seasons: [{ id: 'season-1', landId: 'missing-land' }],
+    activities: [{ id: 'activity-1', seasonId: 'missing-season' }]
+  };
+  const before = JSON.stringify(data);
+  const result = sync.auditRelations(data);
+  assert.equal(result.valid, false);
+  assert.equal(result.count, 2);
+  assert.equal(JSON.stringify(data), before);
+});
+
+test('rejects duplicate IDs in a cloud dataset', () => {
+  assert.throws(() => sync.auditRelations({
+    lands: [{ id: 'land-1' }, { id: 'land-1' }]
+  }), /ID ganda/);
+});
+
 test('cloud writes remain disabled', async () => {
   assert.equal(sync.enabled, false);
   const status = await sync.inspect();
