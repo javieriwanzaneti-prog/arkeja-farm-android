@@ -240,3 +240,20 @@ test('remote tombstones are not mistaken for missing cloud records', () => {
   });
   assert.equal(result.actions.find(x => x.store === 'lands' && x.recordId === 'deleted').action, 'manual_resolution');
 });
+
+
+test('database exposes an atomic, UID-guarded cloud apply path without outbox writes', () => {
+  const database = fs.readFileSync('www/js/database.js', 'utf8');
+  assert.match(database, /async function applyCloudRecordsSafely\(input=\{\}\)/);
+  assert.match(database, /Penerapan cloud ditolak: UID tidak cocok/);
+  assert.match(database, /db\.transaction\(names,'readwrite'\)/);
+  assert.match(database, /Konflik data:/);
+  assert.match(database, /auditBackupRelations\(\{data:merged\}\)/);
+  assert.match(database, /baselineStore\.put\(/);
+  assert.match(database, /window\.applyCloudRecordsSafely=applyCloudRecordsSafely/);
+  const start = database.indexOf('async function applyCloudRecordsSafely');
+  const end = database.indexOf('async function put(store, obj, options={})', start);
+  const implementation = database.slice(start, end);
+  assert.doesNotMatch(implementation, /enqueueSyncChangeInTransaction/);
+  assert.match(implementation, /if\(existing\)/);
+});
