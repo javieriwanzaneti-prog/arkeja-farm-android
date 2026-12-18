@@ -108,6 +108,24 @@
     return {valid:issues.length===0,count:issues.length,issues};
   }
 
+  async function compareWithBaseline(store,recordId,localRecord,remoteRecord){
+    if(!BUSINESS_STORES.has(store))throw new Error('Store tidak diizinkan untuk perbandingan baseline.');
+    if(typeof window.getSyncBaseline!=='function')
+      throw new Error('Penyimpanan baseline sinkronisasi belum tersedia.');
+    const baseline=await window.getSyncBaseline(store,String(recordId));
+    if(!baseline)return {state:'baseline_missing',action:'full_reconciliation_required',baseline:null};
+    if(baseline.uid!==window.getActiveAccountUid?.())
+      throw new Error('Baseline ditolak: UID tidak cocok dengan akun aktif.');
+    return {
+      ...classifyConflict(baseline.snapshot,localRecord,remoteRecord),
+      baseline: {
+        remoteVersion:baseline.remoteVersion,
+        remoteUpdatedAt:baseline.remoteUpdatedAt,
+        confirmedAt:baseline.confirmedAt
+      }
+    };
+  }
+
   function documentId(store, recordId){
     // Base64 URL-safe deterministik; UID tidak pernah menjadi bagian ID dokumen.
     const bytes=new TextEncoder().encode(String(store)+'\u0000'+String(recordId));
@@ -121,6 +139,7 @@
     validateChange,
     auditRelations,
     classifyConflict,
+    compareWithBaseline,
     documentId,
     async inspect(){
       const uid=window.getActiveAccountUid?.()||null;
