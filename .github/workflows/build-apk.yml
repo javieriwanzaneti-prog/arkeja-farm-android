@@ -55,6 +55,7 @@ jobs:
           node --check www/js/app.js
 
       - name: Uji validasi batas sinkronisasi cloud (Firestore tetap nonaktif)
+        # Assertion source-code harus mengikuti implementasi applyCloudRecordsSafely yang aktif.
         run: npm run test:cloud-sync
 
       - name: Build web bridge
