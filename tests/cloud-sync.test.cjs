@@ -273,3 +273,55 @@ test('fresh account readiness is granted only for an empty, unclaimed legacy sou
   assert.match(database, /reason:'no_legacy_data_required'/);
   assert.match(database, /await markFreshAccountDatabaseReady\(activeAccountUid\)/);
 });
+
+
+async function executeFreshReadiness(preview){
+  const writes=[];
+  const db={transaction(names,mode){
+    assert.deepEqual(Array.from(names),['meta']);
+    assert.equal(mode,'readwrite');
+    const tx={objectStore(name){
+      assert.equal(name,'meta');
+      return {put(value){writes.push(value);}};
+    }};
+    setImmediate(()=>tx.oncomplete?.());
+    return tx;
+  }};
+  const source=fs.readFileSync('www/js/database.js','utf8');
+  const start=source.indexOf('async function markFreshAccountDatabaseReady(uid)');
+  const end=source.indexOf('/**',start);
+  assert.ok(start>=0&&end>start,'fresh readiness function exists');
+  const sandbox={
+    activeAccountUid:'uid-fresh',
+    isAccountDatabaseReady:async()=>false,
+    inspectLegacyAccountMigration:async()=>preview,
+    openDB:async()=>db,
+    Date
+  };
+  vm.runInNewContext(source.slice(start,end)+';this.run=markFreshAccountDatabaseReady;',sandbox);
+  const result=await sandbox.run('uid-fresh');
+  return {result,writes};
+}
+
+test('fresh account readiness writes verified metadata only for a truly empty legacy source', async () => {
+  const preview={
+    canMigrate:true,sourceOwner:null,claimedBy:null,totalRows:0,
+    legacyPreferenceKeys:[],hasLegacyDemoData:false,unsupportedLegacyPreferenceKeys:[],
+    targetOwner:'uid-fresh',targetHasData:false
+  };
+  const {result,writes}=await executeFreshReadiness(preview);
+  assert.equal(result,true);
+  assert.equal(writes.find(x=>x.key==='account_legacy_migration_verified')?.value,true);
+  assert.equal(writes.find(x=>x.key==='legacy_migration_status')?.value?.reason,'no_legacy_data_required');
+});
+
+test('fresh account readiness refuses to bypass existing legacy data', async () => {
+  const preview={
+    canMigrate:true,sourceOwner:null,claimedBy:null,totalRows:2,
+    legacyPreferenceKeys:[],hasLegacyDemoData:false,unsupportedLegacyPreferenceKeys:[],
+    targetOwner:'uid-fresh',targetHasData:false
+  };
+  const {result,writes}=await executeFreshReadiness(preview);
+  assert.equal(result,false);
+  assert.equal(writes.length,0);
+});
