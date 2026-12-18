@@ -45,6 +45,9 @@ jobs:
             echo "::error::Audit menemukan kerentanan moderate atau lebih tinggi. Lihat artifact npm-audit.json."
             exit "$audit_status"
           fi
+      - name: Uji validasi batas sinkronisasi cloud (Firestore tetap nonaktif)
+        run: npm run test:cloud-sync
+
       - name: Build web bridge
         run: npm run build:web
       - name: Upload dependency audit and generated lockfile
