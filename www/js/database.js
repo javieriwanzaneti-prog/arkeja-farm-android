@@ -255,11 +255,50 @@ async function openDBForAccount(uid){
       t.objectStore('meta').put({key:'account_isolation_version',value:1});
       await new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Gagal mengunci database akun.'));});
     }
+    // Akun Google baru tanpa data lama perlu status kesiapan eksplisit.
+    // Hanya tandai siap bila sumber legacy benar-benar kosong, pemindaian lengkap,
+    // target UID baru kosong, dan tidak ada klaim/kepemilikan legacy milik akun lain.
+    try{
+      await markFreshAccountDatabaseReady(activeAccountUid);
+    }catch(readinessError){
+      console.warn('Verifikasi akun baru ditunda; sinkronisasi cloud tetap terkunci:',readinessError);
+    }
     return {uid:activeAccountUid,databaseName:targetName};
   }catch(error){
     closeActiveDatabase();activeDBName=DB_NAME;activeAccountUid=null;throw error;
   }
 }
+/**
+ * Menandai database akun baru siap hanya jika tidak ada data legacy yang perlu
+ * dimigrasikan. Database legacy yang berisi data/preferensi/claim tidak pernah
+ * dilewati otomatis; jalur tersebut tetap memerlukan migrasi eksplisit.
+ */
+async function markFreshAccountDatabaseReady(uid){
+  const value=String(uid||'').trim();
+  if(!value || value!==activeAccountUid) return false;
+  if(await isAccountDatabaseReady(value)) return true;
+  const preview=await inspectLegacyAccountMigration(value);
+  if(!preview.canMigrate || preview.sourceOwner || preview.claimedBy ||
+     preview.totalRows!==0 || preview.legacyPreferenceKeys.length!==0 ||
+     preview.hasLegacyDemoData || preview.unsupportedLegacyPreferenceKeys.length!==0 ||
+     preview.targetOwner!==value || preview.targetHasData) return false;
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(['meta'],'readwrite');
+    const meta=t.objectStore('meta');
+    meta.put({key:'account_legacy_migration_verified',value:true});
+    meta.put({key:'legacy_migration_status',value:{
+      stage:'completed',
+      reason:'no_legacy_data_required',
+      updatedAt:new Date().toISOString(),
+      sourcePreserved:true
+    }});
+    t.oncomplete=()=>resolve(true);
+    t.onerror=()=>reject(t.error||new Error('Gagal menyimpan status kesiapan akun baru.'));
+    t.onabort=()=>reject(t.error||new Error('Penyimpanan status kesiapan akun baru dibatalkan.'));
+  });
+}
+
 /**
  * Ringkasan migrasi sebelum meminta persetujuan pengguna.
  * Hanya metadata/jumlah yang dikembalikan; nilai preferensi tidak diekspos.
