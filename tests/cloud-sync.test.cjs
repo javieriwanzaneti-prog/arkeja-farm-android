@@ -155,6 +155,24 @@ test('requires full reconciliation when no baseline exists', async () => {
   assert.equal(result.action, 'full_reconciliation_required');
 });
 
+test('rejects a persisted baseline owned by another UID', async () => {
+  context.window.getSyncBaseline = async () => ({
+    uid: 'uid-other', snapshot: { id: 'land-1' }, remoteVersion: 'v1'
+  });
+  await assert.rejects(
+    sync.compareWithBaseline('lands', 'land-1', { id: 'land-1' }, { id: 'land-1' }),
+    /UID tidak cocok/
+  );
+});
+
+test('database schema contains internal baseline store and preserves v5 backups', () => {
+  const database = fs.readFileSync('www/js/database.js', 'utf8');
+  assert.match(database, /const DB_VERSION = 6;/);
+  assert.match(database, /sync_baseline:\s*\{\s*keyPath:'id'/);
+  assert.match(database, /supportedBackupSchemaVersions = \[3, 4, 5, DB_VERSION\]/);
+  assert.match(database, /'sync_outbox','sync_sequence','sync_baseline'/);
+});
+
 test('cloud writes remain disabled', async () => {
   assert.equal(sync.enabled, false);
   const status = await sync.inspect();
