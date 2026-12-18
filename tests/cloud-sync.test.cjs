@@ -22,6 +22,13 @@ test('validates an upsert for the active UID', () => {
   }, 'uid-test'), true);
 });
 
+test('rejects a payload whose primary key differs from the outbox record ID', () => {
+  assert.throws(() => sync.validateChange({
+    uid: 'uid-test', store: 'lands', recordId: 'land-1',
+    operation: 'upsert', payload: { id: 'land-2', name: 'Lahan A' }
+  }, 'uid-test'), /ID payload tidak cocok/);
+});
+
 test('rejects a change belonging to another UID', () => {
   assert.throws(() => sync.validateChange({
     uid: 'uid-other', store: 'lands', recordId: 'land-1',
