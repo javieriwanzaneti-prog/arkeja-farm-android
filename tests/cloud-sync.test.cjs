@@ -97,6 +97,45 @@ test('rejects duplicate IDs in a cloud dataset', () => {
   }), /ID ganda/);
 });
 
+test('three-way classifier identifies unchanged records', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, { id: 'x', name: 'A' }, { id: 'x', name: 'A' }
+  ), { state: 'in_sync', action: 'no_op' });
+});
+
+test('three-way classifier accepts a remote-only change', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, { id: 'x', name: 'A' }, { id: 'x', name: 'B' }
+  ), { state: 'remote_only', action: 'apply_remote' });
+});
+
+test('three-way classifier accepts a local-only change', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, { id: 'x', name: 'B' }, { id: 'x', name: 'A' }
+  ), { state: 'local_only', action: 'upload_local' });
+});
+
+test('three-way classifier never overwrites concurrent edits', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, { id: 'x', name: 'Local' }, { id: 'x', name: 'Cloud' }
+  ), { state: 'concurrent_conflict', action: 'manual_resolution' });
+});
+
+test('three-way classifier detects delete-versus-edit conflicts', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, null, { id: 'x', name: 'Edited in cloud' }
+  ), { state: 'concurrent_conflict', action: 'manual_resolution' });
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', name: 'A' }, null, null
+  ), { state: 'in_sync', action: 'no_op' });
+});
+
+test('three-way comparison ignores object property order', () => {
+  assert.deepEqual(sync.classifyConflict(
+    { id: 'x', a: 1, b: 2 }, { b: 2, id: 'x', a: 1 }, { a: 1, b: 2, id: 'x' }
+  ), { state: 'in_sync', action: 'no_op' });
+});
+
 test('cloud writes remain disabled', async () => {
   assert.equal(sync.enabled, false);
   const status = await sync.inspect();
