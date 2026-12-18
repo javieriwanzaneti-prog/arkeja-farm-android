@@ -1,6 +1,7 @@
 package id.arkeja.farm.plugins;
 
 import android.os.CancellationSignal;
+import android.util.Base64;
 
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
@@ -24,6 +25,23 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.UUID;
 
 import java.util.concurrent.Executor;
 
@@ -156,4 +174,193 @@ public class ArkejaGoogleAuthPlugin extends Plugin {
             }
         );
     }
+
+    // Firestore bridge: UID selalu diambil dari FirebaseAuth, tidak pernah dari JavaScript.
+    private static final String[] SYNC_STORES = {
+        "commodities","varieties","fertilizers","pesticides","zpts","lands","seasons",
+        "sops","sop_items","activities","monitorings","pests","incidences","irrigations",
+        "harvests","costs","revenues","inventory","inv_tx","nutrition_hist","mixed_recipes"
+    };
+
+    private String requireAuthenticatedUid(PluginCall call) {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user == null || user.getUid() == null || user.getUid().trim().isEmpty()) {
+            call.reject("Sinkronisasi memerlukan sesi Google yang aktif.", "AUTH_REQUIRED");
+            return null;
+        }
+        return user.getUid();
+    }
+
+    private boolean isSyncStore(String store) {
+        if (store == null) return false;
+        for (String allowed : SYNC_STORES) if (allowed.equals(store)) return true;
+        return false;
+    }
+
+    private String syncDocumentId(String store, String recordId) {
+        byte[] raw = (store + String.valueOf((char) 0) + recordId).getBytes(StandardCharsets.UTF_8);
+        return Base64.encodeToString(raw, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    private String deviceId() {
+        android.content.SharedPreferences prefs =
+            getContext().getSharedPreferences("arkeja_cloud_sync", android.content.Context.MODE_PRIVATE);
+        String value = prefs.getString("device_id", null);
+        if (value == null || value.trim().isEmpty()) {
+            value = UUID.randomUUID().toString();
+            prefs.edit().putString("device_id", value).apply();
+        }
+        return value;
+    }
+
+    @PluginMethod
+    public void getSyncIdentity(PluginCall call) {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user == null) {
+            call.reject("Sinkronisasi memerlukan sesi Google yang aktif.", "AUTH_REQUIRED");
+            return;
+        }
+        JSObject result = new JSObject();
+        result.put("uid", user.getUid());
+        result.put("deviceId", deviceId());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void putSyncRecord(PluginCall call) {
+        final String uid = requireAuthenticatedUid(call);
+        if (uid == null) return;
+        final String store = call.getString("store");
+        final String recordId = call.getString("recordId");
+        final String operationId = call.getString("operationId");
+        final String operation = call.getString("operation");
+        final long expectedRevision = call.getData().optLong("expectedRevision", -1L);
+        final JSONObject payload = call.getData().optJSONObject("payload");
+        if (!isSyncStore(store) || recordId == null || recordId.trim().isEmpty()
+            || recordId.length() > 512 || operationId == null || operationId.trim().isEmpty()
+            || operationId.length() > 160 || expectedRevision < 0
+            || !("upsert".equals(operation) || "delete".equals(operation))
+            || ("upsert".equals(operation) && payload == null)
+            || ("delete".equals(operation) && call.getData().has("payload")
+                && !call.getData().isNull("payload"))) {
+            call.reject("Envelope sinkronisasi tidak valid.", "INVALID_SYNC_ENVELOPE");
+            return;
+        }
+        if ("upsert".equals(operation)) {
+            String payloadId = payload.optString("id", "");
+            if (!recordId.equals(payloadId)) {
+                call.reject("ID payload tidak cocok dengan ID record.", "INVALID_RECORD_ID");
+                return;
+            }
+            if (payload.toString().getBytes(StandardCharsets.UTF_8).length > 900 * 1024) {
+                call.reject("Record melebihi batas ukuran dokumen cloud.", "RECORD_TOO_LARGE");
+                return;
+            }
+        }
+        final String documentId = syncDocumentId(store, recordId);
+        final com.google.firebase.firestore.DocumentReference reference =
+            FirebaseFirestore.getInstance().collection("users").document(uid)
+                .collection("records").document(documentId);
+        final String device = deviceId();
+        FirebaseFirestore.getInstance().runTransaction(transaction -> {
+            DocumentSnapshot current = transaction.get(reference);
+            if (current.exists() && operationId.equals(current.getString("lastOperationId"))) {
+                return current.getLong("revision") == null ? 0L : current.getLong("revision"); // Retry jaringan: idempotent.
+            }
+            long currentRevision = current.exists() ? current.getLong("revision") == null
+                ? 0L : current.getLong("revision") : 0L;
+            if (currentRevision != expectedRevision) {
+                throw new IllegalStateException("SYNC_REVISION_CONFLICT: revisi cloud berubah.");
+            }
+            Map<String, Object> data = new HashMap<>();
+            data.put("schemaVersion", 1);
+            data.put("store", store);
+            data.put("recordId", recordId);
+            data.put("operation", operation);
+            data.put("payload", "upsert".equals(operation) ? payload : null);
+            data.put("revision", currentRevision + 1L);
+            data.put("updatedAt", FieldValue.serverTimestamp());
+            data.put("updatedByDevice", device);
+            data.put("deletedAt", "delete".equals(operation) ? FieldValue.serverTimestamp() : null);
+            data.put("lastOperationId", operationId);
+            transaction.set(reference, data);
+            return currentRevision + 1L;
+        }).addOnSuccessListener(revision -> {
+            JSObject result = new JSObject();
+            result.put("uid", uid);
+            result.put("store", store);
+            result.put("recordId", recordId);
+            result.put("operationId", operationId);
+            result.put("revision", revision);
+            result.put("acknowledged", true);
+            call.resolve(result);
+        }).addOnFailureListener(error -> {
+            String message = error.getMessage() == null ? "Firestore write gagal." : error.getMessage();
+            call.reject(message, message.contains("SYNC_REVISION_CONFLICT")
+                ? "SYNC_CONFLICT" : "FIRESTORE_WRITE_FAILED");
+        });
+    }
+
+    @PluginMethod
+    public void listSyncRecords(PluginCall call) {
+        final String uid = requireAuthenticatedUid(call);
+        if (uid == null) return;
+        final int limit = Math.max(1, Math.min(200, call.getInt("limit", 100)));
+        final String pageToken = call.getString("pageToken");
+        final com.google.firebase.firestore.CollectionReference collection =
+            FirebaseFirestore.getInstance().collection("users").document(uid).collection("records");
+        final Query base = collection.orderBy(FieldPath.documentId()).limit(limit);
+        if (pageToken == null || pageToken.trim().isEmpty()) {
+            executeSyncPage(call, uid, base);
+            return;
+        }
+        collection.document(pageToken).get().addOnSuccessListener(cursor -> {
+            if (!cursor.exists()) {
+                call.reject("Cursor halaman sinkronisasi tidak ditemukan.", "INVALID_PAGE_TOKEN");
+                return;
+            }
+            executeSyncPage(call, uid, base.startAfter(cursor));
+        }).addOnFailureListener(error ->
+            call.reject("Gagal membaca cursor sinkronisasi.", "FIRESTORE_READ_FAILED"));
+    }
+
+    private void executeSyncPage(PluginCall call, String uid, Query query) {
+        query.get().addOnSuccessListener(snapshot -> {
+            JSONArray records = new JSONArray();
+            String nextToken = null;
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Map<String, Object> data = document.getData();
+                if (data == null) continue;
+                JSObject item = new JSObject();
+                item.put("documentId", document.getId());
+                item.put("store", data.get("store"));
+                item.put("recordId", data.get("recordId"));
+                item.put("operation", data.get("operation"));
+                item.put("payload", data.get("payload") == null ? JSONObject.NULL : new JSONObject((Map<?, ?>) data.get("payload")));
+                item.put("revision", data.get("revision"));
+                item.put("lastOperationId", data.get("lastOperationId"));
+                item.put("updatedByDevice", data.get("updatedByDevice"));
+                com.google.firebase.Timestamp updated = document.getTimestamp("updatedAt");
+                com.google.firebase.Timestamp deleted = document.getTimestamp("deletedAt");
+                item.put("updatedAt", updated == null ? JSONObject.NULL : isoTimestamp(updated.toDate()));
+                item.put("deletedAt", deleted == null ? JSONObject.NULL : isoTimestamp(deleted.toDate()));
+                records.put(item);
+                nextToken = document.getId();
+            }
+            JSObject result = new JSObject();
+            result.put("uid", uid);
+            result.put("records", records);
+            result.put("nextPageToken", snapshot.size() == 0 ? JSONObject.NULL : nextToken);
+            result.put("hasMore", snapshot.size() == Math.max(1, Math.min(200, call.getInt("limit", 100))));
+            call.resolve(result);
+        }).addOnFailureListener(error ->
+            call.reject("Gagal membaca data cloud.", "FIRESTORE_READ_FAILED"));
+    }
+
+    private String isoTimestamp(Date date) {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(date);
+    }
+
 }

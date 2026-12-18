@@ -208,6 +208,95 @@
     return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }
 
+
+  // Gerbang ini sengaja tetap tertutup sampai uji Firebase Emulator dan
+  // integrasi multi-akun diselesaikan. Jangan ubah menjadi true pada build produksi.
+  const SECURITY_GATE_PASSED = false;
+
+  async function syncPendingChanges(limit=50){
+    if(!SECURITY_GATE_PASSED) throw new Error('Sinkronisasi cloud masih dikunci: pengujian Security Rules dan multi-akun belum lulus.');
+    const bridge=window.ArkejaGoogleAuthBridge;
+    if(!bridge?.getSyncIdentity||!bridge?.putSyncRecord)
+      throw new Error('Native Firestore adapter belum tersedia pada perangkat ini.');
+    const identity=await bridge.getSyncIdentity();
+    const uid=window.getActiveAccountUid?.();
+    if(!identity?.uid||identity.uid!==uid)
+      throw new Error('Sinkronisasi ditolak: UID native dan database lokal tidak cocok.');
+    const claim=window.claimPendingSyncChanges;
+    const ack=window.acknowledgeSyncChanges;
+    const fail=window.markSyncChangeFailed;
+    if(typeof claim!=='function'||typeof ack!=='function'||typeof fail!=='function')
+      throw new Error('Antrean sinkronisasi lokal belum siap.');
+    const changes=await claim(Math.max(1,Math.min(100,Number(limit)||50)));
+    const result={uid,claimed:changes.length,uploaded:0,failed:0,conflicts:0};
+    for(const change of changes){
+      const leaseToken=change.leaseToken;
+      try{
+        validateChange(change,uid);
+        const baseline=await window.getSyncBaseline(change.store,change.recordId);
+        const expectedRevision=baseline?Number(baseline.remoteVersion):0;
+        if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)
+          throw new Error('Revisi baseline cloud tidak valid; diperlukan rekonsiliasi manual.');
+        const remote=await bridge.putSyncRecord({
+          store:change.store,recordId:change.recordId,operationId:change.id,
+          operation:change.operation,payload:change.operation==='upsert'?change.payload:null,
+          expectedRevision
+        });
+        if(remote?.uid!==uid||remote?.acknowledged!==true||remote?.revision!==expectedRevision+1)
+          throw new Error('Konfirmasi Firestore tidak valid; antrean lokal dipertahankan.');
+        await window.putSyncBaseline(change.store,change.recordId,
+          change.operation==='upsert'?change.payload:null,remote.revision,remote.updatedAt||null);
+        const removed=await ack([change.id],leaseToken);
+        if(removed!==1) throw new Error('Konfirmasi antrean lokal tidak cocok dengan lease aktif.');
+        result.uploaded++;
+      }catch(error){
+        await fail(change.id,error,leaseToken);
+        result.failed++;
+        if(String(error?.code||'').includes('CONFLICT')||String(error?.message||'').includes('SYNC_REVISION_CONFLICT'))
+          result.conflicts++;
+      }
+    }
+    return result;
+  }
+
+  async function readAllPages(pageSize=100){
+    const bridge=window.ArkejaGoogleAuthBridge;
+    if(!bridge?.getSyncIdentity||!bridge?.listSyncRecords)
+      throw new Error('Native Firestore adapter belum tersedia pada perangkat ini.');
+    const identity=await bridge.getSyncIdentity();
+    const uid=window.getActiveAccountUid?.();
+    if(!identity?.uid||identity.uid!==uid)
+      throw new Error('Pembacaan cloud ditolak: UID native dan database lokal tidak cocok.');
+    const limit=Math.max(1,Math.min(200,Number(pageSize)||100));
+    const records=[],seenTokens=new Set();
+    let pageToken=null,pages=0,complete=false;
+    do{
+      if(++pages>10000) throw new Error('Pembacaan cloud dihentikan: batas halaman terlampaui.');
+      const page=await bridge.listSyncRecords({limit,pageToken});
+      if(page?.uid!==uid||!Array.isArray(page.records))
+        throw new Error('Respons halaman cloud tidak valid atau UID tidak cocok.');
+      for(const item of page.records){
+        if(!BUSINESS_STORES.has(item.store)||typeof item.recordId!=='string'||!item.recordId||
+          !['upsert','delete'].includes(item.operation)||!Number.isSafeInteger(Number(item.revision)))
+          throw new Error('Dokumen cloud tidak memenuhi kontrak sinkronisasi.');
+        if(item.operation==='upsert'&&(!item.payload||typeof item.payload!=='object'||Array.isArray(item.payload)))
+          throw new Error('Payload dokumen cloud tidak valid.');
+        if(item.operation==='delete'&&item.payload!==null)
+          throw new Error('Tombstone cloud tidak valid.');
+        records.push(item);
+      }
+      if(page.hasMore){
+        const next=page.nextPageToken;
+        if(typeof next!=='string'||!next||seenTokens.has(next))
+          throw new Error('Cursor halaman cloud hilang atau berulang.');
+        seenTokens.add(next);pageToken=next;
+      }else{
+        complete=true;
+      }
+    }while(!complete);
+    return {uid,records,pages,snapshotComplete:true,mutated:false};
+  }
+
   const CloudSync={
     get enabled(){return false;},
     validateChange,
@@ -216,6 +305,8 @@
     compareWithBaseline,
     planInitialReconciliation,
     documentId,
+    syncPendingChanges,
+    readAllPages,
     async inspect(){
       const uid=window.getActiveAccountUid?.()||null;
       const stats=await window.getSyncOutboxStats?.()||{uid:null,pending:0,total:0};
@@ -223,7 +314,7 @@
         uid,
         authenticated:Boolean(uid),
         firestoreWritesEnabled:false,
-        status:'adapter_and_security_tests_pending',
+        status:'adapter_implemented_security_gate_closed',
         outbox:stats
       };
     }

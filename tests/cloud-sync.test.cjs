@@ -325,3 +325,35 @@ test('fresh account readiness refuses to bypass existing legacy data', async () 
   assert.equal(result,false);
   assert.equal(writes.length,0);
 });
+
+
+test('cloud outbox uploader is explicitly gated until emulator and multi-account security tests pass', async () => {
+  await assert.rejects(sync.syncPendingChanges(), /Security Rules dan multi-akun belum lulus/);
+});
+
+test('cloud pagination reader rejects UID mismatch and incomplete cursor sequences', async () => {
+  context.window.ArkejaGoogleAuthBridge = {
+    getSyncIdentity: async () => ({ uid: 'uid-test' }),
+    listSyncRecords: async () => ({ uid: 'uid-other', records: [], hasMore: false })
+  };
+  await assert.rejects(sync.readAllPages(), /UID native dan database lokal tidak cocok/);
+});
+
+test('cloud pagination reader returns a complete snapshot only after the final page', async () => {
+  const calls=[];
+  context.window.ArkejaGoogleAuthBridge = {
+    getSyncIdentity: async () => ({ uid: 'uid-test' }),
+    listSyncRecords: async ({pageToken}) => {
+      calls.push(pageToken);
+      return pageToken
+        ? {uid:'uid-test',records:[{store:'lands',recordId:'b',operation:'delete',payload:null,revision:2}],hasMore:false}
+        : {uid:'uid-test',records:[{store:'lands',recordId:'a',operation:'upsert',payload:{id:'a'},revision:1}],hasMore:true,nextPageToken:'cursor-1'};
+    }
+  };
+  const result=await sync.readAllPages(1);
+  assert.equal(result.snapshotComplete,true);
+  assert.equal(result.mutated,false);
+  assert.equal(result.pages,2);
+  assert.equal(result.records.length,2);
+  assert.deepEqual(calls,[null,'cursor-1']);
+});

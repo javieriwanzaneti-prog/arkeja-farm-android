@@ -28,6 +28,18 @@ window.ArkejaGoogleAuthBridge = {
     if (!user) throw new Error('Firebase tidak mengembalikan sesi pengguna yang valid.');
     return user;
   },
+  async getSyncIdentity() {
+    if (!Capacitor.isNativePlatform()) throw new Error('Sinkronisasi cloud hanya tersedia pada Android.');
+    return NativeGoogleAuth.getSyncIdentity();
+  },
+  async putSyncRecord(change) {
+    if (!Capacitor.isNativePlatform()) throw new Error('Sinkronisasi cloud hanya tersedia pada Android.');
+    return NativeGoogleAuth.putSyncRecord(change);
+  },
+  async listSyncRecords(options = {}) {
+    if (!Capacitor.isNativePlatform()) throw new Error('Sinkronisasi cloud hanya tersedia pada Android.');
+    return NativeGoogleAuth.listSyncRecords(options);
+  },
   async signOut() {
     if (!Capacitor.isNativePlatform()) return;
     await NativeGoogleAuth.signOut();
