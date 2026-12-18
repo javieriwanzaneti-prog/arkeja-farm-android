@@ -42,6 +42,55 @@
     return true;
   }
 
+  const RELATIONS = Object.freeze([
+    ['seasons','landId','lands'],['seasons','commodityId','commodities'],
+    ['seasons','varietyId','varieties'],['seasons','sopId','sops'],
+    ['varieties','commodityId','commodities'],
+    ['sops','commodityId','commodities'],['sops','varietyId','varieties'],
+    ['sop_items','sopId','sops'],
+    ['activities','seasonId','seasons'],['monitorings','seasonId','seasons'],
+    ['incidences','seasonId','seasons'],['irrigations','seasonId','seasons'],
+    ['harvests','seasonId','seasons'],['costs','seasonId','seasons'],
+    ['revenues','seasonId','seasons'],['nutrition_hist','seasonId','seasons'],
+    ['inv_tx','inventoryId','inventory'],['inv_tx','seasonId','seasons']
+  ]);
+
+  // Dipakai sebagai preflight satu paket data sebelum proses pemulihan cloud.
+  // Tidak mengubah data; record dengan relasi hilang dilaporkan agar tidak
+  // diterapkan diam-diam sebagai dataset yang tidak konsisten.
+  function auditRelations(data){
+    if(!data || typeof data!=='object' || Array.isArray(data))
+      throw new Error('Paket data cloud tidak valid.');
+    const idSets={};
+    for(const store of BUSINESS_STORES){
+      const rows=data[store]===undefined?[]:data[store];
+      if(!Array.isArray(rows)) throw new Error('Data '+store+' harus berupa array.');
+      const ids=new Set();
+      for(const row of rows){
+        if(!row || typeof row!=='object' || Array.isArray(row))
+          throw new Error('Record pada '+store+' tidak valid.');
+        const key=RECORD_KEY_PATH[store], value=row[key];
+        if(value===undefined || value===null || value==='')
+          throw new Error('Record pada '+store+' tidak memiliki ID '+key+'.');
+        const id=String(value);
+        if(ids.has(id)) throw new Error('ID ganda ditemukan pada store '+store+': '+id);
+        ids.add(id);
+      }
+      idSets[store]=ids;
+    }
+    const issues=[];
+    for(const [sourceStore,field,targetStore] of RELATIONS){
+      for(const row of (data[sourceStore]||[])){
+        const value=row[field];
+        if(value===undefined || value===null || value==='') continue;
+        if(!idSets[targetStore].has(String(value))){
+          issues.push({store:sourceStore,id:String(row[RECORD_KEY_PATH[sourceStore]]),field,targetStore,targetId:String(value)});
+        }
+      }
+    }
+    return {valid:issues.length===0,count:issues.length,issues};
+  }
+
   function documentId(store, recordId){
     // Base64 URL-safe deterministik; UID tidak pernah menjadi bagian ID dokumen.
     const bytes=new TextEncoder().encode(String(store)+'\u0000'+String(recordId));
@@ -53,6 +102,7 @@
   const CloudSync={
     get enabled(){return false;},
     validateChange,
+    auditRelations,
     documentId,
     async inspect(){
       const uid=window.getActiveAccountUid?.()||null;
