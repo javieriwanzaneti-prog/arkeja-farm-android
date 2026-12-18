@@ -101,6 +101,7 @@ jobs:
         run: npm ci
 
       - name: Uji validasi batas sinkronisasi cloud (Firestore tetap nonaktif)
+        # Termasuk validasi bahwa login Google wajib sebelum akses database pertanian.
         run: npm run test:cloud-sync
 
       - name: Verifikasi versi Capacitor

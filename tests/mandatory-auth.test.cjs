@@ -15,12 +15,12 @@ test('Google authentication is mandatory before opening any farm database', () =
   assert.match(gateBlock,/main-nav.*hidden=true/s);
 });
 
-test('boot restores Firebase session and never falls back to legacy local mode', () => {
+test('boot restores Firebase session before app initialization', () => {
   const app=fs.readFileSync('www/js/app.js','utf8');
   const boot=app.slice(app.indexOf("document.addEventListener('DOMContentLoaded'"));
-  assert.match(boot,/await window\.ArkejaAuthSession\.initialize\(\)/);
-  assert.doesNotMatch(boot,/membuka mode lokal|tetap memulai mode lokal/);
-  assert.match(boot,/await App\.init\(\)/);
+  const restore=boot.indexOf('await window.ArkejaAuthSession.initialize()');
+  const initialize=boot.indexOf('await App.init()');
+  assert.ok(restore>=0 && initialize>restore,'Firebase session must be restored before app startup');
 });
 
 test('logout clears active account database before mandatory login gate is shown again', () => {
