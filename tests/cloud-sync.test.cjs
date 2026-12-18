@@ -1,0 +1,67 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { TextEncoder } = require('node:util');
+
+const context = {
+  window: {},
+  TextEncoder,
+  btoa: value => Buffer.from(value, 'binary').toString('base64'),
+  getActiveAccountUid: () => 'uid-test',
+  getSyncOutboxStats: async () => ({ uid: 'uid-test', pending: 1, total: 1 })
+};
+vm.runInNewContext(fs.readFileSync('www/js/cloud-sync.js', 'utf8'), context);
+const sync = context.window.ArkejaCloudSync;
+
+test('validates an upsert for the active UID', () => {
+  assert.equal(sync.validateChange({
+    uid: 'uid-test', store: 'lands', recordId: 'land-1',
+    operation: 'upsert', payload: { id: 'land-1', name: 'Lahan A' }
+  }, 'uid-test'), true);
+});
+
+test('rejects a change belonging to another UID', () => {
+  assert.throws(() => sync.validateChange({
+    uid: 'uid-other', store: 'lands', recordId: 'land-1',
+    operation: 'upsert', payload: { id: 'land-1' }
+  }, 'uid-test'), /UID antrean tidak cocok/);
+});
+
+test('rejects internal and non-business stores', () => {
+  assert.throws(() => sync.validateChange({
+    uid: 'uid-test', store: 'sync_outbox', recordId: 'x',
+    operation: 'delete', payload: null
+  }, 'uid-test'), /Store tidak diizinkan/);
+});
+
+test('accepts a payload-free delete tombstone only', () => {
+  assert.equal(sync.validateChange({
+    uid: 'uid-test', store: 'lands', recordId: 'land-1',
+    operation: 'delete', payload: null
+  }, 'uid-test'), true);
+  assert.throws(() => sync.validateChange({
+    uid: 'uid-test', store: 'lands', recordId: 'land-1',
+    operation: 'delete', payload: { id: 'land-1' }
+  }, 'uid-test'), /tidak boleh membawa payload/);
+});
+
+test('rejects oversized records', () => {
+  assert.throws(() => sync.validateChange({
+    uid: 'uid-test', store: 'lands', recordId: 'land-1',
+    operation: 'upsert', payload: { text: 'x'.repeat(910 * 1024) }
+  }, 'uid-test'), /terlalu besar/);
+});
+
+test('document IDs are deterministic and URL-safe', () => {
+  const id = sync.documentId('lands', 'lahan/01');
+  assert.equal(id, sync.documentId('lands', 'lahan/01'));
+  assert.match(id, /^[A-Za-z0-9_-]+$/);
+});
+
+test('cloud writes remain disabled', async () => {
+  assert.equal(sync.enabled, false);
+  const status = await sync.inspect();
+  assert.equal(status.firestoreWritesEnabled, false);
+  assert.equal(status.uid, 'uid-test');
+});
