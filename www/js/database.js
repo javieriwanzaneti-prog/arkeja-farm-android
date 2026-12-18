@@ -2107,6 +2107,20 @@ async function sha256Hex(value){
   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+async function backupLegacyDatabaseAll(){
+  // Migrasi harus membackup sumber legacy (DB_NAME), bukan DB akun UID yang sedang aktif.
+  const legacy=await openNamedDatabase(DB_NAME);
+  try{
+    const snapshot=await readAllStoresFromDB(legacy);
+    const payload={app:'ARKEJA_FARM',formatVersion:2,version:DB_VERSION,exportedAt:new Date().toISOString(),data:snapshot};
+    const counts={};let totalRecords=0;
+    for(const name of Object.keys(STORES)){counts[name]=snapshot[name].length;totalRecords+=counts[name];}
+    payload.manifest={storeCount:Object.keys(STORES).length,totalRecords,counts};
+    payload.integrity={algorithm:'SHA-256',digest:await sha256Hex(backupDigestInput(payload))};
+    return payload;
+  }finally{try{legacy.close();}catch(_){}}
+}
+
 async function backupAll(){
   const db = await openDB();
   const names = Object.keys(STORES);
@@ -2234,6 +2248,12 @@ async function restoreAll(payload){
   // Validasi struktur dan checksum penuh dilakukan sebelum transaksi database dimulai.
   validateBackupPayload(payload);
   await verifyBackupIntegrity(payload);
+  // Tolak relasi yatim sebelum database aktif disentuh; restore bersifat all-or-nothing.
+  const relationAudit=auditBackupRelations(payload);
+  if(relationAudit.count>0){
+    const sample=relationAudit.issues.slice(0,5).map(issue=>issue.store+'.'+issue.field+' → '+issue.targetStore+' ('+String(issue.targetId)+')').join('; ');
+    throw new Error('Restore ditolak: ditemukan '+relationAudit.count+' relasi data tidak valid. '+sample+'. Database saat ini tidak diubah.');
+  }
   // Backup harus berasal dari ruang data yang sama. Backup lama tanpa UID
   // hanya boleh dipulihkan ke database legacy, bukan ke ruang akun Google.
   const backupOwnerRows=Array.isArray(payload?.data?.meta)?payload.data.meta.filter(row=>row?.key==='account_owner_uid'):[];
