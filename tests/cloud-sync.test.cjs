@@ -261,3 +261,15 @@ test('database exposes an atomic, UID-guarded cloud apply path without outbox wr
   assert.doesNotMatch(implementation, /enqueueSyncChangeInTransaction/);
   assert.match(implementation, /if\(existing\)/);
 });
+
+test('fresh account readiness is granted only for an empty, unclaimed legacy source and empty UID database', () => {
+  const database = fs.readFileSync('www/js/database.js', 'utf8');
+  assert.match(database, /async function markFreshAccountDatabaseReady\(uid\)/);
+  assert.match(database, /preview\.totalRows!==0/);
+  assert.match(database, /preview\.legacyPreferenceKeys\.length!==0/);
+  assert.match(database, /preview\.hasLegacyDemoData/);
+  assert.match(database, /preview\.sourceOwner \|\| preview\.claimedBy/);
+  assert.match(database, /preview\.targetOwner!==value \|\| preview\.targetHasData/);
+  assert.match(database, /reason:'no_legacy_data_required'/);
+  assert.match(database, /await markFreshAccountDatabaseReady\(activeAccountUid\)/);
+});
