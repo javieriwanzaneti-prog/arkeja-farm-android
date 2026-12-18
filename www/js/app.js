@@ -260,14 +260,39 @@ function activityFertilizerRows(activity, fallbackPopulation=0){
 const App = {
   async init(){
     try {
-      // Tahap 2: database akun hanya dibuka otomatis jika migrasi UID sudah
-      // diverifikasi selesai. Sebelum itu, data lama tetap dibuka di ruang legacy
-      // agar tidak tertinggal atau tercampur dengan database akun yang masih kosong.
-      const accountMode=window.ARKEJA_REQUIRE_ACCOUNT_AUTH===true;
+      // Login Google wajib untuk seluruh penggunaan aplikasi.
+      // Tanpa UID Firebase yang terverifikasi, tidak ada database pertanian yang dibuka.
+      const accountMode=true;
       const user=window.ArkejaAuthSession?.currentUser;
-      if(accountMode&&!user?.uid){
-        $('#view').innerHTML = '<section class="notice"><h3>Login Google diperlukan</h3><p>Data pertanian dikunci sampai sesi akun berhasil diverifikasi. Data lokal tidak dihapus.</p></section>';
+      if(!user?.uid){
+        const native=window.ArkejaGoogleAuthBridge?.isNative===true;
         $('#main-nav').hidden=true;
+        $('#season-picker').innerHTML='';
+        $('#view').innerHTML=`
+          <section class="notice" style="max-width:520px;margin:28px auto;text-align:center">
+            <div style="font-size:42px;margin-bottom:12px" aria-hidden="true">🔐</div>
+            <h2>Login Google Diperlukan</h2>
+            <p>Masuk dengan akun Google untuk menggunakan ARKEJA FARM. Data pertanian hanya dapat dibuka setelah identitas akun Firebase terverifikasi.</p>
+            <button class="btn" id="auth-required-signin" type="button" ${native?'':'disabled'} style="margin-top:12px">${native?'Masuk dengan Google':'Login tersedia melalui aplikasi Android'}</button>
+            <p id="auth-required-status" class="tiny muted" role="status" aria-live="polite" style="margin-top:12px">${native?'Data lokal tetap tersimpan dan tidak dihapus saat logout.':'Silakan buka ARKEJA FARM melalui aplikasi Android.'}</p>
+          </section>`;
+        const loginButton=$('#auth-required-signin');
+        if(loginButton&&native)loginButton.onclick=async()=>{
+          loginButton.disabled=true;
+          loginButton.textContent='Menghubungkan akun…';
+          const status=$('#auth-required-status');
+          try{
+            const signedInUser=await window.ArkejaAuthSession.signIn();
+            if(!signedInUser?.uid)throw new Error('Firebase belum mengembalikan identitas akun yang valid.');
+            status.textContent='Login berhasil. Menyiapkan database akun…';
+            location.reload();
+          }catch(error){
+            console.error('Login Google wajib gagal:',error);
+            status.textContent='Login gagal: '+(error?.message||String(error))+'. Silakan coba kembali.';
+            loginButton.disabled=false;
+            loginButton.textContent='Coba Login Google Lagi';
+          }
+        };
         return;
       }
       if(accountMode){
@@ -1613,19 +1638,13 @@ checkTypeVisibility();
 
 /* ============== BOOT ============== */
 document.addEventListener('DOMContentLoaded', async ()=>{
-  // Pemulihan sesi native tidak boleh menahan akses ke database lokal.
-  // Jika bridge native tidak merespons, aplikasi tetap memulai mode lokal.
+  // Wajib memulihkan sesi Firebase sebelum aplikasi menentukan akses database.
+  // Kegagalan autentikasi tidak pernah menjadi alasan untuk membuka mode lokal.
   if(window.ArkejaAuthSession){
-    let timeoutId;
     try{
-      await Promise.race([
-        window.ArkejaAuthSession.initialize(),
-        new Promise(resolve=>{timeoutId=setTimeout(resolve,5000);})
-      ]);
+      await window.ArkejaAuthSession.initialize();
     }catch(error){
-      console.warn('Pemulihan sesi Firebase dilewati; aplikasi tetap dimulai:',error);
-    }finally{
-      if(timeoutId) clearTimeout(timeoutId);
+      console.error('Pemulihan sesi Firebase gagal; aplikasi tetap berada di gerbang login:',error);
     }
   }
   await App.init();
