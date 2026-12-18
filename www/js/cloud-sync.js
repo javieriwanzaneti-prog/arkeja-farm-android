@@ -126,6 +126,80 @@
     };
   }
 
+
+  // Initial reconciliation is a dry-run planner only. A store is actionable
+  // only when the caller explicitly marks its remote snapshot complete.
+  // Missing records in a partial/paginated snapshot are never interpreted as deletes.
+  function planInitialReconciliation(input){
+    if(!input || typeof input!=='object') throw new Error('Parameter rekonsiliasi awal tidak valid.');
+    const uid=input.uid;
+    if(typeof uid!=='string' || !uid) throw new Error('UID akun wajib diisi untuk rekonsiliasi awal.');
+    if(uid!==window.getActiveAccountUid?.()) throw new Error('Rekonsiliasi ditolak: UID tidak cocok dengan akun aktif.');
+    const localData=input.localData||{};
+    const remoteData=input.remoteData||{};
+    const remoteTombstones=input.remoteTombstones||{};
+    const complete=new Set(Array.isArray(input.completeStores)?input.completeStores:[]);
+    const actions=[];
+    const counts={upload_local:0,download_remote:0,manual_resolution:0,no_op:0,incomplete:0};
+    for(const store of BUSINESS_STORES){
+      const localRows=localData[store]===undefined?[]:localData[store];
+      const remoteRows=remoteData[store]===undefined?[]:remoteData[store];
+      const tombstones=remoteTombstones[store]===undefined?[]:remoteTombstones[store];
+      if(!Array.isArray(localRows)||!Array.isArray(remoteRows)||!Array.isArray(tombstones))
+        throw new Error('Snapshot '+store+' harus berupa array.');
+      const keyPath=RECORD_KEY_PATH[store], localMap=new Map(), remoteMap=new Map(), tombstoneMap=new Map();
+      for(const row of localRows){
+        if(!row||typeof row!=='object'||Array.isArray(row)||row[keyPath]===undefined||row[keyPath]===null)
+          throw new Error('Record lokal pada '+store+' tidak valid.');
+        const id=String(row[keyPath]);
+        if(localMap.has(id)) throw new Error('ID lokal ganda pada '+store+': '+id);
+        localMap.set(id,row);
+      }
+      for(const row of remoteRows){
+        if(!row||typeof row!=='object'||Array.isArray(row)||row[keyPath]===undefined||row[keyPath]===null)
+          throw new Error('Record cloud pada '+store+' tidak valid.');
+        const id=String(row[keyPath]);
+        if(remoteMap.has(id)) throw new Error('ID cloud ganda pada '+store+': '+id);
+        remoteMap.set(id,row);
+      }
+      for(const tombstone of tombstones){
+        if(!tombstone||tombstone.uid!==uid||tombstone.store!==store||
+          typeof tombstone.recordId!=='string'||!tombstone.recordId)
+          throw new Error('Tombstone cloud tidak valid atau UID/store tidak cocok.');
+        if(tombstoneMap.has(tombstone.recordId)) throw new Error('Tombstone ganda pada '+store+': '+tombstone.recordId);
+        if(remoteMap.has(tombstone.recordId)) throw new Error('Record cloud aktif dan tombstone memiliki ID sama pada '+store+'.');
+        tombstoneMap.set(tombstone.recordId,tombstone);
+      }
+      if(!complete.has(store)){
+        counts.incomplete++;
+        actions.push({store,recordId:null,state:'snapshot_incomplete',action:'wait_for_complete_snapshot'});
+        continue;
+      }
+      const ids=new Set([...localMap.keys(),...remoteMap.keys(),...tombstoneMap.keys()]);
+      for(const id of ids){
+        const local=localMap.get(id)??null, remote=remoteMap.get(id)??null;
+        const tombstone=tombstoneMap.get(id)??null;
+        let item;
+        if(tombstone){
+          item=local
+            ? {store,recordId:id,state:'delete_vs_live_record',action:'manual_resolution'}
+            : {store,recordId:id,state:'remote_deleted',action:'no_op'};
+        }else if(local&&remote){
+          item=canonicalize(local)===canonicalize(remote)
+            ? {store,recordId:id,state:'identical',action:'no_op'}
+            : {store,recordId:id,state:'same_id_different_content',action:'manual_resolution'};
+        }else if(local){
+          item={store,recordId:id,state:'local_only',action:'upload_local'};
+        }else{
+          item={store,recordId:id,state:'cloud_only',action:'download_remote'};
+        }
+        actions.push(item);
+        counts[item.action]=(counts[item.action]||0)+1;
+      }
+    }
+    return {uid,dryRun:true,mutated:false,firestoreWritesEnabled:false,actions,counts};
+  }
+
   function documentId(store, recordId){
     // Base64 URL-safe deterministik; UID tidak pernah menjadi bagian ID dokumen.
     const bytes=new TextEncoder().encode(String(store)+'\u0000'+String(recordId));
@@ -140,6 +214,7 @@
     auditRelations,
     classifyConflict,
     compareWithBaseline,
+    planInitialReconciliation,
     documentId,
     async inspect(){
       const uid=window.getActiveAccountUid?.()||null;
