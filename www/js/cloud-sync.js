@@ -55,6 +55,23 @@
     ['inv_tx','inventoryId','inventory'],['inv_tx','seasonId','seasons']
   ]);
 
+  function canonicalize(value){
+    if(value===null || typeof value!=='object') return JSON.stringify(value);
+    if(Array.isArray(value)) return '['+value.map(item=>canonicalize(item)??'null').join(',')+']';
+    const keys=Object.keys(value).sort();
+    return '{'+keys.map(key=>JSON.stringify(key)+':'+(canonicalize(value[key])??'null')).join(',')+'}';
+  }
+
+  // Three-way merge classifier. null represents a missing record or tombstone.
+  // It never chooses a winner when both sides changed from the same base.
+  function classifyConflict(base, local, remote){
+    const baseValue=canonicalize(base), localValue=canonicalize(local), remoteValue=canonicalize(remote);
+    if(localValue===remoteValue) return {state:'in_sync',action:'no_op'};
+    if(localValue===baseValue) return {state:'remote_only',action:'apply_remote'};
+    if(remoteValue===baseValue) return {state:'local_only',action:'upload_local'};
+    return {state:'concurrent_conflict',action:'manual_resolution'};
+  }
+
   // Dipakai sebagai preflight satu paket data sebelum proses pemulihan cloud.
   // Tidak mengubah data; record dengan relasi hilang dilaporkan agar tidak
   // diterapkan diam-diam sebagai dataset yang tidak konsisten.
@@ -103,6 +120,7 @@
     get enabled(){return false;},
     validateChange,
     auditRelations,
+    classifyConflict,
     documentId,
     async inspect(){
       const uid=window.getActiveAccountUid?.()||null;
