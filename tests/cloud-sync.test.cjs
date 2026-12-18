@@ -179,3 +179,64 @@ test('cloud writes remain disabled', async () => {
   assert.equal(status.firestoreWritesEnabled, false);
   assert.equal(status.uid, 'uid-test');
 });
+
+
+test('initial reconciliation plans local-only and cloud-only records without mutation', () => {
+  const result = sync.planInitialReconciliation({
+    uid: 'uid-test',
+    localData: { lands: [{ id: 'local-1', name: 'Lokal' }] },
+    remoteData: { lands: [{ id: 'cloud-1', name: 'Cloud' }] },
+    completeStores: ['lands']
+  });
+  assert.equal(result.dryRun, true);
+  assert.equal(result.mutated, false);
+  assert.equal(result.firestoreWritesEnabled, false);
+  assert.deepEqual(result.actions.filter(x => x.store === 'lands').map(x => [x.recordId, x.action]).sort(),
+    [['cloud-1', 'download_remote'], ['local-1', 'upload_local']]);
+});
+
+test('initial reconciliation treats identical records as no-op and changed same-ID records as conflict', () => {
+  const result = sync.planInitialReconciliation({
+    uid: 'uid-test',
+    localData: { lands: [{ id: 'same', name: 'Same' }, { id: 'changed', name: 'Local' }] },
+    remoteData: { lands: [{ id: 'same', name: 'Same' }, { id: 'changed', name: 'Cloud' }] },
+    completeStores: ['lands']
+  });
+  const landActions = result.actions.filter(x => x.store === 'lands');
+  assert.equal(landActions.find(x => x.recordId === 'same').action, 'no_op');
+  assert.equal(landActions.find(x => x.recordId === 'changed').action, 'manual_resolution');
+});
+
+test('incomplete cloud snapshot never produces upload or download decisions', () => {
+  const result = sync.planInitialReconciliation({
+    uid: 'uid-test',
+    localData: { lands: [{ id: 'local-1' }] },
+    remoteData: { lands: [] },
+    completeStores: []
+  });
+  assert.equal(result.actions.find(x => x.store === 'lands').action, 'wait_for_complete_snapshot');
+  assert.equal(result.counts.upload_local, 0);
+  assert.equal(result.counts.download_remote, 0);
+});
+
+test('initial reconciliation rejects another UID and duplicate IDs', () => {
+  assert.throws(() => sync.planInitialReconciliation({
+    uid: 'uid-other', localData: {}, remoteData: {}, completeStores: []
+  }), /UID tidak cocok/);
+  assert.throws(() => sync.planInitialReconciliation({
+    uid: 'uid-test',
+    localData: { lands: [{ id: 'dup' }, { id: 'dup' }] },
+    remoteData: {}, completeStores: ['lands']
+  }), /ID lokal ganda/);
+});
+
+test('remote tombstones are not mistaken for missing cloud records', () => {
+  const result = sync.planInitialReconciliation({
+    uid: 'uid-test',
+    localData: { lands: [{ id: 'deleted' }] },
+    remoteData: {},
+    remoteTombstones: { lands: [{ uid: 'uid-test', store: 'lands', recordId: 'deleted' }] },
+    completeStores: ['lands']
+  });
+  assert.equal(result.actions.find(x => x.store === 'lands' && x.recordId === 'deleted').action, 'manual_resolution');
+});
