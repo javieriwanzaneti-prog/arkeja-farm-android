@@ -5,11 +5,12 @@ const vm = require('node:vm');
 const { TextEncoder } = require('node:util');
 
 const context = {
-  window: {},
+  window: {
+    getActiveAccountUid: () => 'uid-test',
+    getSyncOutboxStats: async () => ({ uid: 'uid-test', pending: 1, total: 1 })
+  },
   TextEncoder,
-  btoa: value => Buffer.from(value, 'binary').toString('base64'),
-  getActiveAccountUid: () => 'uid-test',
-  getSyncOutboxStats: async () => ({ uid: 'uid-test', pending: 1, total: 1 })
+  btoa: value => Buffer.from(value, 'binary').toString('base64')
 };
 vm.runInNewContext(fs.readFileSync('www/js/cloud-sync.js', 'utf8'), context);
 const sync = context.window.ArkejaCloudSync;
