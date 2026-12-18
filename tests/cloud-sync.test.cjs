@@ -247,8 +247,8 @@ test('database exposes an atomic, UID-guarded cloud apply path without outbox wr
   assert.match(database, /Penerapan cloud ditolak: UID tidak cocok/);
   assert.match(database, /isAccountDatabaseReady\(uid\)/);
   assert.match(database, /account_owner_uid/);
-  assert.match(database, /baselinePending\\.push/);
-  assert.match(database, /baselinesWritten:baselinePending\\.length/);
+  assert.match(database, /baselinePending\.push/);
+  assert.match(database, /baselinesWritten:baselinePending\.length/);
   assert.match(database, /db\.transaction\(names,'readwrite'\)/);
   assert.match(database, /Konflik data:/);
   assert.match(database, /auditBackupRelations\(\{data:merged\}\)/);
