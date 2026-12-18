@@ -761,6 +761,92 @@ async function assertRecordWritable(store,objOrId){
   const row=typeof objOrId==='object'?objOrId:await getOne(store,objOrId);
   if(row?.seasonId!==undefined) await assertSeasonWritable(row.seasonId);
 }
+
+// Apply only cloud records that are absent locally. Existing identical records
+// are retained; differing IDs abort the whole transaction. No outbox events are
+// generated because these rows originate from the server.
+async function applyCloudRecordsSafely(input={}){
+  const uid=input.uid;
+  if(!activeAccountUid||uid!==activeAccountUid)throw new Error('Penerapan cloud ditolak: UID tidak cocok dengan akun aktif.');
+  if(!input.records||typeof input.records!=='object'||Array.isArray(input.records))
+    throw new Error('Paket record cloud tidak valid.');
+  const allowed=Object.keys(STORES).filter(name=>!['meta','prefs'].includes(name));
+  const names=[...allowed,'sync_baseline'];
+  const db=await openDB();
+  if(activeAccountUid!==uid)throw new Error('Akun berubah sebelum penerapan data cloud.');
+  return new Promise((resolve,reject)=>{
+    let t,failed=false;
+    try{t=db.transaction(names,'readwrite');}catch(error){reject(error);return;}
+    const fail=message=>{if(failed)return;failed=true;try{t.abort();}catch(_){};};
+    const local={}, incoming={}, pending=[], requests=[];
+    try{
+      for(const store of allowed){
+        const rows=input.records[store]===undefined?[]:input.records[store];
+        if(!Array.isArray(rows))throw new Error('Data cloud '+store+' harus berupa array.');
+        const seen=new Set(), keyPath=STORES[store].keyPath;
+        incoming[store]=[];
+        for(const item of rows){
+          const record=item?.record;
+          if(!record||typeof record!=='object'||Array.isArray(record)||
+            record[keyPath]===undefined||record[keyPath]===null||record[keyPath]==='')
+            throw new Error('Record cloud pada '+store+' tidak valid.');
+          const id=String(record[keyPath]);
+          if(seen.has(id))throw new Error('ID cloud ganda pada '+store+': '+id);
+          seen.add(id);
+          incoming[store].push({record,id,remoteVersion:item.remoteVersion??null,remoteUpdatedAt:item.remoteUpdatedAt??null});
+        }
+      }
+    }catch(error){fail(error.message);reject(error);return;}
+    let remaining=allowed.length;
+    const onRead=()=>{
+      if(--remaining!==0||failed)return;
+      try{
+        const merged={};
+        for(const store of allowed){
+          const keyPath=STORES[store].keyPath;
+          const map=new Map((local[store]||[]).map(row=>[String(row[keyPath]),row]));
+          for(const item of incoming[store]){
+            const existing=map.get(item.id);
+            if(existing){
+              if(JSON.stringify(existing)!==JSON.stringify(item.record)){
+                const sort=v=>v&&typeof v==='object'&&!Array.isArray(v)
+                  ?Object.keys(v).sort().reduce((o,k)=>(o[k]=sort(v[k]),o),{})
+                  :Array.isArray(v)?v.map(sort):v;
+                if(JSON.stringify(sort(existing))!==JSON.stringify(sort(item.record)))
+                  throw new Error('Konflik data: '+store+' ID '+item.id+' sudah ada dengan isi berbeda.');
+              }
+            }else{
+              map.set(item.id,item.record);
+              pending.push({store,...item});
+            }
+          }
+          merged[store]=Array.from(map.values());
+        }
+        const audit=auditBackupRelations({data:merged});
+        if(audit.count)throw new Error('Penerapan cloud dihentikan: ditemukan '+audit.count+' relasi data yang tidak valid.');
+        if(activeAccountUid!==uid)throw new Error('Akun berubah selama penerapan data cloud.');
+        const baselineStore=t.objectStore('sync_baseline');
+        for(const item of pending){
+          t.objectStore(item.store).put(item.record);
+          const baselineId=syncBaselineId(uid,item.store,item.id);
+          baselineStore.put({id:baselineId,uid,store:item.store,recordId:item.id,
+            snapshot:item.record,remoteVersion:item.remoteVersion,
+            remoteUpdatedAt:item.remoteUpdatedAt,confirmedAt:new Date().toISOString()});
+        }
+      }catch(error){fail(error.message);reject(error);}
+    };
+    for(const store of allowed){
+      const request=t.objectStore(store).getAll();
+      request.onsuccess=()=>{local[store]=request.result||[];onRead();};
+      request.onerror=()=>{fail('Gagal membaca data lokal sebelum penerapan cloud.');};
+    }
+    t.oncomplete=()=>resolve({uid,inserted:pending.length,stores:[...new Set(pending.map(x=>x.store))],outboxGenerated:false});
+    t.onerror=()=>{};
+    t.onabort=()=>reject(new Error(failed?'Penerapan cloud dibatalkan karena konflik/validasi.':'Transaksi penerapan cloud gagal.'));
+  });
+}
+window.applyCloudRecordsSafely=applyCloudRecordsSafely;
+
 async function put(store, obj, options={}){
   await assertRecordWritable(store,obj);
   const stores=activeAccountUid&&syncEligibleStore(store)?[store,'sync_outbox','sync_sequence']:[store]
