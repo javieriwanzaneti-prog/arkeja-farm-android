@@ -7,7 +7,8 @@ const { TextEncoder } = require('node:util');
 const context = {
   window: {
     getActiveAccountUid: () => 'uid-test',
-    getSyncOutboxStats: async () => ({ uid: 'uid-test', pending: 1, total: 1 })
+    getSyncOutboxStats: async () => ({ uid: 'uid-test', pending: 1, total: 1 }),
+    getSyncBaseline: async () => ({ uid: 'uid-test', snapshot: { id: 'land-1', name: 'Base' }, remoteVersion: 'v7', remoteUpdatedAt: '2026-12-18T00:00:00.000Z', confirmedAt: '2026-12-18T00:00:01.000Z' })
   },
   TextEncoder,
   btoa: value => Buffer.from(value, 'binary').toString('base64')
@@ -134,6 +135,24 @@ test('three-way comparison ignores object property order', () => {
   assert.deepEqual(sync.classifyConflict(
     { id: 'x', a: 1, b: 2 }, { b: 2, id: 'x', a: 1 }, { a: 1, b: 2, id: 'x' }
   ), { state: 'in_sync', action: 'no_op' });
+});
+
+test('compares local and remote records with the persisted UID baseline', async () => {
+  const result = await sync.compareWithBaseline(
+    'lands', 'land-1',
+    { id: 'land-1', name: 'Base' },
+    { id: 'land-1', name: 'Changed in cloud' }
+  );
+  assert.equal(result.state, 'remote_only');
+  assert.equal(result.action, 'apply_remote');
+  assert.equal(result.baseline.remoteVersion, 'v7');
+});
+
+test('requires full reconciliation when no baseline exists', async () => {
+  context.window.getSyncBaseline = async () => null;
+  const result = await sync.compareWithBaseline('lands', 'new-land', null, { id: 'new-land' });
+  assert.equal(result.state, 'baseline_missing');
+  assert.equal(result.action, 'full_reconciliation_required');
 });
 
 test('cloud writes remain disabled', async () => {
