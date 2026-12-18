@@ -99,6 +99,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Uji validasi batas sinkronisasi cloud (Firestore tetap nonaktif)
+        run: npm run test:cloud-sync
+
       - name: Verifikasi versi Capacitor
         run: |
           npm ls @capacitor/core @capacitor/android @capacitor/cli @capacitor/filesystem @capacitor/local-notifications
