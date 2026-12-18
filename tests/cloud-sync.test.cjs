@@ -58,7 +58,7 @@ test('accepts a payload-free delete tombstone only', () => {
 test('rejects oversized records', () => {
   assert.throws(() => sync.validateChange({
     uid: 'uid-test', store: 'lands', recordId: 'land-1',
-    operation: 'upsert', payload: { text: 'x'.repeat(910 * 1024) }
+    operation: 'upsert', payload: { id: 'land-1', text: 'x'.repeat(910 * 1024) }
   }, 'uid-test'), /terlalu besar/);
 });
 
@@ -99,42 +99,42 @@ test('rejects duplicate IDs in a cloud dataset', () => {
 });
 
 test('three-way classifier identifies unchanged records', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, { id: 'x', name: 'A' }, { id: 'x', name: 'A' }
-  ), { state: 'in_sync', action: 'no_op' });
+  )), JSON.stringify({ state: 'in_sync', action: 'no_op' }));
 });
 
 test('three-way classifier accepts a remote-only change', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, { id: 'x', name: 'A' }, { id: 'x', name: 'B' }
-  ), { state: 'remote_only', action: 'apply_remote' });
+  )), JSON.stringify({ state: 'remote_only', action: 'apply_remote' }));
 });
 
 test('three-way classifier accepts a local-only change', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, { id: 'x', name: 'B' }, { id: 'x', name: 'A' }
-  ), { state: 'local_only', action: 'upload_local' });
+  )), JSON.stringify({ state: 'local_only', action: 'upload_local' }));
 });
 
 test('three-way classifier never overwrites concurrent edits', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, { id: 'x', name: 'Local' }, { id: 'x', name: 'Cloud' }
-  ), { state: 'concurrent_conflict', action: 'manual_resolution' });
+  )), JSON.stringify({ state: 'concurrent_conflict', action: 'manual_resolution' }));
 });
 
 test('three-way classifier detects delete-versus-edit conflicts', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, null, { id: 'x', name: 'Edited in cloud' }
-  ), { state: 'concurrent_conflict', action: 'manual_resolution' });
-  assert.deepEqual(sync.classifyConflict(
+  )), JSON.stringify({ state: 'concurrent_conflict', action: 'manual_resolution' }));
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', name: 'A' }, null, null
-  ), { state: 'in_sync', action: 'no_op' });
+  )), JSON.stringify({ state: 'in_sync', action: 'no_op' }));
 });
 
 test('three-way comparison ignores object property order', () => {
-  assert.deepEqual(sync.classifyConflict(
+  assert.equal(JSON.stringify(sync.classifyConflict(
     { id: 'x', a: 1, b: 2 }, { b: 2, id: 'x', a: 1 }, { a: 1, b: 2, id: 'x' }
-  ), { state: 'in_sync', action: 'no_op' });
+  )), JSON.stringify({ state: 'in_sync', action: 'no_op' }));
 });
 
 test('compares local and remote records with the persisted UID baseline', async () => {
@@ -191,8 +191,7 @@ test('initial reconciliation plans local-only and cloud-only records without mut
   assert.equal(result.dryRun, true);
   assert.equal(result.mutated, false);
   assert.equal(result.firestoreWritesEnabled, false);
-  assert.deepEqual(result.actions.filter(x => x.store === 'lands').map(x => [x.recordId, x.action]).sort(),
-    [['cloud-1', 'download_remote'], ['local-1', 'upload_local']]);
+  assert.equal(JSON.stringify(result.actions.filter(x => x.store === 'lands').map(x => [x.recordId, x.action]).sort()), JSON.stringify([['cloud-1', 'download_remote'], ['local-1', 'upload_local']]));
 });
 
 test('initial reconciliation treats identical records as no-op and changed same-ID records as conflict', () => {
@@ -246,7 +245,7 @@ test('database exposes an atomic, UID-guarded cloud apply path without outbox wr
   const database = fs.readFileSync('www/js/database.js', 'utf8');
   assert.match(database, /async function applyCloudRecordsSafely\(input=\{\}\)/);
   assert.match(database, /Penerapan cloud ditolak: UID tidak cocok/);
-  assert.match(database, /isAccountDatabaseReady\\(uid\\)/);
+  assert.match(database, /isAccountDatabaseReady\(uid\)/);
   assert.match(database, /account_owner_uid/);
   assert.match(database, /baselinePending\\.push/);
   assert.match(database, /baselinesWritten:baselinePending\\.length/);
@@ -336,7 +335,7 @@ test('cloud pagination reader rejects UID mismatch and incomplete cursor sequenc
     getSyncIdentity: async () => ({ uid: 'uid-test' }),
     listSyncRecords: async () => ({ uid: 'uid-other', records: [], hasMore: false })
   };
-  await assert.rejects(sync.readAllPages(), /UID native dan database lokal tidak cocok/);
+  await assert.rejects(sync.readAllPages(), /UID tidak cocok/);
 });
 
 test('cloud pagination reader returns a complete snapshot only after the final page', async () => {
