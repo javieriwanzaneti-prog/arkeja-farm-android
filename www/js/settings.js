@@ -112,7 +112,7 @@ const Settings = {
               try{
                 const fresh=await inspectLegacyAccountMigration(user.uid);
                 if(!fresh.canMigrate && !(fresh.targetOwner===user.uid&&fresh.targetHasData))throw new Error('Pemeriksaan ulang migrasi tidak lulus. Tidak ada data yang dipindahkan.');
-                const backup=await backupAll();
+                const backup=await backupLegacyDatabaseAll();
                 validateBackupPayload(backup);
                 const verification=await verifyBackupIntegrity(backup);
                 if(!verification.verified)throw new Error('Backup tidak lolos verifikasi SHA-256.');
